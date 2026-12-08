@@ -1,0 +1,44 @@
+[
+  {
+    "field": "楼栋编码",
+    "type": "text",
+    "description": "建筑的唯一编号。",
+    "unit": null
+  },
+  {
+    "field": "JZMJ",
+    "type": "number",
+    "description": "",
+    "unit": null
+  },
+  {
+    "field": "Vollgeschosse",
+    "type": "number",
+    "description": "Anzahl der oberirdischen Geschosse.",
+    "unit": null
+  },
+  {
+    "field": "parcel_ref",
+    "type": "text",
+    "description": "Unique parcel identifier.",
+    "unit": null
+  },
+  {
+    "field": "annual_heat_metered",
+    "type": "number",
+    "description": "Measured annual energy consumption from a heat meter.",
+    "unit": "kWh/a"
+  },
+  {
+    "field": "heating_design_kw",
+    "type": "number",
+    "description": "Peak heating load at design conditions.",
+    "unit": "kW"
+  },
+  {
+    "field": "供暖基准量",
+    "type": "number",
+    "description": "基准情景的年有用供暖需求，模拟值，统一边界。",
+    "unit": "kWh/a"
+  }
+]

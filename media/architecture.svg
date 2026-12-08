@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="760" viewBox="0 0 1040 760" role="img" aria-labelledby="title desc">
+<title id="title">Evidence-aware GIS Copilot architecture</title><desc id="desc">The validated local GIS calculation creates an immutable result shared by the map, evidence-grounded explanation, and exports.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L9 4.5L0 9Z" fill="#31615d"/></marker></defs>
+<rect width="1040" height="760" rx="24" fill="#f3f8f6"/>
+<text x="520" y="46" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Evidence-aware GIS Copilot</text>
+<path d="M520 130V154" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M520 214V238" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M520 298V322" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M520 382V406" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M520 466V524" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M396 466V497H173V524" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M644 466V497H852V648" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M520 588V683H686" fill="none" stroke="#31615d" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="330" y="76" width="380" height="54" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="109.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Research question</text>
+<rect x="330" y="160" width="380" height="54" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="193.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Local rules or optional DeepSeek planner</text>
+<rect x="290" y="244" width="460" height="54" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="277.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Validate operation, fields, scope and binding</text>
+<rect x="330" y="328" width="380" height="54" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="361.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Execute GIS locally</text>
+<rect x="305" y="412" width="430" height="54" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="445.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Immutable research result and lineage</text>
+<rect x="349" y="530" width="342" height="58" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="520.0" y="565.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Validate and cite explanation claims</text>
+<rect x="30" y="530" width="286" height="58" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="173.0" y="565.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Interactive Canvas 2D map</text>
+<rect x="692" y="654" width="320" height="58" rx="10" fill="#fff" stroke="#527b75" stroke-width="1.5"/>
+<text x="852.0" y="689.0" text-anchor="middle" fill="#163b38" font-family="system-ui,sans-serif" font-size="16" font-weight="600">Local HTML, CSV and JSON exports</text>
+</svg>

@@ -1,0 +1,49 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "residential",
+        "fixture_origin": "authored fictional test line"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.04499033166552778,
+            0.0343033908904889
+          ],
+          [
+            0.07353826718948672,
+            0.0343033908904889
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "waterway": "stream",
+        "fixture_origin": "authored fictional test line"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.05926429942750725,
+            0.024283070675395185
+          ],
+          [
+            0.06640128330849698,
+            0.0343033908904889
+          ],
+          [
+            0.05926429942750725,
+            0.044323711105582614
+          ]
+        ]
+      }
+    }
+  ]
+}

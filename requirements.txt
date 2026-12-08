@@ -1,0 +1,4 @@
+certifi==2026.11.20
+numpy==2.4.6
+pyproj==3.8.0
+shapely==2.2.0

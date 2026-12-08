@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence-aware GIS Copilot</title>
+  <link rel="stylesheet" href="/map.css">
+  <link rel="stylesheet" href="/general.css">
+  <link rel="stylesheet" href="/studio.css">
+  <script defer src="/analysis.js"></script>
+  <script defer src="/dataset.js"></script>
+  <script defer src="/suggestions.js"></script>
+  <script defer src="/review.js"></script>
+  <script defer src="/map-view.js"></script>
+  <script defer src="/research-result.js"></script>
+  <script defer src="/research-conversation.js"></script>
+  <script defer src="/research-report.js"></script>
+  <script defer src="/local-project.js"></script>
+  <script defer src="/natural-analysis.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><h1>Evidence-aware GIS Copilot</h1><p>Spatial research studio</p></div></div>
+    <div class="top-project">
+      <label for="project-title">Project</label>
+      <input id="project-title" maxlength="160" placeholder="Untitled research">
+    </div>
+    <div class="top-actions" role="group" aria-label="Project actions">
+      <button type="button" class="secondary-action" id="project-open">Open</button>
+      <button type="button" class="secondary-action" id="project-save">Save</button>
+      <button type="button" class="secondary-action" id="header-report" disabled>Report</button>
+    </div>
+    <span class="privacy"><i aria-hidden="true"></i> <span id="provider-status" role="status">Local GIS · Checking provider</span></span>
+  </header>
+  <main class="workspace" id="workspace">
+    <aside class="sidebar" aria-label="Project, sources and styling">
+      <section class="project-section">
+        <div class="section-title"><h2>Research project</h2></div>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
+        <p id="project-status" class="scope-note" role="status">Import a layer or open a saved project.</p>
+        <div id="project-recovery" hidden>
+          <p class="scope-note">Select the original files below to restore live analysis.</p>
+          <ul id="project-sources"></ul>
+          <button type="button" class="text-button" id="project-rebind" hidden>Retry source binding</button>
+        </div>
+        <button type="button" class="text-button" id="project-new">Start a new project</button>
+      </section>
+      <section>
+        <div class="section-title"><h2>Datasets</h2></div>
+        <div class="dataset-actions">
+          <button type="button" class="action-button primary-action" id="choose-file">Import my own GIS data</button>
+          <input type="file" id="source-file" accept=".geojson,.json,.gpkg" hidden>
+          <details class="dataset-examples"><summary>Example datasets</summary>
+          <button type="button" class="secondary-action" id="open-parcels">Open synthetic parcels</button>
+          <button type="button" class="secondary-action" id="open-chinese">Open synthetic buildings</button>
+          <button type="button" class="secondary-action" id="open-evaluation">Open field mapping demo</button>
+          <button type="button" class="secondary-action" id="open-flensburg" hidden>Flensburg — Building Energy</button>
+          <button type="button" class="secondary-action" data-city-demo="beijing" hidden>Beijing — Spatial Data Comparison</button>
+          <button type="button" class="secondary-action" data-city-demo="new-york" hidden>New York — Flood Exposure</button>
+          </details>
+        </div>
+        <p class="scope-note">GeoJSON and GeoPackage · Polygon and MultiPolygon</p>
+        <p id="import-status" class="scope-note" role="status"></p>
+        <div id="import-form" class="panel-card" hidden>
+          <h3 id="stage-name"></h3>
+          <label class="control-label" for="layer-choice">Spatial layer</label>
+          <select id="layer-choice"></select>
+          <label class="control-label" for="crs-entry">Source CRS override</label>
+          <input id="crs-entry" placeholder="EPSG:25832">
+          <p class="scope-note" id="crs-help">Leave blank to use file metadata or the standard GeoJSON longitude/latitude convention.</p>
+          <div class="filter-actions"><button type="button" id="load-layer" class="action-button">Open layer</button>
+            <button type="button" id="cancel-import" class="text-button">Cancel</button></div>
+        </div>
+      </section>
+      <section id="layer-stack" hidden>
+        <div class="section-title"><h2>Loaded layers</h2></div>
+        <label class="control-label" for="primary-layer">Primary layer</label>
+        <select id="primary-layer"></select>
+        <label class="control-label" for="reference-layer">Reference layer</label>
+        <select id="reference-layer"></select>
+        <div id="layer-list" class="dataset-actions"></div>
+        <p id="layer-status" class="scope-note" role="status"></p>
+        <p id="layer-colours" class="scope-note" hidden>Reference polygons use dashed indigo outlines.</p>
+      </section>
+      <section id="project-library" hidden>
+        <div class="section-title"><h2>Research results</h2></div>
+        <ol id="project-results"></ol>
+        <button type="button" class="secondary-action" id="project-report">Create report</button>
+      </section>
+      <div id="dataset-controls" hidden>
+        <section>
+          <div class="section-title"><h2 id="dataset-name">Active dataset</h2></div><p class="scope-note" id="dataset-meta"></p>
+          <div class="dataset-actions inspection-actions">
+            <button type="button" class="secondary-action" id="open-info">Dataset information</button>
+            <button type="button" class="secondary-action" id="open-understanding">Understand this dataset</button>
+            <button type="button" class="secondary-action" id="open-mapping">Field mapping</button>
+            <button type="button" class="secondary-action" id="open-quality">Data quality report</button>
+          </div>
+        </section>
+        <section id="local-context-controls" hidden aria-labelledby="context-heading">
+          <div class="section-title"><h2 id="context-heading">Map background</h2></div>
+          <div class="filter-actions">
+            <button type="button" class="secondary-action" id="context-choose">Import local map context</button>
+            <button type="button" class="text-button" id="context-clear" hidden>Clear</button>
+          </div>
+          <input type="file" id="context-file" accept=".geojson,.json" hidden>
+          <details>
+            <summary>Source and credit</summary>
+            <label class="control-label" for="context-origin">Context source</label>
+            <select id="context-origin">
+              <option value="local">Other or unknown</option>
+              <option value="osm_declared">OpenStreetMap (user-declared)</option>
+              <option value="fictional">Fictional (user-declared)</option>
+            </select>
+            <label class="control-label" for="context-credit">Source, license and credit (optional)</label>
+            <input id="context-credit" maxlength="160" placeholder="Provider · license · credit">
+            <p class="scope-note">Choose source details before importing. Recognized files use their recorded provenance.</p>
+          </details>
+          <p class="scope-note" id="context-status" role="status">Analytical map · choose an authorized WGS 84 line extract.</p>
+        </section>
+        <section class="layers">
+          <div class="section-title"><h2>Layer styling</h2></div>
+          <label class="control-label" for="style-field">Colour by</label>
+          <select id="style-field"></select>
+          <label class="control-label" for="profile">Analysis profile</label>
+          <select id="profile"><option value="generic">General GIS</option><option value="energy">Building energy</option></select>
+          <div id="energy-style" hidden>
+            <label class="control-label" for="energy-layer">Energy layer</label>
+            <select id="energy-layer"></select>
+          </div>
+        </section>
+        <section aria-labelledby="legend-title">
+          <div class="section-title"><h2 id="legend-title">Legend</h2><span id="legend-unit"></span></div>
+          <p class="legend-hint" id="legend-note"></p>
+          <ul id="legend" class="legend"></ul>
+        </section>
+      </div>
+    </aside>
+    <section class="map-panel" aria-label="Interactive map and analysis results">
+      <div class="map">
+        <div class="map-toolbar">
+        <div class="map-modes" role="group" aria-label="Map interaction">
+          <button type="button" id="pan-mode" aria-pressed="true">Pan</button>
+          <button type="button" id="select-mode" aria-pressed="false">Select region</button>
+          <button type="button" id="anchor-mode" aria-pressed="false" disabled>Set analysis point</button>
+        </div>
+        <div class="map-presets"><button type="button" id="fit-map">Fit dataset</button><button type="button" id="clear-region" disabled>Clear region</button>
+          <button type="button" id="clear-anchor" disabled>Clear point</button>
+          <button type="button" id="map-focus" aria-pressed="false" title="Collapse project and assistant panels">Focus map</button></div>
+        </div>
+        <canvas id="map" tabindex="0" aria-label="Polygon map. Drag in Pan or Select region mode. Plus and minus zoom." ></canvas>
+        <div id="map-start"><h2>Open a polygon dataset</h2><p>Import a file or choose a bundled demonstration.</p></div>
+        <div class="map-instructions" id="map-help" hidden>Drag to pan · Click a feature to inspect</div>
+        <div class="navigation"><div class="north" title="Grid north"><span>N</span><i aria-hidden="true"></i></div>
+          <div class="zoom-buttons"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button></div>
+        </div>
+        <div class="scale" id="scale" hidden><span id="scale-caption"></span><i id="scale-bar"></i></div>
+        <ul class="map-legend-live" id="map-analysis-legend" aria-label="Map overlay legend" hidden></ul>
+        <div class="map-credit" id="map-credit">Local data only</div>
+      </div>
+      <details id="result-dock" class="result-dock" hidden>
+        <summary><span>Analysis results</span><span id="dock-result-label"></span></summary>
+        <div class="dock-content">
+          <div id="nl-result" class="panel-card" hidden></div>
+          <button type="button" id="nl-clear-result" class="text-button" hidden>Clear analysis result</button>
+          <section id="nl-research" hidden>
+            <div class="dock-controls">
+              <label class="sr-only" for="nl-history">Completed research results</label>
+              <select id="nl-history"></select>
+              <button type="button" class="secondary-action" id="report-open">Create report</button>
+            </div>
+            <div id="nl-research-result" class="panel-card"></div>
+          </section>
+        </div>
+      </details>
+    </section>
+    <aside class="workbench" aria-label="Spatial analysis and feature details">
+      <div class="workbench-header">
+        <div class="section-title assistant-header"><h2>Research Assistant</h2><div class="assistant-quick-actions"><button type="button" class="text-button" id="nl-ask-focus">Ask</button><button type="button" class="text-button" id="nl-widen" aria-pressed="false">Widen</button></div></div>
+        <div id="manual-scope" class="scope" role="group" aria-label="Manual analysis scope" hidden>
+          <button type="button" id="scope-all" aria-pressed="true">Full layer</button>
+          <button type="button" id="scope-region" aria-pressed="false" disabled>Selected region</button>
+        </div>
+        <div class="analysis-tabs">
+          <button type="button" data-tab="summary" aria-pressed="true">Summary</button>
+          <button type="button" data-tab="results" aria-pressed="false">Rank &amp; filter</button>
+          <button type="button" data-tab="details" aria-pressed="false">Feature</button>
+          <button type="button" data-tab="ask" aria-pressed="false">Assistant</button>
+        </div>
+      </div>
+      <section class="analysis-panel" id="summary" hidden>
+        <h3 id="scope-title">Full layer statistics</h3>
+        <p class="scope-note" id="scope-note"></p>
+        <dl class="coverage-grid"><div><dt>Layer features</dt><dd id="total-features"></dd></div><div><dt>In rectangle</dt><dd id="selected-count"></dd></div><div><dt>In scope</dt><dd id="scope-count"></dd></div></dl>
+        <label class="control-label" for="stats-field">Analysis attribute</label>
+        <select id="stats-field"></select>
+        <div class="stat-action"><label><input id="request-sum" type="checkbox" disabled> Include sum</label><p class="scope-note" id="sum-note"></p></div>
+        <dl id="stats-values" class="detail-grid"></dl>
+        <div class="panel-card" id="energy-panel" hidden>
+          <h3>Building energy</h3>
+          <label class="control-label" for="energy-comparison">Existing vs alternative</label>
+          <select id="energy-comparison"></select>
+          <dl id="energy-values" class="detail-grid"></dl>
+          <label class="control-label" for="energy-area">Intensity area basis</label>
+          <select id="energy-area"></select>
+          <p id="energy-intensity" class="scope-note"></p>
+        </div>
+        <h4>Layer capabilities</h4>
+        <ul class="capabilities" id="capabilities"></ul>
+      </section>
+      <section class="analysis-panel" id="results" hidden>
+        <h3>Rank and filter</h3>
+        <p class="scope-note" id="results-scope"></p>
+        <label class="control-label" for="rank-field">Filter or rank attribute</label>
+        <select id="rank-field"></select>
+        <div id="rank-range">
+          <label class="control-label">Inclusive range</label>
+          <div class="range-inputs"><input id="range-min" type="number" step="any" placeholder="Minimum" aria-label="Minimum value">
+            <input id="range-max" type="number" step="any" placeholder="Maximum" aria-label="Maximum value"></div>
+        </div>
+        <div id="category-filter"><label class="control-label" for="rank-category">Category</label><select id="rank-category"></select></div>
+        <label class="control-label" for="rank-status">Attribute availability</label>
+        <select id="rank-status"><option value="all">Any value</option><option value="valid">Valid only</option><option value="missing">Missing only</option></select>
+        <label class="control-label" for="rank-order">Result order</label>
+        <select id="rank-order"><option value="0">Source order</option><option value="-1">Top 10 · Highest</option><option value="1">Top 10 · Lowest</option></select>
+        <div class="filter-actions"><button type="button" id="apply-filter" class="action-button">Apply</button><button type="button" id="clear-filter" class="text-button">Reset</button></div>
+        <p class="scope-note" id="results-status" role="status"></p>
+        <ol class="rank-results" id="results-list"></ol>
+        <div class="results-pages" id="results-pages" hidden><button type="button" id="page-prev" class="text-button">Previous</button><span id="page-info"></span><button type="button" id="page-next" class="text-button">Next</button></div>
+      </section>
+      <section class="analysis-panel natural-analysis" id="ask" hidden>
+        <p id="research-stage" class="research-stage">No dataset loaded</p>
+        <details id="assistant-panel" class="research-disclosure" open>
+          <summary>Question and conversation</summary>
+          <p id="anchor-status" class="scope-note" role="status" hidden></p>
+        <div id="nl-reference-control" hidden>
+          <label class="control-label" for="nl-parent">Reference for follow-up</label>
+          <select id="nl-parent"><option value="">From the question or sole comparison</option></select>
+        </div>
+        <label class="control-label" for="nl-question">Question or follow-up</label>
+        <textarea id="nl-question" rows="3" maxlength="500" placeholder="How many buildings are in my selected region?"></textarea>
+        <label class="control-label" for="nl-examples">Example questions</label>
+        <select id="nl-examples">
+          <option value="">Choose an example</option>
+          <option value="How many buildings are in my selected region?">Count selected buildings</option>
+          <option value="Compare Function category distributions for intersecting and non-intersecting CMAB footprints against the OSM reference layer.">Compare CMAB Function categories by OSM intersection</option>
+          <option value="Count CMAB footprints by Function category that intersect the OSM reference layer.">Count intersecting CMAB footprints by Function</option>
+          <option value="Count buildings by Function category within 300 m of the analysis point.">Count by Function within 300 m</option>
+          <option value="Count buildings by Function category in the selected region.">Count selected buildings by Function</option>
+          <option value="Find the ten buildings with the highest Height values.">Rank by Height</option>
+          <option value="Which category had the largest category share difference in the previous result? Does it show gaps in OSM coverage?">Explain the previous comparison and its limits</option>
+          <option value="In the previous result, group A, rank the top 10 Residence features by highest Height.">Rank Residence features in the intersecting group</option>
+          <option value="In the selected region, rank the top 10 buildings by highest Height where Function = &quot;Residence&quot;.">Rank the top 10 selected Residence features by Height</option>
+        </select>
+        <div class="composer-actions filter-actions">
+          <button type="button" id="nl-local" class="action-button">Plan locally</button>
+          <button type="button" id="nl-preview" class="secondary-action">Review AI request</button>
+        </div>
+        <p id="nl-status" role="status" class="scope-note"></p>
+        <div id="nl-approval" class="panel-card" hidden>
+          <h4>External request review</h4>
+          <dl id="nl-review-summary" class="detail-grid"></dl>
+          <p class="scope-note" id="nl-sharing-scope"></p>
+          <details id="nl-exact"><summary>Exact outgoing request and SHA-256</summary>
+            <p id="nl-request-meta" class="scope-note"></p><pre id="nl-outgoing"></pre>
+          </details>
+          <label id="nl-consent-label" hidden><input type="checkbox" id="nl-consent"><span id="nl-consent-text"> I approve sending these exact bytes to DeepSeek.</span></label>
+          <div class="filter-actions">
+            <button type="button" id="nl-send" class="action-button" hidden disabled>Send one request to DeepSeek</button>
+            <button type="button" id="nl-cancel" class="text-button">Discard preview</button>
+          </div>
+        </div>
+        <div id="nl-plan" class="panel-card" hidden>
+          <h4 id="nl-plan-source"></h4>
+          <dl id="nl-plan-steps" class="detail-grid"></dl>
+          <details><summary>Structured plan</summary><pre id="nl-plan-json"></pre></details>
+        </div>
+        <button type="button" id="nl-execute" class="action-button" disabled hidden>Run local calculation</button>
+        <section id="nl-thread" aria-label="Research conversation" hidden>
+          <h4>Research conversation</h4>
+          <ol id="nl-turns"></ol>
+        </section>
+        </details>
+      </section>
+      <section class="analysis-panel" id="details" hidden>
+        <h3>Feature details</h3><p class="scope-note" id="feature-status">Select a feature on the map or in the results.</p>
+        <dl class="detail-grid" id="feature-provenance"></dl>
+        <h4 id="raw-title" hidden>Original attributes</h4><dl class="detail-grid" id="feature-raw"></dl>
+        <h4 id="mapped-title" hidden>Confirmed mappings</h4><div id="feature-mapped"></div>
+      </section>
+    </aside>
+  </main>
+  <section id="domain-demo" hidden aria-label="Flensburg demonstration">
+    <div class="domain-bar"><button type="button" class="action-button" id="close-flensburg">Back to datasets</button><span>Private Flensburg M3 demonstration</span></div>
+    <iframe id="flensburg-frame" title="Accepted Flensburg M3 workbench"></iframe>
+  </section>
+  <footer><span id="footer-crs">Local spatial workbench</span><span id="coordinates">—</span><span class="footer-source">Geometry and data remain on this computer</span></footer>
+  <dialog id="dataset-dialog">
+    <header><h2 id="dialog-title"></h2><button type="button" class="text-button" id="close-dialog">Close</button></header>
+    <div id="dialog-content"></div>
+  </dialog>
+  <dialog id="report-dialog" aria-labelledby="report-heading">
+    <header><h2 id="report-heading">Research report</h2><button type="button" class="text-button" id="report-close">Close</button></header>
+    <div class="report-form">
+      <label class="control-label" for="report-title">Report title</label>
+      <input id="report-title" type="text" maxlength="160" placeholder="Spatial research report">
+      <fieldset><legend>Completed results</legend><div class="report-options" id="report-results"></div></fieldset>
+      <fieldset><legend>Validated explanations</legend><div class="report-options" id="report-explanations"></div>
+        <p id="report-none" class="scope-note">No explanation for the selected results. The report uses a deterministic summary.</p>
+      </fieldset>
+      <div class="report-options">
+        <label><input id="report-map-option" type="checkbox" checked> Include analytical map images with geographic information in HTML</label>
+        <p class="scope-note">Custom map backgrounds are session-only. They are omitted from project files and report maps.</p>
+        <label><input id="report-technical" type="checkbox"> Include local feature IDs and group membership in the technical JSON record</label>
+      </div>
+      <button id="report-generate" type="button" class="action-button">Generate preview</button>
+      <p class="scope-note" id="report-status" role="status"></p>
+      <div id="report-downloads" hidden>
+        <div class="filter-actions">
+          <button type="button" class="action-button" id="report-html">Download HTML</button>
+          <button type="button" class="secondary-action" id="report-json">Download JSON</button>
+          <button type="button" class="secondary-action" id="report-print">Open print view</button>
+        </div>
+        <div id="report-csv-links" class="filter-actions"></div>
+      </div>
+      <iframe id="report-frame" sandbox title="Generated local report preview" hidden></iframe>
+    </div>
+  </dialog>
+</body>
+</html>

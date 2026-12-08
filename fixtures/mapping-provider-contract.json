@@ -1,0 +1,159 @@
+{
+  "dataset_types": [
+    "building",
+    "energy_building",
+    "general_polygon",
+    "unknown"
+  ],
+  "statuses": [
+    "supported",
+    "likely",
+    "ambiguous",
+    "unsupported",
+    "unknown"
+  ],
+  "roles": {
+    "feature_id": {
+      "definition": "Feature identifier",
+      "dimension": "id",
+      "units": []
+    },
+    "building_id": {
+      "definition": "Building identifier",
+      "dimension": "id",
+      "units": []
+    },
+    "footprint": {
+      "definition": "Building footprint area",
+      "dimension": "area",
+      "units": [
+        "m²",
+        "ha",
+        "km²",
+        "ft²"
+      ]
+    },
+    "gross_floor": {
+      "definition": "Gross floor area",
+      "dimension": "area",
+      "units": [
+        "m²",
+        "ha",
+        "km²",
+        "ft²"
+      ]
+    },
+    "heated_floor": {
+      "definition": "Heated floor area",
+      "dimension": "area",
+      "units": [
+        "m²",
+        "ha",
+        "km²",
+        "ft²"
+      ]
+    },
+    "storeys": {
+      "definition": "Building storeys",
+      "dimension": "number",
+      "units": []
+    },
+    "construction_year": {
+      "definition": "Construction year",
+      "dimension": "number",
+      "units": []
+    },
+    "building_use": {
+      "definition": "Building use or category",
+      "dimension": "category",
+      "units": []
+    },
+    "existing": {
+      "definition": "Existing annual heat demand",
+      "dimension": "demand",
+      "units": [
+        "kWh/a",
+        "MWh/a",
+        "GWh/a"
+      ]
+    },
+    "usual": {
+      "definition": "Usual annual heat demand",
+      "dimension": "demand",
+      "units": [
+        "kWh/a",
+        "MWh/a",
+        "GWh/a"
+      ]
+    },
+    "advanced": {
+      "definition": "Advanced annual heat demand",
+      "dimension": "demand",
+      "units": [
+        "kWh/a",
+        "MWh/a",
+        "GWh/a"
+      ]
+    },
+    "intensity": {
+      "definition": "Heat-demand intensity",
+      "dimension": "intensity",
+      "units": [
+        "kWh/(m²·a)",
+        "MWh/(m²·a)"
+      ]
+    },
+    "evidence": {
+      "definition": "Evidence or quality category",
+      "dimension": "category",
+      "units": []
+    },
+    "numeric": {
+      "definition": "General numeric attribute",
+      "dimension": "number",
+      "units": []
+    },
+    "categorical": {
+      "definition": "General categorical attribute",
+      "dimension": "category",
+      "units": []
+    }
+  },
+  "gates": {
+    "楼栋编码": {
+      "candidate": "building_id",
+      "unit": null,
+      "status": "supported"
+    },
+    "JZMJ": {
+      "candidate": null,
+      "unit": null,
+      "status": "ambiguous"
+    },
+    "Vollgeschosse": {
+      "candidate": "storeys",
+      "unit": null,
+      "status": "supported"
+    },
+    "parcel_ref": {
+      "candidate": "feature_id",
+      "unit": null,
+      "status": "supported"
+    },
+    "annual_heat_metered": {
+      "candidate": null,
+      "unit": null,
+      "status": "unsupported"
+    },
+    "heating_design_kw": {
+      "candidate": null,
+      "unit": null,
+      "status": "unsupported"
+    },
+    "供暖基准量": {
+      "candidate": "existing",
+      "unit": "kWh/a",
+      "status": "supported"
+    }
+  }
+}

@@ -1,0 +1,593 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-01",
+        "竣工年": 1990,
+        "JZMJ": 310,
+        "NRL": 15,
+        "Vollgeschosse": 2,
+        "Gebäude_ID": "FICT-01",
+        "parcel_ref": "FICT-01",
+        "cover_class": "Garden",
+        "annual_heat_metered": 15000,
+        "heating_design_kw": 22.0,
+        "coverage_pct": 19,
+        "specific_demand": 70,
+        "供暖基准量": 12400,
+        "sanierung_nutzwaerme": 5.0,
+        "Q": 2,
+        "MJ": 45,
+        "mystery_num": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.14,
+              30.45
+            ],
+            [
+              114.1415,
+              30.45
+            ],
+            [
+              114.1415,
+              30.4514
+            ],
+            [
+              114.14,
+              30.4514
+            ],
+            [
+              114.14,
+              30.45
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-02",
+        "竣工年": 1991,
+        "JZMJ": 328,
+        "NRL": 17,
+        "Vollgeschosse": 3,
+        "Gebäude_ID": "FICT-02",
+        "parcel_ref": "FICT-02",
+        "cover_class": "Park",
+        "annual_heat_metered": 15800,
+        "heating_design_kw": 23.5,
+        "coverage_pct": 20,
+        "specific_demand": 71,
+        "供暖基准量": 0,
+        "sanierung_nutzwaerme": 5.333333333333333,
+        "Q": 3,
+        "MJ": 46,
+        "mystery_num": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1425,
+              30.45
+            ],
+            [
+              114.14399999999999,
+              30.45
+            ],
+            [
+              114.14399999999999,
+              30.4514
+            ],
+            [
+              114.1425,
+              30.4514
+            ],
+            [
+              114.1425,
+              30.45
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-03",
+        "竣工年": 1992,
+        "JZMJ": 346,
+        "NRL": 19,
+        "Vollgeschosse": 4,
+        "Gebäude_ID": "FICT-03",
+        "parcel_ref": "FICT-03",
+        "cover_class": "Courtyard",
+        "annual_heat_metered": 16600,
+        "heating_design_kw": 25.0,
+        "coverage_pct": 21,
+        "specific_demand": 72,
+        "供暖基准量": 16200,
+        "sanierung_nutzwaerme": 5.666666666666667,
+        "Q": 4,
+        "MJ": 47,
+        "mystery_num": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.145,
+              30.45
+            ],
+            [
+              114.14649999999999,
+              30.45
+            ],
+            [
+              114.14649999999999,
+              30.4514
+            ],
+            [
+              114.145,
+              30.4514
+            ],
+            [
+              114.145,
+              30.45
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-04",
+        "竣工年": 1993,
+        "JZMJ": 364,
+        "NRL": 21,
+        "Vollgeschosse": 5,
+        "Gebäude_ID": "FICT-04",
+        "parcel_ref": "FICT-04",
+        "cover_class": "Garden",
+        "annual_heat_metered": 17400,
+        "heating_design_kw": 26.5,
+        "coverage_pct": 22,
+        "specific_demand": 73,
+        "供暖基准量": null,
+        "sanierung_nutzwaerme": 6.0,
+        "Q": 5,
+        "MJ": 48,
+        "mystery_num": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1475,
+              30.45
+            ],
+            [
+              114.14899999999999,
+              30.45
+            ],
+            [
+              114.14899999999999,
+              30.4514
+            ],
+            [
+              114.1475,
+              30.4514
+            ],
+            [
+              114.1475,
+              30.45
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-05",
+        "竣工年": 1994,
+        "JZMJ": 382,
+        "NRL": 23,
+        "Vollgeschosse": 2,
+        "Gebäude_ID": "FICT-05",
+        "parcel_ref": "FICT-05",
+        "cover_class": "Park",
+        "annual_heat_metered": 18200,
+        "heating_design_kw": 28.0,
+        "coverage_pct": 23,
+        "specific_demand": 74,
+        "供暖基准量": 20000,
+        "sanierung_nutzwaerme": 6.333333333333333,
+        "Q": 2,
+        "MJ": 49,
+        "mystery_num": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.14,
+              30.4523
+            ],
+            [
+              114.1415,
+              30.4523
+            ],
+            [
+              114.1415,
+              30.4537
+            ],
+            [
+              114.14,
+              30.4537
+            ],
+            [
+              114.14,
+              30.4523
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-06",
+        "竣工年": 1995,
+        "JZMJ": 400,
+        "NRL": 25,
+        "Vollgeschosse": 3,
+        "Gebäude_ID": "FICT-06",
+        "parcel_ref": "FICT-06",
+        "cover_class": "Courtyard",
+        "annual_heat_metered": 19000,
+        "heating_design_kw": 29.5,
+        "coverage_pct": 24,
+        "specific_demand": 75,
+        "供暖基准量": 21900,
+        "sanierung_nutzwaerme": 6.666666666666667,
+        "Q": 3,
+        "MJ": 50,
+        "mystery_num": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1425,
+              30.4523
+            ],
+            [
+              114.14399999999999,
+              30.4523
+            ],
+            [
+              114.14399999999999,
+              30.4537
+            ],
+            [
+              114.1425,
+              30.4537
+            ],
+            [
+              114.1425,
+              30.4523
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-07",
+        "竣工年": 1996,
+        "JZMJ": 418,
+        "NRL": 27,
+        "Vollgeschosse": 4,
+        "Gebäude_ID": "FICT-07",
+        "parcel_ref": "FICT-07",
+        "cover_class": "Garden",
+        "annual_heat_metered": 19800,
+        "heating_design_kw": 31.0,
+        "coverage_pct": 25,
+        "specific_demand": 76,
+        "供暖基准量": 23800,
+        "sanierung_nutzwaerme": 7.0,
+        "Q": 4,
+        "MJ": 51,
+        "mystery_num": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.145,
+              30.4523
+            ],
+            [
+              114.14649999999999,
+              30.4523
+            ],
+            [
+              114.14649999999999,
+              30.4537
+            ],
+            [
+              114.145,
+              30.4537
+            ],
+            [
+              114.145,
+              30.4523
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-08",
+        "竣工年": 1997,
+        "JZMJ": 436,
+        "NRL": 29,
+        "Vollgeschosse": 5,
+        "Gebäude_ID": "FICT-08",
+        "parcel_ref": "FICT-08",
+        "cover_class": "Park",
+        "annual_heat_metered": 20600,
+        "heating_design_kw": 32.5,
+        "coverage_pct": 26,
+        "specific_demand": 77,
+        "供暖基准量": 25700,
+        "sanierung_nutzwaerme": null,
+        "Q": 5,
+        "MJ": 52,
+        "mystery_num": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1475,
+              30.4523
+            ],
+            [
+              114.14899999999999,
+              30.4523
+            ],
+            [
+              114.14899999999999,
+              30.4537
+            ],
+            [
+              114.1475,
+              30.4537
+            ],
+            [
+              114.1475,
+              30.4523
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-09",
+        "竣工年": 1998,
+        "JZMJ": 454,
+        "NRL": 31,
+        "Vollgeschosse": 2,
+        "Gebäude_ID": "FICT-09",
+        "parcel_ref": "FICT-09",
+        "cover_class": "Courtyard",
+        "annual_heat_metered": 21400,
+        "heating_design_kw": 34.0,
+        "coverage_pct": 27,
+        "specific_demand": 78,
+        "供暖基准量": 27600,
+        "sanierung_nutzwaerme": 7.666666666666666,
+        "Q": 2,
+        "MJ": 53,
+        "mystery_num": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.14,
+              30.4546
+            ],
+            [
+              114.1415,
+              30.4546
+            ],
+            [
+              114.1415,
+              30.456
+            ],
+            [
+              114.14,
+              30.456
+            ],
+            [
+              114.14,
+              30.4546
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-10",
+        "竣工年": 1999,
+        "JZMJ": 472,
+        "NRL": 33,
+        "Vollgeschosse": 3,
+        "Gebäude_ID": "FICT-10",
+        "parcel_ref": "FICT-10",
+        "cover_class": "Garden",
+        "annual_heat_metered": 22200,
+        "heating_design_kw": 35.5,
+        "coverage_pct": 28,
+        "specific_demand": 79,
+        "供暖基准量": 29500,
+        "sanierung_nutzwaerme": 8.0,
+        "Q": 3,
+        "MJ": 54,
+        "mystery_num": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1425,
+              30.4546
+            ],
+            [
+              114.14399999999999,
+              30.4546
+            ],
+            [
+              114.14399999999999,
+              30.456
+            ],
+            [
+              114.1425,
+              30.456
+            ],
+            [
+              114.1425,
+              30.4546
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-11",
+        "竣工年": 2000,
+        "JZMJ": 490,
+        "NRL": 35,
+        "Vollgeschosse": 4,
+        "Gebäude_ID": "FICT-11",
+        "parcel_ref": "FICT-11",
+        "cover_class": "Park",
+        "annual_heat_metered": 23000,
+        "heating_design_kw": 37.0,
+        "coverage_pct": 29,
+        "specific_demand": 80,
+        "供暖基准量": 31400,
+        "sanierung_nutzwaerme": 8.333333333333334,
+        "Q": 4,
+        "MJ": 55,
+        "mystery_num": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.145,
+              30.4546
+            ],
+            [
+              114.14649999999999,
+              30.4546
+            ],
+            [
+              114.14649999999999,
+              30.456
+            ],
+            [
+              114.145,
+              30.456
+            ],
+            [
+              114.145,
+              30.4546
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "楼栋编码": "FICT-12",
+        "竣工年": 2001,
+        "JZMJ": 508,
+        "NRL": 37,
+        "Vollgeschosse": 5,
+        "Gebäude_ID": "FICT-12",
+        "parcel_ref": "FICT-12",
+        "cover_class": "Courtyard",
+        "annual_heat_metered": 23800,
+        "heating_design_kw": 38.5,
+        "coverage_pct": 30,
+        "specific_demand": 81,
+        "供暖基准量": 33300,
+        "sanierung_nutzwaerme": 8.666666666666666,
+        "Q": 5,
+        "MJ": 56,
+        "mystery_num": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.1475,
+              30.4546
+            ],
+            [
+              114.14899999999999,
+              30.4546
+            ],
+            [
+              114.14899999999999,
+              30.456
+            ],
+            [
+              114.1475,
+              30.456
+            ],
+            [
+              114.1475,
+              30.4546
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
