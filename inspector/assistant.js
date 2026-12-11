@@ -169,8 +169,14 @@
         unmapped: "fields unmapped",
         verify_value: "check numeric representation",
       };
-      let text = names[fact.concept] + " · " + show(fact.primary) + " / " + show(fact.comparison) +
+      let text = names[fact.concept] + " · Primary: " + show(fact.primary) + " / Comparison: " + show(fact.comparison) +
         " · " + (labels[fact.status] || fact.status);
+      const direction = {
+        comparison_gt_primary: "Comparison is higher than Primary under the recorded basis.",
+        primary_gt_comparison: "Primary is higher than Comparison under the recorded basis.",
+        equal: "Primary and Comparison are equal under the recorded basis.",
+      }[fact.comparison_direction];
+      if (direction) text += " · " + direction;
       const delta = fact.difference_under_recorded_basis;
       if (typeof delta === "number") text += " · comparison minus primary " + (delta > 0 ? "+" : "") + delta + " " + fact.comparison_unit;
       if (fact.verified_unit_expression) text += " · comparison expressed as " +
@@ -221,7 +227,7 @@
         model.append(el("h3", result.mode === "mock" ? "Illustrative fixture wording" : "Model interpretation"),
           el("p", result.lens),
           el("h4", "Primary finding · " + primary.check_label));
-        labelled(model, "Why it matters", primary.why + refs);
+        if (primary.claim_type !== "comparable_difference") labelled(model, "Why it matters", primary.why + refs);
         labelled(model, "Possible research consequence", primary.consequence + refs);
         labelled(model, "Remaining uncertainty", primary.missing + refs);
         labelled(model, "Next verification action", primary.next_action + refs);

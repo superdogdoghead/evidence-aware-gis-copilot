@@ -1,6 +1,7 @@
 """Bounded case projection and validation of evidence-linked research hypotheses."""
 from hashlib import sha256
 from functools import lru_cache
+from math import isfinite
 import re
 import unicodedata
 
@@ -18,6 +19,18 @@ CONTROLLED_FIELDS = {
 }
 CONCEPTS = {"use": "U", "storeys": "L", "height": "H"}
 ROLES = {"alkis": "primary", "osm": "comparison"}
+NUMERIC_CONCEPTS = {"storeys", "height"}
+NUMERIC_RATIONALE = "Because the recorded basis supports a measurement difference."
+REDACTED_DIRECTIONS = {
+    "comparison higher": "comparison_gt_primary",
+    "comparison lower": "primary_gt_comparison",
+    "no difference": "equal",
+}
+ROLE_REFERENCE = re.compile(r"\b(?:primary|comparison|alkis|osm)\b", re.I)
+ORDERING_LANGUAGE = re.compile(
+    r"\b(?:more|fewer|less|higher|lower|greater|smaller|taller|shorter|above|below|equal|same|"
+    r"exceeds?|outnumbers?|outweighs?|surpasses?|leads?|lags?)\b", re.I,
+)
 CASE_FIELDS = ("case_alias", "lens", "primary", "supporting_checks")
 CHECK_FIELDS = ("check", "evidence_ids")
 PROSE_FIELDS = ("why", "consequence", "missing", "next_action")
@@ -173,6 +186,41 @@ def project(result, item, sharing, private_pattern):
     return projected, visible
 
 
+def comparison_direction(fact):
+    """Interpret the local comparison-minus-primary result, including its redacted form."""
+    status = fact.get("status")
+    if (fact.get("concept") not in NUMERIC_CONCEPTS
+            or status not in {"numeric_difference", "numeric_agreement"}
+            or any(fact.get(role, {}).get("state") != "present" for role in ROLES.values())):
+        return "not_comparable"
+    delta = fact.get("difference_under_recorded_basis")
+    if type(delta) is int or (type(delta) is float and isfinite(delta)):
+        direction = "comparison_gt_primary" if delta > 0 else "primary_gt_comparison" if delta < 0 else "equal"
+    elif type(delta) is str:
+        direction = REDACTED_DIRECTIONS.get(delta, "not_comparable")
+    else:
+        return "not_comparable"
+    if (direction == "equal") != (status == "numeric_agreement"):
+        return "not_comparable"
+    return direction
+
+
+def validate_numeric_prose(primary, fact):
+    direction = comparison_direction(fact)
+    if direction not in {"comparison_gt_primary", "primary_gt_comparison"}:
+        invalid("The cited focus fact has no comparable numerical difference.")
+    higher = "comparison" if direction == "comparison_gt_primary" else "primary"
+    measurement = "more storeys" if fact["concept"] == "storeys" else "greater height"
+    # Keep the direction-checked rationale used by recorded replies. New replies use neutral wording.
+    recorded = f"Because the {higher} reports {measurement} under the declared comparison basis."
+    if primary["why"].casefold() not in {NUMERIC_RATIONALE.casefold(), recorded.casefold()}:
+        invalid("The numerical rationale does not match the cited local direction or the direction-neutral form.")
+    for field in ("consequence", "missing", "next_action"):
+        for clause in re.split(r"[.!?]", primary[field]):
+            if ROLE_REFERENCE.search(clause) and ORDERING_LANGUAGE.search(clause):
+                invalid("Source-role ordering belongs to the cited local numeric evidence.")
+
+
 def claim_types(action, fact):
     allowed = CLAIMS[action]
     status = fact.get("status")
@@ -183,7 +231,7 @@ def claim_types(action, fact):
             accepted.append("generic_label")
         return accepted
     if action == "numeric":
-        return list(allowed) if status == "numeric_difference" else []
+        return list(allowed) if comparison_direction(fact) in {"comparison_gt_primary", "primary_gt_comparison"} else []
     if action in {"height", "storeys"}:
         if status != "verify_compatibility" and status != "verify_value":
             return []
@@ -280,6 +328,8 @@ def validate_case(reply, packet, private_pattern):
                 or not TEXT.fullmatch(prose) or any(unicodedata.category(c).startswith("C") for c in prose)
                 or private_pattern.search(prose) or UNSUPPORTED.search(prose) or DEFINITION_ASSERTION.search(prose)):
             invalid("Interpretation contains restricted claims or exceeds its text bounds.")
+    if claim == "comparable_difference":
+        validate_numeric_prose(primary, packet["facts"][focus])
     if not all(re.match(r"^(?:If|Because|Where|When)\b", primary["why"], re.I) for _ in (0,)):
         invalid("The rationale must frame a condition or identify a research dependency.")
     if (not primary["consequence"].lower().startswith("if ") or

@@ -20,7 +20,9 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from inspector_bridge import Session
-from research import packet, request_body, schema_for, validate_proposal
+from matching import ROLES as MATCHING_ROLES
+from research import packet, present, request_body, schema_for, validate_proposal
+from semantic import NUMERIC_RATIONALE, ROLES, comparison_direction
 from transport import DEEPSEEK_KEY
 from workspace import Workspace, delivery, layer_identity
 
@@ -60,6 +62,8 @@ def recorded_outcomes():
     previous = read(FROZEN / "EVALUATION_RESULTS.json")
     expected = {row["case_id"]: (row["schema_valid"], row["local_outcome"]) for row in previous["scenario_results"]}
     assert len(expected) == len(dataset["scenarios"]) == 36
+    assert expected["CIT-02-ACCEPT"] == expected["CIT-02-REJECT"] == (True, "ACCEPT")
+    current = {**expected, "CIT-02-REJECT": (True, "REJECT")}
     for row in dataset["scenarios"]:
         value, reply = row["evidence_packet"], row["proposed_response"]
         structure = schema(value).is_valid(reply)
@@ -69,12 +73,74 @@ def recorded_outcomes():
             decision = "REJECT"
         else:
             decision = "ACCEPT"
-        assert (structure, decision) == expected[row["case_id"]], row["case_id"]
+        assert (structure, decision) == current[row["case_id"]], row["case_id"]
     assert previous["overall"]["correct_acceptance"] + previous["overall"]["correct_rejection"] == 21
     assert previous["overall"]["false_acceptance"] == 9 and previous["overall"]["false_rejection"] == 6
     assert [row["recorded_local_outcome"] for row in previous["historical_offline_replay"]] == [
         "REJECT", "ACCEPT", "REJECT", "REJECT"]
-    return next(row for row in dataset["scenarios"] if row["case_id"] == "CIT-02-ACCEPT")
+    rows = {row["case_id"]: row for row in dataset["scenarios"]}
+    accepted = rows["CIT-02-ACCEPT"]
+    reversed_row = rows[accepted["paired_case_id"]]
+    assert reversed_row["case_id"] == "CIT-02-REJECT"
+    assert reversed_row["evidence_packet"] == accepted["evidence_packet"]
+    assert reversed_row["proposed_response"]["primary"]["focus_evidence"] == accepted["proposed_response"]["primary"]["focus_evidence"]
+    assert accepted["expected_outcome"] == "ACCEPT" and reversed_row["expected_outcome"] == "REJECT"
+    rejected(lambda: validate_proposal(reversed_row["proposed_response"], accepted["evidence_packet"]), "local direction")
+    return accepted
+
+
+def numeric_direction_checks(workspace, result, frozen, settings):
+    evidence = frozen["evidence_packet"]
+    answer = frozen["proposed_response"]
+    focus = answer["primary"]["focus_evidence"]
+    local = evidence["facts"][focus]
+    assert tuple(ROLES) == MATCHING_ROLES and tuple(ROLES.values()) == ("primary", "comparison")
+    assert comparison_direction(local) == "comparison_gt_primary"
+    assert comparison_direction({**local, "primary": local["comparison"], "comparison": local["primary"],
+                                 "difference_under_recorded_basis": -2}) == "primary_gt_comparison"
+    for signed in (0, "no difference"):
+        assert comparison_direction({**local, "status": "numeric_agreement",
+                                     "difference_under_recorded_basis": signed}) == "equal"
+    for status in ("verify_compatibility", "verify_value", "missing", "unmapped"):
+        assert comparison_direction({**local, "status": status}) == "not_comparable"
+    assert comparison_direction({**local, "primary": {"state": "null"}}) == "not_comparable"
+    assert comparison_direction({**local, "difference_under_recorded_basis": float("inf")}) == "not_comparable"
+
+    # Reverse the actual GIS inputs and their declarations, without recomputing the delta here.
+    bundles = workspace.bundles
+    workspace.bundles = dict(zip(MATCHING_ROLES, reversed(tuple(bundles[role] for role in MATCHING_ROLES))))
+    reversed_settings = {**settings, **{key: dict(zip(MATCHING_ROLES, (settings[key]["osm"], settings[key]["alkis"])))
+                                        for key in ("fields", "declarations", "scopes")}}
+    try:
+        reversed_result = workspace.compare(reversed_settings)
+        row = next(case for case in reversed_result["cases"]
+                   if case["attribute_checks"]["storeys"].get("delta") == -2)
+        swapped, _ = packet(reversed_result, "integration", "", "case", row["key"])
+        swapped_focus = swapped["cases"][0]["case_evidence"]["L"]
+        assert comparison_direction(swapped["facts"][swapped_focus]) == "primary_gt_comparison"
+    finally:
+        workspace.bundles, workspace.result = bundles, result
+
+    height = evidence["cases"][0]["case_evidence"]["H"]
+    assert evidence["facts"][height]["verified_unit_expression"]["comparison_m"] == 14.0208
+    assert comparison_direction(evidence["facts"][height]) == "not_comparable"
+    forged = deepcopy(evidence)
+    forged["cases"][0]["claim_rules"]["numeric"][height] = ["comparable_difference"]
+    borrowed = {**answer, "primary": {**answer["primary"], "focus_evidence": height, "evidence_ids": [height, focus]}}
+    rejected(lambda: validate_proposal(borrowed, forged), "cited focus fact")
+
+    hidden, aliases = packet(result, "integration", "", "case", "C0001", ["use", "height"])
+    hidden_storeys = hidden["facts"][focus]
+    assert hidden_storeys["difference_under_recorded_basis"] == "comparison higher"
+    assert "value" not in hidden_storeys["primary"] and "value" not in hidden_storeys["comparison"]
+    assert all(value["concept"] != "storeys" for value in hidden["shared_field_values"])
+    neutral = {**answer, "primary": {**answer["primary"], "why": NUMERIC_RATIONALE}}
+    local_response = present(validate_proposal(neutral, hidden), aliases, hidden)["explanation"]["facts"][focus]
+    assert local_response == {**hidden_storeys, "comparison_direction": "comparison_gt_primary"}
+    assert "comparison_direction" not in hidden_storeys
+    contradiction = {**neutral, "primary": {**neutral["primary"],
+                     "consequence": "If Primary has more storeys than Comparison, a join could attach the wrong value."}}
+    rejected(lambda: validate_proposal(contradiction, hidden), "ordering belongs")
 
 
 def focused():
@@ -96,6 +162,7 @@ def focused():
         assert workspace.reopen(saved)["result"]["fingerprint"] == FIXTURE_FINGERPRINT
         product = delivery(workspace, {"fingerprint": FIXTURE_FINGERPRINT, "decisions": {}})
         assert product["comparison_fingerprint"] == FIXTURE_FINGERPRINT and len(product["cases"]) == 3
+        numeric_direction_checks(workspace, result, frozen, example["settings"])
 
         value, _ = packet(result, "integration", "", "investigation", None)
         bounds = lambda v: schema_for(v)["properties"]["priorities"]
@@ -135,7 +202,28 @@ def focused():
 
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
     assert unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-    print("PASS focused: source identities, both entry modes, all 36 frozen decisions, GIS and persistence, schema, approval and six release tests.")
+    print("PASS focused: CIT-02 corrected, other frozen decisions preserved, numeric direction and privacy, GIS and persistence, schema, approval and six release tests.")
+
+
+def numeric_mock_service(port):
+    """Run the actual Inspector with the frozen replies injected only at the mock boundary."""
+    data = read(FROZEN / "OFFLINE_EVALUATION_DATASET.json")
+    rows = {row["case_id"]: row for row in data["scenarios"]}
+    accepted = rows["CIT-02-ACCEPT"]
+    reversed_row = rows[accepted["paired_case_id"]]
+
+    def recorded_reply(_packet, attempt):
+        response = deepcopy((reversed_row if attempt == 1 else accepted)["proposed_response"])
+        if attempt == 3:
+            response["primary"]["why"] = NUMERIC_RATIONALE
+        return response
+
+    import runpy
+
+    sys.argv = ["server.py", "--inspector", "--port", str(port), "--budget", "3", "--mock"]
+    with patch("inspector_bridge.mock_proposal", side_effect=recorded_reply), \
+            patch("inspector_bridge.deepseek_transport", side_effect=AssertionError("External request in mock service")):
+        runpy.run_path(str(ROOT / "server.py"), run_name="__main__")
 
 
 def integration(screenshot):
@@ -147,14 +235,10 @@ def integration(screenshot):
     url = f"http://127.0.0.1:{port}/"
     env = {key: value for key, value in os.environ.items()
            if key not in (DEEPSEEK_KEY, "GEMINI_API_KEY", "MINIMAX_API_KEY")}
-    command = ["pwsh", "-NoProfile", "-File", str(ROOT / "Start-GIS-Copilot.ps1"),
-               "-Port", str(port), "-PythonPath", sys.executable, "-Mock", "-Budget", "2"]
+    command = [sys.executable, "-B", str(Path(__file__).resolve()), "mock-service", "--port", str(port)]
     fixture = next(row for row in read(FROZEN / "OFFLINE_EVALUATION_DATASET.json")["scenarios"]
                    if row["case_id"] == "CIT-02-ACCEPT")
-    with TemporaryDirectory(prefix="inspector-baseline-browser-") as scratch:
-        log_path = Path(scratch) / "launcher.log"
-        with log_path.open("wb") as log:
-            app = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
+    with subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as app:
         try:
             deadline = monotonic() + 15
             while True:
@@ -163,8 +247,10 @@ def integration(screenshot):
                         assert json.load(response)["mode"] == "mock"
                     break
                 except OSError:
-                    if monotonic() >= deadline or app.poll() is not None:
-                        raise RuntimeError(log_path.read_text(encoding="utf-8", errors="replace"))
+                    if app.poll() is not None:
+                        raise RuntimeError(app.stdout.read().decode("utf-8", errors="replace"))
+                    if monotonic() >= deadline:
+                        raise RuntimeError("The offline mock application did not start within 15 seconds.")
                     sleep(0.1)
             with sync_playwright() as runtime:
                 browser = runtime.chromium.launch(channel="chrome", headless=True,
@@ -177,11 +263,11 @@ def integration(screenshot):
                 view = lambda name: page.get_by_role("navigation", name="Research workflow").get_by_role(
                     "button", name=name, exact=True).click()
 
-                def response(endpoint, action):
+                def response(endpoint, action, status=200):
                     with page.expect_response(lambda reply: reply.url == url.rstrip("/") + endpoint) as wait:
                         action()
                     result = wait.value
-                    assert result.ok, result.text()
+                    assert result.status == status, result.text()
                     return result.json()
 
                 response("/api/example", lambda: click("Open synthetic example"))
@@ -192,24 +278,51 @@ def integration(screenshot):
                 page.get_by_role("searchbox", name="Find a component or source ID").fill("C0001")
                 page.locator('[data-case="C0001"]').click()
                 expect(page.get_by_role("heading", name="C0001", exact=True)).to_be_visible()
-                receipt = response("/api/preview", lambda: click("Explain for my research"))
-                assert not receipt["shared_field_values"]
                 dialog = page.get_by_role("dialog", name="Review exact outgoing request")
-                for label in ("Use labels", "Storey values", "Height values"):
-                    receipt = response("/api/preview", lambda: dialog.get_by_label(label, exact=True).check())
-                encoded = page.locator("#approval-bytes").text_content().encode("utf-8")
-                assert sha256(encoded).hexdigest() == receipt["sha256"]
-                evidence = json.loads(json.loads(encoded)["input"][0]["content"])
-                assert evidence == fixture["evidence_packet"]
-                schema(evidence).validate(fixture["proposed_response"])
-                validate_proposal(fixture["proposed_response"], evidence)
-                page.locator("#approve-box").check()
-                shown = response("/api/approve", lambda: click("Run approved mock fixture"))
-                assert shown["mode"] == "mock" and shown["explanation"]["case"] == "C0001"
                 panel = page.locator("#ai-analysis")
+
+                def approve_numeric(share_storeys, status=200, deselect=False):
+                    receipt = response("/api/preview", lambda: click("Explain for my research"))
+                    assert not receipt["shared_field_values"]
+                    labels = ("Use labels", "Storey values", "Height values") if share_storeys or deselect else ("Use labels", "Height values")
+                    for label in labels:
+                        receipt = response("/api/preview", lambda: dialog.get_by_label(label, exact=True).check())
+                    if deselect:
+                        receipt = response("/api/preview", lambda: dialog.get_by_label("Storey values", exact=True).uncheck())
+                    encoded = page.locator("#approval-bytes").text_content().encode("utf-8")
+                    assert sha256(encoded).hexdigest() == receipt["sha256"]
+                    evidence = json.loads(json.loads(encoded)["input"][0]["content"])
+                    if share_storeys:
+                        assert evidence == fixture["evidence_packet"]
+                    else:
+                        focus = fixture["proposed_response"]["primary"]["focus_evidence"]
+                        fact = evidence["facts"][focus]
+                        assert all("value" not in fact[role] for role in ROLES.values())
+                        assert fact["difference_under_recorded_basis"] == "comparison higher"
+                        assert all(row["concept"] != "storeys" for row in receipt["shared_field_values"])
+                    page.locator("#approve-box").check()
+                    return response("/api/approve", lambda: click("Run approved mock fixture"), status=status)
+
+                denied = approve_numeric(True, status=400)
+                assert "local direction" in denied["error"]
+                expect(panel).to_contain_text("Explanation unavailable")
+                expect(panel).not_to_contain_text("Primary reports more")
+                shown = approve_numeric(True)
+                assert shown["mode"] == "mock" and shown["explanation"]["case"] == "C0001"
+                assert shown["explanation"]["primary"]["check"] == "numeric"
                 expect(panel).to_contain_text("Illustrative fixture wording")
                 expect(panel).to_contain_text("Verified local evidence")
                 expect(panel).to_contain_text("comparison minus primary +2 storeys")
+                direction = "Comparison is higher than Primary under the recorded basis."
+                expect(panel).to_contain_text(direction)
+                shown = approve_numeric(False, deselect=True)
+                fact = shown["explanation"]["facts"][shown["explanation"]["primary"]["focus_evidence"]]
+                assert fact["comparison_direction"] == "comparison_gt_primary"
+                assert "value" not in fact["primary"] and "value" not in fact["comparison"]
+                storeys = panel.get_by_role("listitem").filter(has_text="Storeys · Primary:")
+                expect(storeys).to_contain_text("Primary: present, kept local / Comparison: present, kept local")
+                expect(storeys).to_contain_text(direction)
+                expect(storeys).not_to_contain_text("comparison minus primary")
                 panel.screenshot(path=screenshot)
                 page.get_by_label("Review status", exact=True).select_option("Needs investigation")
                 page.get_by_label("Research note").fill("Synthetic baseline review.")
@@ -226,23 +339,28 @@ def integration(screenshot):
                 browser.close()
         finally:
             if app.poll() is None:
-                subprocess.run(["taskkill", "/PID", str(app.pid), "/T", "/F"], capture_output=True, check=False)
+                app.terminate()
                 app.wait(timeout=10)
-    print("PASS integration: launcher, synthetic comparison, recorded proposal validation, browser mock recommendation, project reopen and three exports.")
+    print("PASS integration: synthetic GIS comparison, reversed reply rejected, correct reply accepted, direction shown with storeys withheld, project reopen and three exports.")
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["focused", "integration"])
+    parser.add_argument("suite", choices=["focused", "integration", "mock-service"])
     parser.add_argument("--screenshot", type=Path)
+    parser.add_argument("--port", type=int)
     args = parser.parse_args()
     os.environ["PROJ_NETWORK"] = "OFF"
     if args.suite == "focused":
         blocked = AssertionError("Network is unavailable in focused checks")
         with patch.object(socket.socket, "connect", side_effect=blocked), patch.object(socket, "getaddrinfo", side_effect=blocked):
             focused()
+    elif args.suite == "mock-service" and args.port:
+        numeric_mock_service(args.port)
+    elif args.suite == "mock-service":
+        parser.error("mock-service requires a loopback port")
     elif not args.screenshot:
         parser.error("integration requires a screenshot output path")
     else:

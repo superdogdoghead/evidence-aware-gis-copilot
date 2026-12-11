@@ -316,6 +316,8 @@ def request_body(value, model):
                 f"For every check cite {semantic.CASE_EVIDENCE_COUNT[0]} to {semantic.CASE_EVIDENCE_COUNT[1]} distinct evidence IDs, "
                 "including a triggering fact from claim_rules; optional supporting evidence only from "
                 "the same check's rules and check_context. Never repeat an action. Cite the focus in primary.evidence_ids. "
+                f"For comparable_difference use this exact rationale: {semantic.NUMERIC_RATIONALE} "
+                "Keep source-role ordering out of the consequence, uncertainty and next action. "
                 f"Write English prose, one concise sentence of {semantic.PROSE_LENGTH[0]} to {semantic.PROSE_LENGTH[1]} "
                 "characters per text field. Use the actual "
                 "observed source categories or field concepts when helpful, keeping the interpretation provisional. "
@@ -387,13 +389,18 @@ def present(reply, aliases, value):
             return {**row, "check_label": CHECKS[row["check"]][0]}
 
         case = value["cases"][0]
+        facts = {}
+        for key in case["case_evidence"].values():
+            fact = value["facts"][key]
+            facts[key] = ({**fact, "comparison_direction": semantic.comparison_direction(fact)}
+                          if fact.get("concept") in semantic.NUMERIC_CONCEPTS else fact)
         return {
             "lens": LENSES[reply["lens"]], "lens_key": reply["lens"],
             "explanation": {
                 "case": aliases[reply["case_alias"]], "alias": reply["case_alias"],
                 "primary": explain_check(reply["primary"]),
                 "supporting_checks": [explain_check(row) for row in reply["supporting_checks"]],
-                "facts": {key: value["facts"][key] for key in case["case_evidence"].values()},
+                "facts": facts,
                 "supporting_context": {key: value["facts"][key] for row in [reply["primary"], *reply["supporting_checks"]]
                                        for key in row["evidence_ids"] if key not in case["case_evidence"].values()},
             },
