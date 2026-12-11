@@ -1,0 +1,25 @@
+# Semantic case evidence and response contract
+
+## Case packet and consent
+
+The branch bundles only the controlled synthetic pair. The historical Berlin discussion below describes separately supplied exact source files. Berlin source files and provider request and response captures are excluded from this branch.
+
+Use, storeys and height are independently selectable for the single inspected case. All are off by default. This successor allows value sharing only for the exact bundled Berlin and synthetic source pairs, identified by SHA-256 for each role. Even there the projection requires the recognized mapped field and a finite bounded number or bounded categorical label. Published definitions are selected from the fixed Berlin field catalog. Synthetic definitions are checked against the exact fixture declarations. Unknown imports retain local evidence and derived states, and their source values and free-text declarations remain local in this slice. The local browser knows the source roles. The outbound packet carries no source-native IDs, coordinates, geometry, feature rows, private notes or filesystem paths. The selected case's scalar overlap metrics and generalized coverage cues are included.
+
+The projection stores source-specific field state, selected values when opted in, verified or declared metadata, normalized units where available and locally established comparability. Use facts separately encode raw string agreement or difference and unverified alignment. Generic and unknown labels are only flagged when the selected value matches the bounded generic vocabulary. Potential compatibility, category breadth and conflict are conditional claim types. They need both source labels. The app does not infer a taxonomy crosswalk. Mapped missing, absent, null, blank and unmapped states retain separate roles in the projected facts.
+
+The C0947 evidence records the two original use labels, the two observed values of one, the ALKIS above-ground and OSM non-roof definitions, and the incomplete height mapping. The numeric values remain unresolved for comparison under a shared definition. In the controlled case a common declared storey basis supports a comparison-minus-primary value of +2. PROJ's local EPSG unit database converts 46 international feet to 14.0208 m. This unit expression does not grant height comparability or authorize a height delta.
+
+The request-scoped fact IDs derive from the frozen result fingerprint and the local case key. They stay stable across goal changes for the same case and differ across cases. Only the derived suffix is sent. The local pending record binds the exact UTF-8 bytes, digest, expiration, workspace fingerprint and invalidation epoch. Changing goal, mapping or source invalidates the association. Changing the allowlist prepares a fresh digest and clears consent. The transport receives the immutable approved bytes. The client treats data strings as text and the provider instructions identify them as untrusted observations.
+
+## Response structure
+
+- A case response has one supplied `case_alias`, a `lens`, one `primary` object and `supporting_checks` containing zero to two objects. Empty supporting checks are represented by `[]`.
+- A primary action has an eligible check, evidence IDs, a focus evidence ID, a constrained claim type and four short model-authored fields for rationale, conditional consequence, uncertainty and next verification action.
+- A supporting check uses its own eligible action and relevant evidence. Actions cannot repeat. Each check must cite a triggering fact from its per-case action rules, limited to its specific observed data type and status and explicitly listed context. A primary claim must be allowed by the cited focus fact.
+- The server validates exact fields and types, cardinality, alias, action applicability, relevance and the claim-to-fact pairing. It also checks language form, objective vocabulary for preset goals, verification verb and action terms, and disallows numeric assertions, common unsupported definitional or identity assertions, and authorization to transfer. Scientific numeric facts render independently from local evidence.
+- The text checks are bounded guards and cannot independently establish semantic entailment for every possible sentence. The evaluation reviews the meaning of the first provider responses. The interface labels generated reasoning as model interpretation. A validation failure exposes the deterministic evidence and an explicit unavailable status without an automatic retry.
+
+Investigation ranking retains a distinct array of case and action selections with local templates. Goal-aware selection starts with the first three deterministic priorities from the full local scan. It adds representatives for uncovered issue signals in the goal’s rule order and then fills by signal count and case order, up to ten. The fixed pool remains selectable. Coverage counts refer to the bounded packet and local population.
+
+[Frozen evaluation](../evaluation/frozen/EVALUATION_RESULTS.json)

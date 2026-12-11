@@ -1,12 +1,23 @@
 [CmdletBinding()]
 param(
+    [ValidateSet('Inspector','Release')]
+    [string]$Mode = 'Inspector',
     [ValidateRange(1, 65535)]
     [int]$Port = 8783,
     [string]$PythonPath = (Join-Path $PSScriptRoot '.venv/Scripts/python.exe'),
+    [ValidateRange(0, 6)]
+    [int]$Budget = 0,
+    [switch]$Mock,
     [switch]$LiveAI
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Mode -eq 'Release' -and ($Budget -or $Mock)) {
+    throw 'Budget and Mock apply to Inspector mode. Use -Mode Release -LiveAI for the release planner.'
+}
+if ($Mode -eq 'Inspector' -and $LiveAI) {
+    throw 'LiveAI applies to Release mode. Use an explicitly approved nonzero -Budget for Inspector mode.'
+}
 if (-not (Test-Path -LiteralPath $PythonPath -PathType Leaf)) {
     throw 'Python environment not found. Run the setup commands in QUICKSTART.md or supply -PythonPath for an existing Python 3.12 environment.'
 }
@@ -25,21 +36,29 @@ foreach ($name in 'DEEPSEEK_API_KEY','GEMINI_API_KEY','MINIMAX_API_KEY','PYTHONH
 }
 $start.Environment['PROJ_NETWORK'] = 'OFF'
 $start.Environment['PYTHONNOUSERSITE'] = '1'
-foreach ($arg in '-B','-u','server.py','--port',[string]$Port,'--mapping-provider','deepseek') {
+foreach ($arg in '-B','-u','server.py') {
     $start.ArgumentList.Add($arg)
 }
-if ($LiveAI) {
+if ($Mode -eq 'Inspector') {
+    foreach ($arg in '--inspector','--port',[string]$Port,'--budget',[string]$Budget) {
+        $start.ArgumentList.Add($arg)
+    }
+    if ($Mock) { $start.ArgumentList.Add('--mock') }
+} else {
+    foreach ($arg in '--port',[string]$Port,'--mapping-provider','deepseek') {
+        $start.ArgumentList.Add($arg)
+    }
+}
+if ($LiveAI -or ($Mode -eq 'Inspector' -and $Budget -and -not $Mock)) {
     $credential = [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY','Process')
     if (-not $credential) {
         throw 'Live AI requires DEEPSEEK_API_KEY in this PowerShell session. See QUICKSTART.md for hidden input.'
     }
     $start.Environment['DEEPSEEK_API_KEY'] = $credential
     Remove-Variable credential
-    $start.ArgumentList.Add('--live-planner')
-    Write-Host "Live AI Demo · one approval-gated planning request · http://127.0.0.1:$Port/"
-} else {
-    Write-Host "Offline Demo · http://127.0.0.1:$Port/"
+    if ($LiveAI) { $start.ArgumentList.Add('--live-planner') }
 }
+Write-Host "$Mode · http://127.0.0.1:$Port/"
 Write-Host 'Keep this terminal open. Press Ctrl+C here to stop the local service.'
 try {
     $process = [Diagnostics.Process]::Start($start)

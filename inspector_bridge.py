@@ -1,0 +1,273 @@
+"""Minimal isolated loopback bridge. File browsing works independently of it."""
+import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
+import re
+import sqlite3
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlsplit
+
+from pyproj.exceptions import ProjError
+from shapely.errors import GEOSException
+from workspace import Workspace, delivery, public_result
+from secrets import compare_digest, token_urlsafe
+from threading import Lock
+from time import monotonic
+
+from research import HERE, mock_proposal, packet, present, request_body, serialize, validate_proposal
+from semantic import known_fixture
+from transport import (DEEPSEEK_HOST, DEEPSEEK_KEY, DEEPSEEK_MODEL, DEEPSEEK_PATH, DEEPSEEK_STAGE_OBSERVER,
+                       MappingError, decode, deepseek_transport, read_deepseek_output)
+
+ENDPOINT = f"https://{DEEPSEEK_HOST}{DEEPSEEK_PATH}"
+FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+         "/styles.css": ("styles.css", "text/css"), **{
+             "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
+         }}
+PREVIEW_SECONDS = 180
+
+
+class Session:
+    def __init__(self, budget, mock, workspace):
+        self.workspace = workspace
+        self.epoch = 0
+        self.budget = budget
+        self.mode = ("mock" if mock else "deepseek" if budget and re.fullmatch(
+            r"[A-Za-z0-9_.-]{1,512}", os.environ.get(DEEPSEEK_KEY, "")) else "offline")
+        self.attempted = 0
+        self.lock = Lock()
+        self.pending = None
+        self.busy = False
+        self.records = []
+
+    def info(self):
+        with self.lock:
+            return {"mode": self.mode, "budget": self.budget, "used": self.attempted,
+                    "remaining": self.budget - self.attempted, "busy": self.busy}
+
+    def audit(self):
+        with self.lock:
+            return {"mode": self.mode, "budget": self.budget, "attempts": list(self.records),
+                    "cost": "Not measured; reconcile provider billing separately for any live attempt."}
+
+    def invalidate(self):
+        with self.lock:
+            self.pending = None
+            self.epoch += 1
+
+    def preview(self, value):
+        if type(value) is not dict or set(value) != {"preset", "custom", "kind", "case", "fingerprint", "sharing", "pool_mode"}:
+            raise ValueError("Invalid preview request.")
+        result = self.workspace.require_result(value["fingerprint"])
+        evidence, aliases = packet(result, value["preset"], value["custom"], value["kind"], value["case"], value["sharing"], value["pool_mode"])
+        encoded = request_body(evidence, DEEPSEEK_MODEL)
+        if len(encoded) > 24 * 1024:
+            raise ValueError("The evidence packet exceeds the prototype's request limit.")
+        token, digest = token_urlsafe(24), sha256(encoded).hexdigest()
+        with self.lock:
+            self.pending = (token, digest, monotonic() + PREVIEW_SECONDS, encoded, evidence, aliases, value["preset"], self.epoch, result["fingerprint"], result["diagnostics"]["evaluated_cases"])
+        return {"token": token, "sha256": digest, "body": encoded.decode("utf-8"), "bytes": len(encoded),
+                "endpoint": ENDPOINT, "model": DEEPSEEK_MODEL, "case_count": len(aliases), "locally_evaluated": result["diagnostics"]["evaluated_cases"],
+                "scope": evidence["pool_rule"], "excluded": result["diagnostics"]["evaluated_cases"] - len(aliases),
+                "shared_field_values": evidence.get("shared_field_values", []),
+                "expires_seconds": PREVIEW_SECONDS, **self.info()}
+
+    def submit(self, value):
+        if type(value) is not dict or set(value) != {"token", "sha256", "approved"} or value["approved"] is not True:
+            raise ValueError("Explicit approval of the preview is required.")
+        if (type(value["token"]) is not str or type(value["sha256"]) is not str or
+                not re.fullmatch(r"[A-Za-z0-9_-]{32}", value["token"]) or
+                not re.fullmatch(r"[a-f0-9]{64}", value["sha256"])):
+            raise ValueError("Invalid approval reference.")
+        with self.lock:
+            if self.mode == "offline":
+                raise ValueError("Offline mode. No provider dispatch is available in this session.")
+            if self.busy:
+                raise ValueError("One request is already in progress.")
+            if self.attempted >= self.budget:
+                raise ValueError("Session request budget exhausted.")
+            current = self.pending
+            if (not current or not compare_digest(current[0], value["token"]) or
+                    not compare_digest(current[1], value["sha256"]) or monotonic() >= current[2]):
+                raise ValueError("The preview is expired, changed, or already used. Prepare a new preview.")
+            self.pending = None
+            self.attempted += 1
+            attempt = self.attempted
+            self.busy = True
+        _, digest, _, encoded, evidence, aliases, preset, epoch, result_fingerprint, population = current
+        record = {"attempt": attempt, "mode": self.mode, "approved_sha256": digest, "bytes": len(encoded),
+                  "kind": evidence["request_kind"], "preset": preset, "cases_provided": len(aliases),
+                  "model": DEEPSEEK_MODEL, "locally_evaluated": population,
+                  "aliases": aliases, "result_fingerprint": result_fingerprint, "usage": {}, "stages": [],
+                  "started_utc": datetime.now(timezone.utc).isoformat()}
+        start = monotonic()
+        try:
+            if self.mode == "mock":
+                raw = mock_proposal(evidence, attempt)
+            else:
+                def trace(stage, detail):
+                    record["stages"].append({"stage": stage, **detail})
+
+                observer = DEEPSEEK_STAGE_OBSERVER.set(trace)
+                try:
+                    code, response = deepseek_transport(encoded)
+                    record["http_status"] = code
+                    raw, record["usage"] = read_deepseek_output(code, response)
+                finally:
+                    DEEPSEEK_STAGE_OBSERVER.reset(observer)
+            answer = validate_proposal(raw, evidence)
+            with self.lock:
+                if self.epoch != epoch:
+                    raise ValueError("This response belongs to a previous goal or dataset binding. Prepare another preview.")
+            record["status"] = "validated"
+            record["choices"] = answer
+            result = present(answer, aliases, evidence)
+        except ValueError as error:
+            record["status"] = "rejected_or_failed"
+            record["error"] = str(error)
+            raise
+        finally:
+            record["duration_seconds"] = round(monotonic() - start, 3)
+            with self.lock:
+                self.records.append(record)
+                self.busy = False
+        return {**result, "model": DEEPSEEK_MODEL, "started_utc": record["started_utc"], "usage": record["usage"], "goal": evidence["goal"], "kind": evidence["request_kind"],
+                "case_count": len(aliases), "excluded": population - len(aliases), "scope": evidence["pool_rule"],
+                "fingerprint": result_fingerprint, "sha256": digest, **self.info()}
+
+
+class Bridge(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, port, session):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.session = session
+        self.state_lock = Lock()
+        self.authority = f"127.0.0.1:{self.server_port}"
+        self.origin = "http://" + self.authority
+
+
+class Handler(BaseHTTPRequestHandler):
+    def answer(self, code, body, content_type="application/json"):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                         "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def json(self, code, value):
+        self.answer(code, serialize(value))
+
+    def host_ok(self):
+        return self.headers.get("Host") == self.server.authority
+
+    def do_GET(self):
+        if not self.host_ok():
+            self.json(403, {"error": "Use the advertised loopback URL."})
+        elif self.path == "/api/status":
+            self.json(200, self.server.session.info())
+        elif self.path == "/api/audit":
+            self.json(200, self.server.session.audit())
+        elif self.path in FILES:
+            name, content_type = FILES[self.path]
+            self.answer(200, (HERE / "inspector" / name).read_bytes(), content_type)
+        else:
+            self.json(404, {"error": "Unknown local route."})
+
+    def do_POST(self):
+        if not self.host_ok() or self.headers.get("Origin") != self.server.origin:
+            self.json(403, {"error": "Same-origin loopback approval required."})
+            return
+        session, workspace = self.server.session, self.server.session.workspace
+        parts = urlsplit(self.path)
+        try:
+            self.connection.settimeout(30)
+            size = int(self.headers.get("Content-Length", "0"))
+            if parts.path == "/api/stage":
+                query = parse_qs(parts.query)
+                with self.server.state_lock:
+                    result = workspace.stage(query.get("role", [""])[0], query.get("name", [""])[0],
+                                             self.rfile, size)
+            else:
+                if not 0 < size <= 32 * 1024 * 1024 or self.headers.get_content_type() != "application/json":
+                    raise ValueError("Invalid local request size or content type.")
+                value = decode(self.rfile.read(size))
+                if type(value) is not dict:
+                    raise ValueError("Expected a JSON object.")
+                if parts.path == "/api/approve":
+                    result = session.submit(value)
+                else:
+                    with self.server.state_lock:
+                        result = self.workspace_action(parts.path, value)
+        except (ValueError, UnicodeError, RecursionError, TypeError, AttributeError) as error:
+            text = str(error) if isinstance(error, ValueError) else "Invalid local request."
+            self.json(400, {"error": text, **session.info()})
+            return
+        except (GEOSException, ProjError, OSError, sqlite3.Error):
+            self.json(400, {"error": "The local file or geometry operation could not complete. Check the source, layer and CRS.",
+                            **session.info()})
+            return
+        self.json(200, result)
+
+    def workspace_action(self, path, value):
+        session = self.server.session
+        workspace = session.workspace
+        if path == "/api/open":
+            session.invalidate()
+            return {"layers": workspace.open(value)}
+        if path == "/api/example":
+            session.invalidate()
+            return workspace.open_example()
+        if path == "/api/compare":
+            session.invalidate()
+            result = workspace.compare(value)
+            return {"result": self.with_sharing(public_result(result))}
+        if path == "/api/dirty":
+            session.invalidate()
+            workspace.invalidate_result()
+            return {"invalidated": True}
+        if path == "/api/invalidate":
+            session.invalidate()
+            return {"invalidated": True}
+        if path == "/api/preview":
+            return session.preview(value)
+        if path == "/api/reopen":
+            session.invalidate()
+            restored = workspace.reopen(value)
+            return {**restored, "result": self.with_sharing(restored["result"])}
+        if path == "/api/export":
+            return delivery(workspace, value)
+        raise ValueError("Unknown local route.")
+
+
+    @staticmethod
+    def with_sharing(result):
+        return {**result, "semantic_value_sharing": known_fixture(result["metadata"])}
+
+    def log_message(self, _format, *_args):
+        pass
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8794)
+    parser.add_argument("--budget", type=int, default=0, choices=range(7))
+    parser.add_argument("--mock", action="store_true", help="Local validation fixture. Never connects to a provider.")
+    args = parser.parse_args(argv)
+    os.environ["PROJ_NETWORK"] = "OFF"
+    with TemporaryDirectory(prefix="spatial-inspector-alpha-") as scratch, \
+            Bridge(args.port, Session(args.budget, args.mock, Workspace(scratch))) as server:
+        print(f"Spatial Inspector · {server.origin}/ · {server.session.mode} · budget {args.budget}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

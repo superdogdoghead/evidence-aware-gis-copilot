@@ -39,7 +39,7 @@ Evidence-aware GIS Copilot 是一款以本地运行优先的空间研究工作�
 
 ## 快速开始
 
-在 Windows 上使用 Python 3.12 和 PowerShell 7，按说明安装依赖并运行 `Start-GIS-Copilot.ps1`。离线模式无需 API 密钥。打开合成示例项目，再重新导入其两份源 GeoJSON 即可恢复地图叠加结果。 [安装、启动和示例项目（英文）](QUICKSTART.md)
+在 Windows 上使用 Python 3.12 和 PowerShell 7，运行 `Start-GIS-Copilot.ps1` 进入空间数据检查器开发版。使用 `-Mode Release` 启动原版工作台和虚构示例。两种模式默认离线。 [检查器启动说明（英文）](INSPECTOR_QUICKSTART.md) · [V1.0.0 工作台（英文）](QUICKSTART.md)
 
 ## 离线演示与可选实时 AI
 

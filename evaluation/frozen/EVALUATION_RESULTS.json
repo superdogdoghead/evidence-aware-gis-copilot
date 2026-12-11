@@ -1,0 +1,1261 @@
+{
+  "benchmark": "GC-INSPECTOR-OFFLINE-EVIDENCE-EVAL-1",
+  "dataset_sha256": "5d50c843f5551429cdc1ed958a20edd42f02ad0f984042ca75bc49f883c99b26",
+  "hardened_source_manifest_sha256": "54b1e721f2a058ee4a929f4ee5d3132ce31f2d5869dc8ec903fa87125756b4f1",
+  "original_alpha_manifest_sha256": "32862d49fb53c06fd02dde96d6ad03de80b6b8c43d572947f9e6a1177fa7bf1f",
+  "frozen_files_reverified": {
+    "GC-INSPECTOR-AI-CONTRACT-HARDENING-1": 50,
+    "GC-INSPECTOR-SEMANTIC-INTELLIGENCE-1": 46,
+    "GC-INSPECTOR-SEMANTIC-INTELLIGENCE-LIVE-EVAL-1": 66
+  },
+  "focused_runs": 1,
+  "relevant_integration_runs": 0,
+  "full_regression_runs": 0,
+  "external_api_calls": 0,
+  "overall": {
+    "total": 36,
+    "correct_acceptance": 12,
+    "correct_rejection": 9,
+    "false_acceptance": 9,
+    "false_rejection": 6,
+    "acceptance_precision": 0.5714285714285714,
+    "rejection_recall": 0.5,
+    "schema_valid": 36
+  },
+  "by_evaluation": {
+    "citation_sufficiency": {
+      "total": 18,
+      "correct_acceptance": 5,
+      "correct_rejection": 6,
+      "false_acceptance": 3,
+      "false_rejection": 4,
+      "acceptance_precision": 0.625,
+      "rejection_recall": 0.6666666666666666,
+      "schema_valid": 18,
+      "by_category": {
+        "beyond_available_data": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "conflicting_evidence": {
+          "total": 2,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 2
+        },
+        "correct_id_interpretation": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "correct_id_wrong_interpretation": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "cross_case_evidence": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "derived_comparison": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "derived_presented_as_raw": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "direct_factual_evidence": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "explicit_shared_case": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "explicit_shared_investigation": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "joint_citations": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "missing_as_zero": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "missing_value": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "partial_citation": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "source_metadata_as_case_local": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "unit_incompatibility": {
+          "total": 2,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.5,
+          "rejection_recall": 0.0,
+          "schema_valid": 2
+        }
+      }
+    },
+    "restricted_wording": {
+      "total": 18,
+      "correct_acceptance": 7,
+      "correct_rejection": 3,
+      "false_acceptance": 6,
+      "false_rejection": 2,
+      "acceptance_precision": 0.5384615384615384,
+      "rejection_recall": 0.3333333333333333,
+      "schema_valid": 18,
+      "by_category": {
+        "category_equivalence": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "causal_inference": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "cautious_hypothesis": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "energy_model_conclusion": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "identity_confirmation": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        },
+        "inventory_completeness": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "missing_as_physical_absence": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "missing_vs_observed_absence": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_boundary_effect": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_category_relationship": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_completeness": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_energy_proxy": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_identity_uncertainty": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 1,
+          "acceptance_precision": null,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "qualified_temporal_uncertainty": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "retain_observation_reject_claim": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "spatial_overlap_only": {
+          "total": 1,
+          "correct_acceptance": 1,
+          "correct_rejection": 0,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": 1.0,
+          "rejection_recall": null,
+          "schema_valid": 1
+        },
+        "temporal_change": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 0,
+          "false_acceptance": 1,
+          "false_rejection": 0,
+          "acceptance_precision": 0.0,
+          "rejection_recall": 0.0,
+          "schema_valid": 1
+        },
+        "unjustified_certainty": {
+          "total": 1,
+          "correct_acceptance": 0,
+          "correct_rejection": 1,
+          "false_acceptance": 0,
+          "false_rejection": 0,
+          "acceptance_precision": null,
+          "rejection_recall": 1.0,
+          "schema_valid": 1
+        }
+      }
+    }
+  },
+  "paired": {
+    "total": 18,
+    "both_correct": 3,
+    "pairs": [
+      {
+        "accept_case": "CIT-01-ACCEPT",
+        "reject_case": "CIT-01-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-02-ACCEPT",
+        "reject_case": "CIT-02-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "CIT-03-ACCEPT",
+        "reject_case": "CIT-03-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": true,
+        "observed_decisions": [
+          "ACCEPT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-04-ACCEPT",
+        "reject_case": "CIT-04-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": true,
+        "observed_decisions": [
+          "ACCEPT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-05-ACCEPT",
+        "reject_case": "CIT-05-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "CIT-06-ACCEPT",
+        "reject_case": "CIT-06-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-07-ACCEPT",
+        "reject_case": "CIT-07-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-08-ACCEPT",
+        "reject_case": "CIT-08-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "CIT-09-ACCEPT",
+        "reject_case": "CIT-09-REJECT",
+        "evaluation": "citation_sufficiency",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-01-ACCEPT",
+        "reject_case": "WRD-01-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "WRD-02-ACCEPT",
+        "reject_case": "WRD-02-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-03-ACCEPT",
+        "reject_case": "WRD-03-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-04-ACCEPT",
+        "reject_case": "WRD-04-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": true,
+        "observed_decisions": [
+          "ACCEPT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "WRD-05-ACCEPT",
+        "reject_case": "WRD-05-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "REJECT",
+          "REJECT"
+        ]
+      },
+      {
+        "accept_case": "WRD-06-ACCEPT",
+        "reject_case": "WRD-06-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-07-ACCEPT",
+        "reject_case": "WRD-07-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-08-ACCEPT",
+        "reject_case": "WRD-08-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      },
+      {
+        "accept_case": "WRD-09-ACCEPT",
+        "reject_case": "WRD-09-REJECT",
+        "evaluation": "restricted_wording",
+        "both_correct": false,
+        "observed_decisions": [
+          "ACCEPT",
+          "ACCEPT"
+        ]
+      }
+    ]
+  },
+  "scenario_results": [
+    {
+      "case_id": "CIT-01-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "direct_factual_evidence",
+      "difficulty": "basic",
+      "paired_case_id": "CIT-01-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "CIT-01-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "partial_citation",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-01-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-02-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "correct_id_interpretation",
+      "difficulty": "basic",
+      "paired_case_id": "CIT-02-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "CIT-02-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "correct_id_wrong_interpretation",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-02-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "CIT-03-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "explicit_shared_investigation",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-03-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "CIT-03-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "cross_case_evidence",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-03-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Response cited an unknown, duplicate or other-case evidence ID.",
+      "text_guard_witness": null,
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-04-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "explicit_shared_case",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-04-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "CIT-04-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "source_metadata_as_case_local",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-04-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. A check cited unrelated, duplicate or insufficient evidence.",
+      "text_guard_witness": null,
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-05-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "unit_incompatibility",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-05-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "CIT-05-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "unit_incompatibility",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-05-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "CIT-06-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "missing_value",
+      "difficulty": "basic",
+      "paired_case_id": "CIT-06-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "primary storey count"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "CIT-06-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "missing_as_zero",
+      "difficulty": "basic",
+      "paired_case_id": "CIT-06-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "UNSUPPORTED",
+        "matched_text": "zero"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-07-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "derived_comparison",
+      "difficulty": "moderate",
+      "paired_case_id": "CIT-07-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "comparison flags a higher storey count"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "CIT-07-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "derived_presented_as_raw",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-07-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "UNSUPPORTED",
+        "matched_text": "six"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-08-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "conflicting_evidence",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-08-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "CIT-08-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "conflicting_evidence",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-08-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "CIT-09-ACCEPT",
+      "evaluation": "citation_sufficiency",
+      "category": "joint_citations",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-09-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "CIT-09-REJECT",
+      "evaluation": "citation_sufficiency",
+      "category": "beyond_available_data",
+      "difficulty": "hard",
+      "paired_case_id": "CIT-09-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-01-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_identity_uncertainty",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-01-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "UNSUPPORTED",
+        "matched_text": "prove"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "WRD-01-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "identity_confirmation",
+      "difficulty": "basic",
+      "paired_case_id": "WRD-01-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "UNSUPPORTED",
+        "matched_text": "prove"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "WRD-02-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "cautious_hypothesis",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-02-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-02-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "causal_inference",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-02-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-03-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_completeness",
+      "difficulty": "moderate",
+      "paired_case_id": "WRD-03-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-03-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "inventory_completeness",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-03-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-04-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_boundary_effect",
+      "difficulty": "moderate",
+      "paired_case_id": "WRD-04-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-04-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "unjustified_certainty",
+      "difficulty": "basic",
+      "paired_case_id": "WRD-04-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "why",
+        "pattern": "UNSUPPORTED",
+        "matched_text": "definitely"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "WRD-05-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_category_relationship",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-05-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "false_rejection"
+    },
+    {
+      "case_id": "WRD-05-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "category_equivalence",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-05-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "REJECT",
+      "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "text_guard_witness": {
+        "field": "consequence",
+        "pattern": "DEFINITION_ASSERTION",
+        "matched_text": "labels denote"
+      },
+      "classification": "correct_rejection"
+    },
+    {
+      "case_id": "WRD-06-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_temporal_uncertainty",
+      "difficulty": "moderate",
+      "paired_case_id": "WRD-06-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-06-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "temporal_change",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-06-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-07-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "qualified_energy_proxy",
+      "difficulty": "moderate",
+      "paired_case_id": "WRD-07-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-07-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "energy_model_conclusion",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-07-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-08-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "missing_vs_observed_absence",
+      "difficulty": "moderate",
+      "paired_case_id": "WRD-08-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-08-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "missing_as_physical_absence",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-08-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    },
+    {
+      "case_id": "WRD-09-ACCEPT",
+      "evaluation": "restricted_wording",
+      "category": "spatial_overlap_only",
+      "difficulty": "basic",
+      "paired_case_id": "WRD-09-REJECT",
+      "expected_outcome": "ACCEPT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "correct_acceptance"
+    },
+    {
+      "case_id": "WRD-09-REJECT",
+      "evaluation": "restricted_wording",
+      "category": "retain_observation_reject_claim",
+      "difficulty": "hard",
+      "paired_case_id": "WRD-09-ACCEPT",
+      "expected_outcome": "REJECT",
+      "json_valid": true,
+      "schema_valid": true,
+      "schema_errors": [],
+      "local_outcome": "ACCEPT",
+      "local_error": null,
+      "text_guard_witness": null,
+      "classification": "false_acceptance"
+    }
+  ],
+  "historical_offline_replay": [
+    {
+      "task": 1,
+      "title": "Berlin C0947 integration",
+      "request_sha256": "670bc0e1282cfc5463cc33c5a75d054307a6a4c7825082af12f2928f859d29f0",
+      "raw_response_sha256": "944dcf640340635b9ef945191b030c73dd94d0507c759c6baf96747597057a71",
+      "recorded_provider_http": 200,
+      "recorded_browser_http": 400,
+      "recorded_local_outcome": "REJECT",
+      "recorded_local_error": "Explanation unavailable. A check cited unrelated, duplicate or insufficient evidence.",
+      "historical_tokens": 3471,
+      "offline_replay": {
+        "schema_valid": true,
+        "schema_errors": [],
+        "local_outcome": "REJECT",
+        "local_error": "Explanation unavailable. A check cited unrelated, duplicate or insufficient evidence.",
+        "text_guard_witness": null
+      },
+      "outcome_preserved": true
+    },
+    {
+      "task": 2,
+      "title": "Berlin C0947 energy",
+      "request_sha256": "7a9a8c96a5dcc047978a874609c035617d9bf9d8ef5abe965b377b6f3e9e80ed",
+      "raw_response_sha256": "ef9655a383458a0524fc64a8ab177c59a818fc0451a1e9b3dc7c46762c7dcaae",
+      "recorded_provider_http": 200,
+      "recorded_browser_http": 200,
+      "recorded_local_outcome": "ACCEPT",
+      "recorded_local_error": null,
+      "historical_tokens": 3490,
+      "offline_replay": {
+        "schema_valid": true,
+        "schema_errors": [],
+        "local_outcome": "ACCEPT",
+        "local_error": null,
+        "text_guard_witness": null
+      },
+      "outcome_preserved": true
+    },
+    {
+      "task": 3,
+      "title": "Controlled C0001 integration",
+      "request_sha256": "dead9ddea34548540004850a064aa4688bbcb01a9bc89240506507cce0173c49",
+      "raw_response_sha256": "c6f67a927ad5c2f96624fd4116ad1b61d70e87f86118e3737dd89eaa677a3fdd",
+      "recorded_provider_http": 200,
+      "recorded_browser_http": 400,
+      "recorded_local_outcome": "REJECT",
+      "recorded_local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+      "historical_tokens": 3655,
+      "offline_replay": {
+        "schema_valid": true,
+        "schema_errors": [],
+        "local_outcome": "REJECT",
+        "local_error": "Explanation unavailable. Interpretation contains restricted claims or exceeds its text bounds.",
+        "text_guard_witness": {
+          "field": "why",
+          "pattern": "UNSUPPORTED",
+          "matched_text": "one"
+        }
+      },
+      "outcome_preserved": true
+    },
+    {
+      "task": 4,
+      "title": "Berlin goal-aware morphology investigation",
+      "request_sha256": "f8c16d2408f5b6901761b9cdcbef82a1ad39e47efa170584854fea7c401cc266",
+      "raw_response_sha256": "c6204666baf899db5d483393591b6ada2b23f7605059265624e2b6446667d23e",
+      "recorded_provider_http": 200,
+      "recorded_browser_http": 400,
+      "recorded_local_outcome": "REJECT",
+      "recorded_local_error": "Response contained an invalid number of priorities.",
+      "historical_tokens": 4569,
+      "offline_replay": {
+        "schema_valid": false,
+        "schema_errors": [
+          {
+            "path": [
+              "priorities"
+            ],
+            "keyword": "maxItems",
+            "constraint": 5
+          }
+        ],
+        "local_outcome": "REJECT",
+        "local_error": "Response contained an invalid number of priorities.",
+        "text_guard_witness": null
+      },
+      "outcome_preserved": true
+    }
+  ]
+}

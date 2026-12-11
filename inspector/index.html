@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Spatial Data Inspector · Semantic research alpha</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="map.js"></script>
+  <script defer src="probe.js"></script>
+  <script defer src="alpha.js"></script>
+  <script defer src="assistant.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <strong>Spatial Data Inspector</strong>
+    <div class="probe-label">SEMANTIC RESEARCH ALPHA</div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="location">RESEARCH WORKSPACE</p>
+        <h1 id="page-title">Compare before you combine.</h1>
+      </div>
+      <p class="scope" id="scope"></p>
+    </section>
+    <section class="workflow panel" aria-label="Dataset workflow">
+      <div class="workflow-buttons">
+        <button id="open-example" class="outline-button" type="button">Open synthetic example</button>
+        <button id="import-alkis" class="outline-button" type="button">Import primary dataset</button>
+        <input id="input-alkis" type="file" accept=".geojson,.json,.gpkg" hidden>
+        <button id="import-osm" class="outline-button" type="button">Import comparison dataset</button>
+        <input id="input-osm" type="file" accept=".geojson,.json,.gpkg" hidden>
+        <label for="threshold">Candidate rule</label>
+        <select id="threshold"><option value="main">Main</option><option value="permissive">Permissive</option><option value="strict">Strict</option></select>
+        <button id="compare" class="primary-button" type="button" disabled>Compare datasets</button>
+      </div>
+      <p id="workflow-status" role="status">Open the example or import two regional building polygon layers.</p>
+    </section>
+
+    <div class="sources" id="sources" aria-label="Source overview"></div>
+    <nav class="tabs" aria-label="Research workflow">
+      <button type="button" class="view-button current" data-view="review" aria-pressed="true">Compare</button>
+      <button type="button" class="view-button" data-view="health" aria-pressed="false">Understand</button>
+      <button type="button" class="view-button" data-view="readiness" aria-pressed="false">Readiness &amp; method</button>
+      <button type="button" class="view-button" data-view="deliver" aria-pressed="false">Deliver</button>
+    </nav>
+    <section class="assistant panel" aria-labelledby="assistant-title">
+      <div class="assistant-head">
+        <h2 id="assistant-title">AI Research Assistant</h2>
+        <span id="provider-mode" class="provider-mode" role="status">Offline browsing</span>
+      </div>
+      <div class="goal-controls">
+        <label for="research-goal" class="sr-only">Research goal</label>
+        <select id="research-goal">
+          <option value="energy">Building energy modelling</option>
+          <option value="morphology">Urban morphology analysis</option>
+          <option value="integration">Building dataset integration</option>
+          <option value="custom">Custom research goal</option>
+        </select>
+        <label for="goal-text" class="sr-only">Custom research goal</label>
+        <input id="goal-text" maxlength="360" placeholder="Describe the research decision or check" hidden>
+        <label for="investigation-pool" class="sr-only">Investigation case pool</label>
+        <select id="investigation-pool" title="Investigation case pool">
+          <option value="goal">Goal-aware case pool</option><option value="fixed">Shared comparison pool</option>
+        </select>
+        <button type="button" class="primary-button" id="investigate">Review AI investigation</button>
+        <button type="button" class="outline-button" id="show-rules" aria-expanded="false">Rule-based suggestions</button>
+        <button type="button" class="text-button" id="download-audit" hidden>Export session log</button>
+      </div>
+      <p id="assistant-status" class="assistant-status" role="status">Choose a goal to see which cases warrant review.</p>
+    </section>
+
+
+    <section id="ai-analysis" class="panel analysis-panel" aria-label="AI research analysis" aria-live="polite" hidden></section>
+    <section class="screen-grid" id="review-view" aria-label="Footprint review">
+      <section class="panel queue" aria-labelledby="queue-title">
+        <div class="panel-head">
+          <h2 id="queue-title">Review queue</h2>
+          <label class="sr-only" for="filters">Case view</label>
+          <select id="filters"><option value="all">All cases</option><option value="priorities">Research priorities</option>
+            <option value="geometry">Geometry issues</option><option value="attributes">Attribute differences</option>
+            <option value="missing">Missing information</option><option value="alkis-only">Primary only</option>
+            <option value="osm-only">Comparison only</option><option value="complex">Complex components</option></select>
+          <label class="sr-only" for="review-filter">Review status filter</label>
+          <select id="review-filter"><option value="">All review statuses</option><option>Not reviewed</option><option>Needs investigation</option><option>Exclude from proposed transfer</option><option>Decision recorded</option></select>
+          <label class="sr-only" for="query">Find a component or source ID</label>
+          <input type="search" id="query" autocomplete="off" placeholder="Find a component or source ID">
+          <p class="queue-count" id="queue-count" aria-live="polite"></p>
+        </div>
+        <div id="priorities" class="priority-panel" hidden></div>
+        <div class="case-list" id="cases"></div>
+      </section>
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <div class="map-header">
+          <div><h2 id="map-title">Footprint comparison</h2><p id="map-extent">Study window</p><p class="map-hint">Scroll to zoom · Drag to pan · Click a building to inspect</p></div>
+          <div class="map-command-set">
+          <div class="map-visibility" aria-label="Visible source layers">
+            <label><input id="show-alkis" type="checkbox" checked><span class="line alkis-line"></span> Primary</label>
+            <label><input id="show-osm" type="checkbox" checked><span class="line osm-line"></span> Comparison</label>
+          </div>
+          <div class="map-control-row">
+            <button type="button" id="zoom-case" class="outline-button" disabled>Zoom to case</button>
+            <button type="button" id="fit-all" class="outline-button">Fit all</button>
+          </div>
+          </div>
+        </div>
+        <div class="map-stage" id="map-stage">
+          <div id="map-empty" class="map-empty">Load and compare two datasets to explore footprints.</div>
+          <canvas id="map" role="img" aria-label="Map of selectable source footprints. Use the review queue or overlapping-source picker by keyboard."></canvas>
+          <div class="north" aria-label="Grid north">N<span>↑</span></div>
+          <div class="map-controls">
+            <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" id="overview">Reset view</button>
+          </div>
+          <span class="scale" id="scale"></span>
+          <section id="source-picker" class="source-picker" aria-label="Overlapping footprints" hidden></section>
+        </div>
+        <div class="map-footer">
+          <div class="legend" id="legend"></div>
+          <p id="map-credit"></p>
+        </div>
+      </section>
+      <section class="panel evidence" aria-labelledby="evidence-title">
+        <div class="panel-head">
+          <h2 id="evidence-title">Deterministic case evidence</h2>
+          <button type="button" class="text-button" id="clear" hidden>Clear case</button>
+        </div>
+        <div class="evidence-scroll" id="evidence" aria-live="polite"></div>
+      </section>
+    </section>
+    <section class="readiness-grid" id="readiness-view" aria-label="Research readiness and method" hidden>
+      <section class="panel method">
+        <h2>How candidates were identified</h2>
+        <div id="method"></div>
+      </section>
+      <section class="panel decision-sheet">
+        <p class="location">RESEARCH SCREENING</p>
+        <h2>Research readiness</h2>
+        <div id="decision"></div>
+      </section>
+    </section>
+    <section class="readiness-grid health-grid" id="health-view" aria-label="Dataset health" hidden></section>
+    <section id="deliver-view" class="panel delivery" aria-labelledby="delivery-title" hidden>
+      <h2 id="delivery-title">Review and deliver</h2>
+      <p id="review-progress">Run a comparison to start reviewing.</p>
+      <div class="workflow-buttons">
+        <button id="save-project" class="outline-button" type="button" disabled>Save project</button>
+        <button id="open-project" class="outline-button" type="button">Reopen project</button>
+        <input id="project-file" type="file" accept=".json" hidden>
+        <button id="export-review" class="primary-button" type="button" disabled>Export review JSON</button>
+        <button id="export-report" class="outline-button" type="button" disabled>Download readiness report</button>
+      </div>
+      <p id="delivery-status" role="status">Keep the original inputs. Reopen binds decisions to exact source fingerprints and matching settings.</p>
+      <div id="report"></div>
+    </section>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <div class="dialog-head"><h2 id="import-title">Open source layer</h2>
+        <button id="cancel-import" class="text-button" type="button">Close</button></div>
+      <p id="staged-name"></p>
+      <label for="layer-choice">Polygon layer</label>
+      <select id="layer-choice"></select>
+      <label for="crs-entry">Source CRS override, if required</label>
+      <input id="crs-entry" placeholder="EPSG:25833">
+      <p class="case-check">GeoJSON without CRS metadata follows the longitude/latitude standard when coordinates fit it. For GeoPackage, the layer declaration is used unless you provide a verified EPSG code.</p>
+      <p id="import-status" role="status"></p>
+      <button id="open-layer" class="primary-button" type="button">Open layer</button>
+    </dialog>
+
+    <footer>
+      <p>Geometry-based candidates require an independent identity check. A candidate gap describes this study window and rule.</p>
+      <p>Local workspace · review notes and original geometries stay local.</p>
+    </footer>
+  </main>
+  <dialog id="approval-dialog" aria-labelledby="approval-title">
+    <div class="dialog-head"><h2 id="approval-title">Review exact outgoing request</h2>
+      <button type="button" class="text-button" id="close-approval">Close</button></div>
+    <p id="approval-summary"></p>
+    <p id="approval-scope"></p>
+    <code id="approval-digest"></code>
+    <p class="notice neutral">The body includes the goal text you entered. Check it for private information before approving.</p>
+    <fieldset id="share-fields" hidden>
+      <legend>Selected case values to include</legend>
+      <p id="sharing-source"></p>
+      <label><input type="checkbox" value="use"> Use labels</label>
+      <label><input type="checkbox" value="storeys"> Storey values</label>
+      <label><input type="checkbox" value="height"> Height values</label>
+    </fieldset>
+    <div id="approval-values"></div>
+    <label class="sr-only" for="approval-bytes">Exact UTF-8 request body</label>
+    <pre id="approval-bytes" tabindex="0" aria-label="Exact UTF-8 request body"></pre>
+    <div class="approval-footer">
+      <label><input id="approve-box" type="checkbox"> I approve this exact request</label>
+      <button type="button" id="send-approved" class="primary-button" disabled>Send approved request</button>
+    </div>
+  </dialog>
+
+
+  <template id="empty-evidence">
+    <p class="no-selection">Click a footprint on the map or choose a review case.</p>
+    <h3>Candidate groups under the main rule</h3>
+    <dl id="group-counts" class="group-counts"></dl>
+    <div class="notice neutral">A spatial candidate is a lead for review. Building identity and suitability for attribute transfer require independent evidence.</div>
+  </template>
+</body>
+</html>

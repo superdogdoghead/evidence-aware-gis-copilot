@@ -1,0 +1,10 @@
+# The three inherited publication documents use CRLF.
+README.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+README.zh-CN.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+QUICKSTART.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve the independently verified bytes of frozen evidence and manifests.
+evaluation/frozen/** -text whitespace=blank-at-eol,space-before-tab,cr-at-eol
+provenance/manifests/** -text whitespace=blank-at-eol,space-before-tab,cr-at-eol
+fixtures/controlled-primary.geojson -text
+fixtures/controlled-comparison.gpkg -text

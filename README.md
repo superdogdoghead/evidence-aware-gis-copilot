@@ -39,7 +39,7 @@ Historical controlled DeepSeek trials cover rectangle grouping, metric distance,
 
 ## Quick start
 
-From Windows with Python 3.12 and PowerShell 7, follow the environment setup and run `Start-GIS-Copilot.ps1`. The offline mode needs no API key. Open the fictional project and reimport its two original GeoJSON inputs to restore the map overlays. [Installation, startup and sample project](QUICKSTART.md)
+From Windows with Python 3.12 and PowerShell 7, run `Start-GIS-Copilot.ps1` for the Spatial Data Inspector development baseline. To open the original workbench and its fictional project, run the same launcher with `-Mode Release`. Both start offline by default. [Inspector startup](INSPECTOR_QUICKSTART.md) · [V1.0.0 workbench](QUICKSTART.md)
 
 ## Offline and optional Live AI modes
 

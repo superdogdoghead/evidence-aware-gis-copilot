@@ -328,4 +328,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:2] == ["--inspector"]:
+        from inspector_bridge import main as inspector_main
+
+        inspector_main(sys.argv[2:])
+    else:
+        main()

@@ -1,0 +1,57 @@
+{
+  "declarations": {
+    "alkis": {
+      "height": {
+        "basis": "height-gtt",
+        "definition": "Ground-to-top height",
+        "origin": "user declaration",
+        "provenance": "Controlled fixture specification",
+        "unit": "m"
+      },
+      "levels": {
+        "basis": "AGL",
+        "definition": "Above-ground whole-building levels",
+        "origin": "user declaration",
+        "provenance": "Controlled fixture specification",
+        "unit": "storeys"
+      }
+    },
+    "osm": {
+      "height_other": {
+        "basis": "height-gtt",
+        "definition": "Ground-to-top height",
+        "origin": "user declaration",
+        "provenance": "Controlled fixture specification",
+        "unit": "ft"
+      },
+      "levels_other": {
+        "basis": "AGL",
+        "definition": "Above-ground whole-building levels",
+        "origin": "user declaration",
+        "provenance": "Controlled fixture specification",
+        "unit": "storeys"
+      }
+    }
+  },
+  "fields": {
+    "alkis": {
+      "height": "height",
+      "storeys": "levels",
+      "use": "use"
+    },
+    "osm": {
+      "height": "height_other",
+      "storeys": "levels_other",
+      "use": "use_other"
+    }
+  },
+  "preset": "main",
+  "scopes": {
+    "alkis": {
+      "mode": "uncertain"
+    },
+    "osm": {
+      "mode": "uncertain"
+    }
+  }
+}

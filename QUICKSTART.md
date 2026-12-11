@@ -7,7 +7,7 @@ Verified on Windows x64, Python 3.12.10, PowerShell 7 and desktop Chrome. From t
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
-pwsh -NoProfile -File .\Start-GIS-Copilot.ps1
+pwsh -NoProfile -File .\Start-GIS-Copilot.ps1 -Mode Release
 ```
 
 Open [the workbench](http://127.0.0.1:8783/). Dependency setup obtains wheels. For an offline installation, install the pinned wheels from a trusted local wheelhouse using pip's `--no-index --find-links` options. Once installed, the Offline Demo works without a key or network. A different compatible Python executable can be passed as `-PythonPath`. The app uses Shapely/GEOS, pyproj/PROJ and Python's SQLite module. The supplied wheels include the runtime libraries and PROJ data.
@@ -33,7 +33,7 @@ In a dedicated PowerShell window:
 
 ```powershell
 $env:DEEPSEEK_API_KEY = Read-Host 'DeepSeek key' -MaskInput
-pwsh -NoProfile -File .\Start-GIS-Copilot.ps1 -Port 8785 -LiveAI
+pwsh -NoProfile -File .\Start-GIS-Copilot.ps1 -Mode Release -Port 8785 -LiveAI
 ```
 
 Use a free port and check the **Live AI Demo** status. Enter a supported planning question and choose **Review AI request**. Review the exact body, endpoint and digest. A request is dispatched only after you check consent and click **Send one request to DeepSeek**. Inspect the returned plan before running the GIS operation. The launcher enables at most one planning attempt per process. Approved payloads can include the question, selected field names and types, and scope and layer-role metadata. Geometry, raw rows, feature identifiers and coordinates from loaded datasets remain local. Keep secrets and sensitive details out of free text. Report generation and explanations remain local in this release launcher. Historical real explanations came from separate, tightly scoped evaluations.
