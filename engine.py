@@ -128,6 +128,8 @@ def known_part(attrs):
 
 
 def settings_for(bundles, requested):
+    if isinstance(requested, dict) and requested.get("mode", "building_legacy") != "building_legacy":
+        raise ValueError("Generic Explore uses the local foundation entry point.")
     if type(requested) is not dict:
         raise ValueError("Choose source scope, thresholds and field mappings.")
     preset = requested.get("preset")
@@ -180,7 +182,7 @@ def projectors(bundles, berlin):
     return f"+proj=laea +lat_0={lat:.7f} +lon_0={lon:.7f} +datum=WGS84 +units=m +type=crs", None
 
 
-def select_geometries(bundles, settings, crs, window):
+def select_geometries(bundles, settings, crs, window, *, exclude_building_parts=True):
     geoms, records, omissions = {}, {}, {}
     for source, (ds, native) in bundles.items():
         scope = settings["scopes"][source]
@@ -192,7 +194,7 @@ def select_geometries(bundles, settings, crs, window):
             attrs = feature["attributes"]
             if feature["geometry_status"] != "valid":
                 state[feature["geometry_status"]] += 1
-            elif known_part(attrs):
+            elif exclude_building_parts and known_part(attrs):
                 state["known_part"] += 1
             elif scope["mode"] == "filter" and (not present(attrs.get(scope["field"])) or
                     type(attrs[scope["field"]]) not in (str, int, float, bool) or str(attrs[scope["field"]]).strip() != scope["value"]):

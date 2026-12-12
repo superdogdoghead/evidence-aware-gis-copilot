@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "mode",
+    "mappings"
+  ],
+  "properties": {
+    "version": {
+      "const": "mapping/1"
+    },
+    "mode": {
+      "const": "generic_spatial"
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mapping"
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "field",
+        "layer",
+        "fingerprint",
+        "crs"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "primary",
+            "comparison"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "layer": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "crs": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "primary",
+        "comparison",
+        "declared_type",
+        "origin",
+        "confirmation",
+        "semantic",
+        "units",
+        "method",
+        "tolerance",
+        "missing",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "primary": {
+          "$ref": "#/$defs/field"
+        },
+        "comparison": {
+          "$ref": "#/$defs/field"
+        },
+        "declared_type": {
+          "enum": [
+            "continuous",
+            "integer",
+            "categorical",
+            "boolean",
+            "date",
+            "datetime",
+            "identifier",
+            "text",
+            "unknown_mixed"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "suggested",
+            "user_defined"
+          ]
+        },
+        "confirmation": {
+          "enum": [
+            "pending",
+            "confirmed",
+            "excluded"
+          ]
+        },
+        "semantic": {
+          "enum": [
+            "unverified",
+            "user_declared",
+            "incompatible"
+          ]
+        },
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "primary",
+            "comparison"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "unknown",
+                "same",
+                "incompatible",
+                "conversion_proposed",
+                "not_applicable"
+              ]
+            },
+            "primary": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "comparison": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "method": {
+          "enum": [
+            "numeric",
+            "exact",
+            "temporal",
+            "boolean",
+            "identity",
+            "observe"
+          ]
+        },
+        "tolerance": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "unit"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "missing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "policy",
+            "primary",
+            "comparison"
+          ],
+          "properties": {
+            "policy": {
+              "const": "propagate"
+            },
+            "primary": {
+              "$ref": "#/$defs/sentinels"
+            },
+            "comparison": {
+              "$ref": "#/$defs/sentinels"
+            }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor",
+            "evidence"
+          ],
+          "properties": {
+            "actor": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      }
+    },
+    "sentinels": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "string",
+          "boolean"
+        ]
+      }
+    }
+  }
+}

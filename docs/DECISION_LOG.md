@@ -1,0 +1,25 @@
+# GIS decisions
+
+- Accepted Alpha integration. Its frozen decision baseline is retained for regression.
+- Approved G1 design with changes. Existing settings default to building_legacy. Generic Explore runs separately with the existing polygon projection and validity rules. It skips building part exclusions and the Berlin window. Spatial matching is outside this adapter.
+- Use the optional requirements-generic.txt environment. The local configuration uses [mapping/1](../field_mapping.schema.json). JSON Schema checks structure. generic_foundation.serialize also checks live source identity, revisions and semantic constraints. User declarations record responsibility. Future evidence must bind to configuration_sha256 and both source identities.
+- Pending owner decisions include G2 methods, project migration, privacy policy and UI integration. No inference of acceptance from a test result.
+
+## Local example
+
+From a Python session in the checkout, using the bundled synthetic layers:
+
+```python
+from tempfile import TemporaryDirectory
+from workspace import Workspace
+from generic_foundation import explore
+
+with TemporaryDirectory() as folder:
+    workspace = Workspace(folder)
+    workspace.open_example()
+    config = {"version": "mapping/1", "mode": "generic_spatial", "mappings": []}
+    result = explore(workspace.bundles, config)
+    print(result["suggestions"])
+```
+
+Choose fields via profile identity, supply a stable ID and policy, and call revise(draft) before review. Use review(row, provenance, confirmation="confirmed") to confirm intent. An explicit semantic="user_declared" creates a user-defined declaration. Replace the row and serialize(config, bundles) before persisting locally. Read with json.loads and validate against the current bundles again. See tests/test_generic_foundation.py for complete examples.

@@ -170,6 +170,8 @@ def choices(case):
 
 
 def packet(result, preset, custom, kind, key, sharing=(), pool_mode="fixed"):
+    if result.get("mode", "building_legacy") != "building_legacy":
+        raise ValueError("Generic exploration is local only.")
     if type(preset) is not str or type(custom) is not str or type(kind) is not str:
         raise ValueError("Invalid research goal or request type.")
     goal = goal_value(preset, custom)
@@ -305,6 +307,8 @@ def schema_for(value):
 
 
 def request_body(value, model):
+    if value.get("mode", "building_legacy") != "building_legacy":
+        raise ValueError("Generic exploration is local only.")
     if value["request_kind"] == "case":
         return serialize({
             "model": model,
