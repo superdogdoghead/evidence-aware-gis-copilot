@@ -23,6 +23,9 @@ def observe(attrs, row, role):
     state = present_status(attrs, key)
     value = attrs.get(key)
     out = {"state": state, "raw": value, "physical": type(value).__name__}
+    if type(value) not in (str, int, float, bool, type(None)):
+        # Keep the location and diagnostic even for non-JSON nested members.
+        return dict(out, state="invalid", raw=None, issue="unsupported_nested", field=key)
     if state != "present":
         return out
     if isinstance(value, float) and not math.isfinite(value):
@@ -119,6 +122,8 @@ def _fact(row, pair):
     if not reasons:
         if row["method"] == "numeric":
             fact["metrics"] = _metrics(row, values)
+            fact["registry_execution"] = dict(version=REGISTRY, authorized_by=row["revision"],
+                                              operation="normalize_to_common_unit")
             fact["disagreement"] = fact["metrics"]["direction"] != "equal"
         else:
             fact["disagreement"] = not fact["literal_equal"]

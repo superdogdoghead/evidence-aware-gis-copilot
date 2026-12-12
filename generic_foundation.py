@@ -1,6 +1,8 @@
 """G1 local-only research entry point and versioned configuration."""
 import hashlib
+from collections import Counter
 from copy import deepcopy
+from generic_metrics import observe
 import json
 from pathlib import Path
 
@@ -125,7 +127,7 @@ def serialize(config, bundles):
     return encoded
 
 
-def explore(bundles, config):
+def explore(bundles, config, selected=None):
     """Legacy accepts the historical settings. Generic takes a mapping/1 envelope."""
     if config.get("mode", "building_legacy") == "building_legacy":
         if "mappings" in config:
@@ -136,6 +138,8 @@ def explore(bundles, config):
     scopes = {slot: {"mode": "uncertain"} for slot in ROLES.values()}
     geometries, records, omissions = engine.select_geometries(
         bundles, {"scopes": scopes}, crs, window, exclude_building_parts=False)
+    scoped = geometries if selected is None else engine.select_geometries(
+        bundles, {"scopes": selected}, crs, window, exclude_building_parts=False)[0]
     profiles = {}
     for role, slot in ROLES.items():
         dataset = bundles[slot][0]
@@ -143,6 +147,7 @@ def explore(bundles, config):
             raise ValueError("Exact profiling exceeds two million cells per layer. Reduce scope.")
         rows = [r["attributes"] for r in records[slot].values()]
         eligible = [records[slot][key]["attributes"] for key in geometries[slot]]
+        scope_rows = [records[slot][key]["attributes"] for key in scoped[slot]]
         policies = {}
         for row in config["mappings"]:
             if row["confirmation"] != "confirmed":
@@ -157,6 +162,11 @@ def explore(bundles, config):
             name = field["name"]
             identity = field_ref(role, dataset, name)
             profile = profile_field(identity, rows, eligible)
+            profile["scoped"] = profile_field(identity, scope_rows)["observed"]["imported"]
+            profile["declared_states"] = {
+                row["id"]: dict(Counter(observe(attrs, row, role)["state"] for attrs in scope_rows))
+                for row in config["mappings"] if row.get("parsing") and row[role]["field"] == name
+                and row["confirmation"] == "confirmed"}
             if name in policies:
                 interpreted = profile_field(identity, rows, eligible, *policies[name])
                 profile["native_interpretation"] = interpreted["observed"]

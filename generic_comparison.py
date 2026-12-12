@@ -49,7 +49,7 @@ def graph(geoms, limits):
             weak.add(membership["alkis"][edge["alkis"]])
         if not edge["accepted"] and edge["intersection_m2"] > 0:
             for slot in matching.ROLES:
-                competitors.add(membership[slot].get(edge[slot]))
+                competitors.add(membership[slot].get(edge[slot], slot + ":" + edge[slot]))
     for slot in matching.ROLES:
         for key in sorted(geoms[slot].keys() - membership[slot].keys()):
             members = {s: [key] if s == slot else [] for s in matching.ROLES}
@@ -83,6 +83,11 @@ def compare(bundles, config):
     crs, window = engine.projectors(bundles, berlin=False)
     geoms, records, omissions = engine.select_geometries(
         bundles, {"scopes": scopes}, crs, window, exclude_building_parts=False)
+    population = geoms
+    if any(v["mode"] == "filter" for v in scopes.values()):
+        population = engine.select_geometries(
+            bundles, {"scopes": {s: {"mode": "uncertain"} for s in scopes}}, crs, window,
+            exclude_building_parts=False)[0]
     cases, pairs, spatial = graph(geoms, limits)
     metadata = dict(mode="generic_spatial", sources={s: engine.layer_identity(bundles[s]) for s in matching.ROLES},
                     roles=ROLES.copy(), algorithm=matching.VERSION, analysis_crs=crs,
@@ -104,6 +109,7 @@ def compare(bundles, config):
             facts.append(fact)
     summary = dict(mode="generic_spatial", imported={s: len(records[s]) for s in records},
                    eligible={s: len(geoms[s]) for s in geoms},
+                   geometry_eligible={s: len(population[s]) for s in geoms},
                    omissions=omissions, spatial=spatial, case_count=len(cases),
                    relationships=dict(Counter(c["relation"] for c in cases)), overall=summarize(facts),
                    by_mapping={r["id"]: summarize([f for f in facts if f["mapping_id"] == r["id"]])
