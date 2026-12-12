@@ -388,7 +388,19 @@ const REVIEW_OPTIONS = ["Not reviewed", "Needs investigation", "Exclude from pro
 let reviewState = {};
 
 function saveDownload(name, value, type = "application/json") {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], {type: "application/json"}));
+  let contents;
+  if (type === "application/json") {
+    const json = JSON.stringify(value, null, 2);
+    if (json === undefined) throw new TypeError("Expected a JSON-serializable payload.");
+    contents = json + "\n";
+  } else if (type === "text/markdown") {
+    if (typeof value !== "string") throw new TypeError("Expected Markdown text.");
+    contents = value;
+    type = "text/markdown;charset=utf-8";
+  } else {
+    throw new TypeError("Unsupported download type: " + type);
+  }
+  const url = URL.createObjectURL(new Blob([contents], {type}));
   const link = el("a");
   link.href = url;
   link.download = name;
