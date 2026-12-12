@@ -75,6 +75,32 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(display("1/3"), "0.333333")
         self.assertEqual(presentation(self.s["result"]["facts"][0])["signed"], "+0.0208")
 
+    def test_mixed_import_and_delivery(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from generic_workspace import LocalResearch
+        with TemporaryDirectory() as folder:
+            local = LocalResearch(folder)
+            for role, name, layer in (("alkis","controlled-primary.geojson","Features"),
+                                      ("osm","controlled-comparison.gpkg","survey_buildings")):
+                path = Path(__file__).resolve().parents[1] / "fixtures" / name
+                with path.open("rb") as stream:
+                    token = local.stage(role, name, stream, path.stat().st_size)["token"]
+                local.act("open", dict(role=role, token=token, layer=layer, crs="EPSG:25833"))
+            data = local.act("explore", dict(rows=[], scopes=self.c["scopes"], rule=self.c["rule"]))
+            self.assertTrue(data["map"]["features"]["osm"])
+            local.current = self.s
+            for kind in ("markdown", "project", "evidence"):
+                result = local.act("deliver", dict(kind=kind, snapshot=self.s["sha256"],
+                                   selected=self.key, reviews=self.p["reviews"]))
+                with self.assertRaisesRegex(ValueError, "local only"):
+                    research.request_body(result,"unused")
+            local.act("dirty", {})
+            with self.assertRaises(ValueError):
+                local.act("deliver", dict(snapshot=self.s["sha256"]))
+            with self.assertRaises(ValueError):
+                local.stage("alkis","../other.geojson",None,10)
+
     def test_isolated(self):
         for x in (self.s,self.p,self.s["result"],self.s["result"]["metadata"]):
             with self.assertRaisesRegex(ValueError, "local only"):

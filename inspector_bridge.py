@@ -26,6 +26,8 @@ FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/h
          "/styles.css": ("styles.css", "text/css"), **{
              "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
          }}
+FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
+              "/generic.css": ("generic.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 
@@ -145,6 +147,8 @@ class Bridge(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
         self.session = session
         self.state_lock = Lock()
+        self.generic = None
+        self.owner = None
         self.authority = f"127.0.0.1:{self.server_port}"
         self.origin = "http://" + self.authority
 
@@ -192,7 +196,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             size = int(self.headers.get("Content-Length", "0"))
-            if parts.path == "/api/stage":
+            if parts.path.startswith("/api/generic/"):
+                with self.server.state_lock:
+                    result = self.generic_action(parts, size)
+            elif parts.path == "/api/stage":
                 query = parse_qs(parts.query)
                 with self.server.state_lock:
                     result = workspace.stage(query.get("role", [""])[0], query.get("name", [""])[0],
@@ -208,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     with self.server.state_lock:
                         result = self.workspace_action(parts.path, value)
-        except (ValueError, UnicodeError, RecursionError, TypeError, AttributeError) as error:
+        except (ValueError, UnicodeError, RecursionError, TypeError, AttributeError, KeyError, IndexError, OverflowError) as error:
             text = str(error) if isinstance(error, ValueError) else "Invalid local request."
             self.json(400, {"error": text, **session.info()})
             return
@@ -217,6 +224,26 @@ class Handler(BaseHTTPRequestHandler):
                             **session.info()})
             return
         self.json(200, result)
+
+    def generic_action(self, parts, size):
+        try:
+            from generic_workspace import LocalResearch
+        except ModuleNotFoundError as error:
+            raise ValueError("Install requirements-generic.txt to use Generic Spatial Research.") from error
+        action = parts.path.removeprefix("/api/generic/")
+        if action == "start":
+            self.server.owner = token_urlsafe(24)
+            self.server.generic = LocalResearch(self.server.session.workspace.path)
+            return {"owner": self.server.owner}
+        if not self.server.owner or self.headers.get("X-Workspace") != self.server.owner:
+            raise ValueError("Another generic tab opened. Reload and rebind your sources.")
+        local = self.server.generic
+        if action == "stage":
+            query = parse_qs(parts.query)
+            return local.stage(query["role"][0], query["name"][0], self.rfile, size)
+        if not 0 < size <= 32 * 1024 * 1024 or self.headers.get_content_type() != "application/json":
+            raise ValueError("Invalid generic request size or type")
+        return local.act(action, decode(self.rfile.read(size)))
 
     def workspace_action(self, path, value):
         session = self.server.session

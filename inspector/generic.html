@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generic Spatial Research · Spatial Data Inspector</title>
+<link rel="stylesheet" href="/generic.css">
+<script defer src="/map.js"></script><script defer src="/generic.js"></script>
+</head><body>
+<header><strong>Spatial Data Inspector</strong><a href="/">Building Research</a><b>Generic Spatial Research</b>
+<label class="button">Open project<input id="project" type="file" accept=".json" class="file"></label></header>
+<nav><button id="import">1 &nbsp; Import</button><button id="explore">2 &nbsp; Explore</button>
+<button id="compare">3 &nbsp; Compare</button><button id="deliver">4 &nbsp; Deliver</button>
+<span>Local only · AI interpretation pending</span></nav>
+<div id="message" role="status">Starting local workspace…</div>
+<main>
+<aside>
+<section id="sources"><h2>Polygon layers</h2><p>GeoJSON or GeoPackage · up to 64 MiB each</p>
+<div id="uploads"></div><button class="primary" id="inspect">Explore fields →</button>
+<button id="rebind" hidden>Rebind saved project</button></section>
+<section id="settings" hidden>
+<label>Research objective<input id="objective" placeholder="What are you comparing?" required></label>
+<details><summary>Scope &amp; thresholds</summary><div id="scope"></div><div class="grid" id="rule"></div></details>
+<h2>Field mappings</h2><div id="rows"></div>
+<button id="add">+ Pair fields</button><button id="refresh">Refresh profiles</button>
+<button class="primary" id="run">Compare candidates →</button>
+</section>
+<section id="delivery" hidden><h2>Local delivery</h2>
+<p>Full evidence includes raw observations and review notes. Check sensitive fields before sharing.</p>
+<button id="save" class="primary">Save project</button><button id="markdown">Markdown report</button>
+<button id="evidence">Evidence JSON</button><div id="totals"></div></section>
+</aside>
+<article><div class="bar"><strong id="mapTitle">Study area</strong>
+<label><input type="checkbox" checked id="alkis"> Primary</label>
+<label><input type="checkbox" checked id="osm"> Comparison</label></div>
+<div id="stage"><canvas id="canvas" aria-label="Local footprints. Select candidates from the list below."></canvas>
+<div id="empty">Open two polygon layers to see their footprints</div>
+<div class="tools" hidden id="tools"><span id="scale"></span><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
+<div id="candidates" hidden><div class="bar"><strong id="count"></strong><input type="search" id="find" placeholder="Find a case" aria-label="Find a case"></div>
+<div id="list"></div></div></article>
+<aside id="side"><h2>Research evidence</h2><p>Select two layers, then explore their fields. No mapping is confirmed automatically.</p></aside>
+</main></body></html>

@@ -4,6 +4,7 @@ from fractions import Fraction
 import json
 
 import engine
+from transport import decode
 from generic_comparison import compare, spatial_settings
 from generic_foundation import canonical, digest, revision, COMPARISON_VALIDATOR, ROLES
 from generic_metrics import PARSER, REGISTRY
@@ -103,8 +104,8 @@ def project(s, reviews, selected):
 
 
 def reopen(text, bundles=None):
-    p = json.loads(text)
-    require(p == project(p["snapshot"], p["reviews"], p["selected"]))
+    p = decode(text)
+    require(canonical(p) == canonical(project(p["snapshot"], p["reviews"], p["selected"])))
     s = p["snapshot"]
     meta = s["result"]["metadata"]
     if meta["parser"] != PARSER or meta["registry"] != REGISTRY:
@@ -133,16 +134,31 @@ def markdown(p):
         lines.extend("    " + line for line in text.splitlines())
 
     block("Research objective", s["objective"])
+    counts = result["summary"]
+    lines.extend(["", "## Findings", "",
+                  f'{counts["case_count"]} spatial candidates. {counts["overall"]["comparable"]} of '
+                  f'{counts["overall"]["evaluations"]} mapping evaluations are comparable.',
+                  "", "Differences use comparison minus primary. Absolute limits are inclusive. "
+                  "Rounded values below are for display. See the evidence appendix for exact values.", ""])
+    for f in result["facts"]:
+        m = f.get("metrics")
+        text = ", ".join(f["reasons"]) or f["state"]
+        if m:
+            view = presentation(f)
+            text = f'{view["signed"]} {m["unit"]} · {m["direction"]} · absolute {view["absolute"]} {m["unit"]}'
+            text += " · relative " + (view["relative_percent"] + "%" if m["relative_percent"] is not None
+                                       else "undefined (" + m["relative_reason"] + ")")
+            if "within_absolute" in m:
+                text += " · " + ("within" if m["within_absolute"] else "outside") + " ±" + view["absolute_limit"]
+        if "literal_equal" in f:
+            text = ("Literal match" if f["literal_equal"] else "Literal disagreement") + " · " + text
+        label = f'{f["case_id"]} / {f["mapping_id"]} · {text} · [{f["evidence_id"][:12]}]'
+        lines.extend("    " + line for line in label.splitlines())
     block("Snapshot", {k: s[k] for k in ("sha256", "version", "implementation")})
     block("Sources and methods", {k: v for k, v in meta.items() if k not in ("unit_table", "configuration")})
     block("Scope, thresholds and mappings", meta["configuration"])
     block("Populations and denominators · eligible = current scope", result["summary"])
     for f in result["facts"]:
-        m = f.get("metrics")
-        if m:
-            view = presentation(f)
-            block("Comparison minus primary · display rounded", f'{view["signed"]} {m["unit"]} · '
-                  f'{m["direction"]} · relative {view["relative_percent"]} %')
         block("Evidence · exact observations and citation", f)
     block("Candidate membership", result["cases"])
     for item in p["reviews"].values():

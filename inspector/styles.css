@@ -333,3 +333,4 @@ select, input:not([type=checkbox],[type=file]) { border:1px solid var(--border);
 #approval-values ul { font-size: 12px; margin: 4px 0; }
 #approval-bytes { max-height: 32dvh; }
 @media (max-width: 760px) { .analysis-grid { grid-template-columns: 1fr; } }
+.generic-link { font-size: 13px; color: #b7f5e1; text-underline-offset: 3px; }
