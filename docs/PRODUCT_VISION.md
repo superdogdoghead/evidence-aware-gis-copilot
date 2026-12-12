@@ -8,8 +8,8 @@ Explore records observations and hypotheses. Compare computes conditional differ
 
 1. G1 local profiles, mapping drafts and revision binding.
 2. G2 deterministic comparisons on isolated one-to-one candidates.
-3. G3 versioned snapshots, project recovery and exports.
-4. G4 compact mapping UI and separately reviewed UI port.
+3. G3 local browser research from polygon import and arbitrary supported field pairing to map review, versioned snapshots, project recovery and delivery.
+4. G4 refine mapping usability and legacy UI after owner review.
 5. G5 expanded unit, taxonomy and temporal rules.
-6. G6 disclosure controls and constrained explanations after privacy review.
+6. G6 real-world dataset validation. Disclosure controls and interpretation require separate privacy review.
 7. G7 cross-domain validation and optional tool integration assessment.
