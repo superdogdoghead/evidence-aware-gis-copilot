@@ -212,17 +212,35 @@ def integration(screenshot):
                 expect(panel).to_contain_text("comparison minus primary +2 storeys")
                 panel.screenshot(path=screenshot)
                 page.get_by_label("Review status", exact=True).select_option("Needs investigation")
-                page.get_by_label("Research note").fill("Synthetic baseline review.")
+                note = "Synthetic baseline review. 请核对楼层与建筑用途。"
+                page.get_by_label("Research note").fill(note)
                 click("Save review")
                 view("Deliver")
-                for title in ("Export review JSON", "Download readiness report", "Save project"):
+                decision = {"status": "Needs investigation", "note": note}
+                for title in ("Download readiness report", "Export review JSON", "Save project"):
                     with page.expect_download() as downloaded:
                         click(title)
-                    contents = Path(downloaded.value.path()).read_text(encoding="utf-8")
-                    assert (FIXTURE_FINGERPRINT if title != "Download readiness report" else "Research readiness") in contents
+                    contents = Path(downloaded.value.path()).read_bytes().decode("utf-8")
+                    if title == "Download readiness report":
+                        assert contents.startswith("# Research readiness\n\n")
+                        assert contents == page.locator("#report").get_attribute("data-download")
+                        for heading in ("Sources and eligibility", "Comparison and priority evidence",
+                                        "Recorded decisions", "Limits and next checks"):
+                            assert f"\n\n## {heading}\n" in contents
+                        assert f"C0001 · Needs investigation · {note}\n" in contents
+                        continue
+                    data = json.loads(contents)
+                    assert data["comparison_fingerprint"] == FIXTURE_FINGERPRINT
+                    if title == "Export review JSON":
+                        assert next(row for row in data["cases"] if row["key"] == "C0001")["review"] == decision
+                    else:
+                        assert data["version"] == "inspector-project-1"
+                        assert data["sources"] == comparison["metadata"]["sources"]
+                        assert data["settings"] == comparison["metadata"]["settings"]
+                        assert data["decisions"]["C0001"] == decision
                 project = downloaded.value.path()
                 restored = response("/api/reopen", lambda: page.locator("#project-file").set_input_files(project))
-                assert restored["decisions"]["C0001"]["note"] == "Synthetic baseline review."
+                assert restored["decisions"]["C0001"] == decision
                 browser.close()
         finally:
             if app.poll() is None:
