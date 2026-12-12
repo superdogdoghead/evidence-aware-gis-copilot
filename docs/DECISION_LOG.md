@@ -3,7 +3,8 @@
 - Accepted Alpha integration. Its frozen decision baseline is retained for regression.
 - Approved G1 design with changes. Existing settings default to building_legacy. Generic Explore runs separately with the existing polygon projection and validity rules. It skips building part exclusions and the Berlin window. Spatial matching is outside this adapter.
 - Use the optional requirements-generic.txt environment. The local configuration uses [mapping/1](../field_mapping.schema.json). JSON Schema checks structure. generic_foundation.serialize also checks live source identity, revisions and semantic constraints. User declarations record responsibility. Future evidence must bind to configuration_sha256 and both source identities.
-- Pending owner decisions include G2 methods, project migration, privacy policy and UI integration. No inference of acceptance from a test result.
+- G2 keeps mapping/1 readable for Explore. To migrate, copy field references into a fresh mapping/2 draft with explicit parsing, nullable declaration and relative_tolerance_percent. Use revise to clear approval, then review the definition, support, aggregation, temporal basis, conditions, uncertainty and meaningful zero. A user declaration supports only conditional comparison. Never carry old decisions forward.
+- From the checkout run python -B generic_example.py with requirements-generic.txt installed. The example creates two temporary polygon files, maps fields, records a synthetic declaration and prints the first case and fact. Use Fraction on rational strings before display rounding. Scope or rule changes require a new binding. Project migration, privacy policy and UI integration await review.
 
 ## Local example
 

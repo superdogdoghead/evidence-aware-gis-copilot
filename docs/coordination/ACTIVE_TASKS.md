@@ -1,7 +1,7 @@
 # Active GIS work
 
-GC-INSPECTOR-GENERIC-FOUNDATION-1 · feat/gc-inspector-generic-foundation-1 · owner review pending.
+GC-INSPECTOR-GENERIC-COMPARISON-ENGINE-1 · feat/gc-inspector-generic-comparison-engine-1 · owner review pending.
 
-G1 gates passed on the feature source. One focused invocation included 8 new tests, 6 existing tests and the frozen decisions. Four synthetic polygon pairs exercised local profiles, validated mappings and deterministic round trips. Explicit mode separation, count conservation, ambiguity, stale rejection, confirmation independence and provider blocking passed. Frozen files and protected recovery copies matched byte for byte. Zero live model calls. No browser or full regression run for these backend-only changes.
+G1 integration passed 14 unit tests, frozen decisions and offline Chrome. G2 focused passed 30 unit tests including 16 new and preserved frozen decisions. Frozen artifacts and protected UI recovery matched. No G2 browser changes or model calls.
 
-Next decision is G2 local comparison scope. Project integration, UI intake, disclosure changes and release require separate approval.
+Next proposal is G3 local snapshots, project rebinding and export. UI intake, disclosure changes and release require separate approval.

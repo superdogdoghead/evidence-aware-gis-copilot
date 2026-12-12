@@ -2,7 +2,7 @@
 
 Evidence-aware GIS Copilot helps researchers explore, compare, validate and document spatial datasets using deterministic computation and evidence-constrained AI. Researchers retain responsibility for scientific conclusions and can use specialist GIS tools alongside this workflow.
 
-Explore records observations and hypotheses. Compare will compute conditional differences. Verify requires external support and a recorded review. These stages are independent of future disclosure levels.
+Explore records observations and hypotheses. Compare computes conditional differences. Verify requires external support and a recorded review. These stages are independent of future disclosure levels.
 
 ## Proposed sequence beyond G1
 
