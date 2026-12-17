@@ -2,6 +2,37 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+**Compare two polygon layers, inspect differences on the map and save the evidence behind each decision.**
+
+|Workspace|What you can do|Limits|
+|---|---|---|
+|Stable · main|Select areas, measure distances, intersect layers, compare shares and rankings, export HTML, CSV or JSON.|Optional DeepSeek proposes plans after approval. GIS calculations run locally.|
+|[Inspector preview](https://github.com/superdogdoghead/evidence-aware-gis-copilot/tree/8d4cde484c6520eda30baa02ca323608acec8d84)|Pair fields, convert units, inspect overlaps, record reviews and export Markdown or exact JSON.|Generic mode has no external AI. Cross-domain testing uses synthetic data.|
+
+## Forest inventory comparison
+
+![Source readings and tolerance](media/forest-inspector.png)
+
+**12 m vs 1,220 cm** gives **+0.20 m**, exactly within the inclusive tolerance. Select another plot to see why missing values or one-to-many matches block numeric comparison.
+
+**Research limits** · Polygon and MultiPolygon only. Overlap suggests a candidate identity. Check definitions, dates and category meanings independently. The Inspector cannot certify equivalence, aggregate complex matches or infer real-world change. Keep both original files for project recovery.
+
+<details><summary>Run the preview on Windows with Python 3.12</summary>
+
+```powershell
+git clone --branch feat/gc-inspector-generic-research-workspace-1 https://github.com/superdogdoghead/evidence-aware-gis-copilot.git gis-preview
+cd gis-preview
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-generic.txt
+.venv/Scripts/python.exe -B inspector_bridge.py --port 8783 --budget 0
+```
+
+[http://127.0.0.1:8783/generic](http://127.0.0.1:8783/generic) → **Explore forest example**
+
+</details>
+
+## Stable workbench
+
 Evidence-aware GIS Copilot is a local-first spatial research workbench. Its optional DeepSeek planner turns a natural-language question into a structured analysis plan. You review the exact outbound request before approving it, while geometry and source records stay on your machine. The workbench validates the plan and runs deterministic GIS calculations locally. Findings cite the saved data, method, and result. Projects and HTML, CSV, and JSON exports preserve the research for review and reproduction. Offline mode uses deterministic local planning rules.
 
 ![Actual workbench showing the fictional two-layer comparison](media/fictional-workbench.png)

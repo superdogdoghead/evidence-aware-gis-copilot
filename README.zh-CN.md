@@ -2,6 +2,37 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+**对比两份面数据，在地图上查看差异，保存每次复核所依据的证据。**
+
+|工作区|能完成的工作|当前边界|
+|---|---|---|
+|稳定版 · main|框选、测距、图层相交、分类占比和数值排名，导出 HTML、CSV 或 JSON。|可选 DeepSeek 经批准生成计划，GIS 计算在本地执行。|
+|[检查器预览版](https://github.com/superdogdoghead/evidence-aware-gis-copilot/tree/8d4cde484c6520eda30baa02ca323608acec8d84)|字段配对、单位换算、重叠检查、人工复核，导出 Markdown 和精确 JSON。|通用模式没有外部 AI 解释，跨领域流程仅用合成数据验证。|
+
+## 森林清查示例
+
+![原始读数、换算差值与容差](media/forest-inspector.png)
+
+主数据记录 **12 米**，对照数据记录 **1,220 厘米**。换算后对照值高 **0.20 米**，刚好落在含边界的容差内。切换样地可以查看缺失值和一对多重叠为什么无法直接计算差值。
+
+**研究限制** · 仅支持 Polygon 和 MultiPolygon。重叠只能提示候选关系，测量定义、日期和分类口径仍需人工核实。当前不自动认定分类等价，不聚合复杂匹配，也不能凭数值差异判断真实变化。重开项目需保留两份原文件。
+
+<details><summary>本地运行预览版 · Windows 与 Python 3.12</summary>
+
+```powershell
+git clone --branch feat/gc-inspector-generic-research-workspace-1 https://github.com/superdogdoghead/evidence-aware-gis-copilot.git gis-preview
+cd gis-preview
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-generic.txt
+.venv/Scripts/python.exe -B inspector_bridge.py --port 8783 --budget 0
+```
+
+[http://127.0.0.1:8783/generic](http://127.0.0.1:8783/generic) → **Explore forest example**
+
+</details>
+
+## 稳定版工作台
+
 Evidence-aware GIS Copilot 是一款以本地运行优先的空间研究工作台。可选的 DeepSeek 规划器将自然语言问题转换为结构化分析计划。每次外发请求都须先审阅确切内容再批准，几何与原始记录始终留在本机。工作台校验计划，并在本地执行确定性 GIS 运算。结论引用已保存的数据来源、计算方法和结果。项目文件与 HTML、CSV、JSON 导出支持研究复核和复现。离线模式使用确定性的本地规划规则。
 
 ![实际工作台中的合成双图层对比](media/fictional-workbench.png)
