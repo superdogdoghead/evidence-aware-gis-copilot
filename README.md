@@ -31,6 +31,38 @@ py -3.12 -m venv .venv
 
 </details>
 
+## A visual tour of the Inspector preview
+
+### 1 · Open a study
+
+Choose two polygon files or select **Explore forest example** to load the synthetic plots shown here.
+
+![Local import and example](media/inspector/start.png)
+
+### 2 · Check the fields before comparing
+
+The left panel pairs `canopy_m` with `height_cm`. Check the field inventory on the right for missing observations, then confirm the units and measurement definitions.
+
+![Field mapping and distribution](media/inspector/fields.png)
+
+### 3 · Why do only two of four plots have a difference?
+
+C0001 has a usable pair. C0002 lacks a measurement. C0003 overlaps two polygons in the other inventory. C0004 is the second usable pair.
+
+| Comparable | Missing observation | One to many |
+|---|---|---|
+| ![C0001](media/inspector/match.png) | ![C0002](media/inspector/missing.png) | ![C0003](media/inspector/split.png) |
+
+**Zoom to C0003.** The dashed line divides the plot in the comparison layer. The Inspector leaves the difference blank because there is no agreed aggregation rule.
+
+<p align="center"><img src="media/inspector/map.png" width="460" alt="C0003"></p>
+
+### 4 · Record the decision and export
+
+Mark a plot for investigation, save the project with your notes, then download a Markdown report or the exact JSON evidence. Both exports reference the same snapshot.
+
+![Local exports and review notes](media/inspector/delivery.png)
+
 ## Stable workbench
 
 Evidence-aware GIS Copilot is a local-first spatial research workbench. Its optional DeepSeek planner turns a natural-language question into a structured analysis plan. You review the exact outbound request before approving it, while geometry and source records stay on your machine. The workbench validates the plan and runs deterministic GIS calculations locally. Findings cite the saved data, method, and result. Projects and HTML, CSV, and JSON exports preserve the research for review and reproduction. Offline mode uses deterministic local planning rules.
@@ -61,6 +93,8 @@ Evidence-aware GIS Copilot is a local-first spatial research workbench. Its opti
 Import a georeferenced polygon GeoJSON or GeoPackage and inspect its source CRS and attributes. Under **Map background**, import the bundled fictional context or a compatible local WGS 84 road and waterway GeoJSON. The workbench projects it into the active analytical display CRS. A local context stays with the current primary layer for the session. Existing projects and reports retain their analytical maps. [Local context walkthrough](QUICKSTART.md#bring-your-own-map-context)
 
 ## System architecture
+
+![GIS Copilot](media/architecture.svg)
 
 A question goes through local rules or the optional DeepSeek planner, then through plan validation against the active layers and selection. Local GIS returns the result. The application stores its lineage and shares the same record across the Canvas 2D map, grounded follow-ups, and report exports. Python, GEOS, PROJ, SQLite, and JavaScript handle data and spatial execution. [Architecture diagram and module boundaries](ARCHITECTURE.md)
 

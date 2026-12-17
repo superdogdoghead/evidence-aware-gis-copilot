@@ -31,6 +31,38 @@ py -3.12 -m venv .venv
 
 </details>
 
+## 预览版图解
+
+### 1 · 打开研究项目
+
+选择两个面数据文件，或点击 **Explore forest example** 加载下图中的合成样地。
+
+![本地导入和示例入口](media/inspector/start.png)
+
+### 2 · 检查字段和计量单位
+
+左栏将 `canopy_m` 与 `height_cm` 配对。右栏可以检查缺失记录，再确认单位和测量定义。
+
+![字段配对与数据分布](media/inspector/fields.png)
+
+### 3 · 为什么四个样地只有两个能计算差值？
+
+C0001 和 C0004 可以逐一比较。C0002 缺少测量值。C0003 在另一份清查数据里对应两个面。
+
+| 可比较 | 缺失值 | 一对多 |
+|---|---|---|
+| ![C0001](media/inspector/match.png) | ![C0002](media/inspector/missing.png) | ![C0003](media/inspector/split.png) |
+
+**放大 C0003。** 蓝色虚线把同一样地分成两块。当前没有约定如何合并这两条记录，因此检查器保留空间关系，暂不计算差值。
+
+<p align="center"><img src="media/inspector/map.png" width="460" alt="C0003"></p>
+
+### 4 · 记录复核意见并导出
+
+把待核实的样地标为 **Needs investigation**，在右栏写下原因。左栏可以保存项目、下载 Markdown 报告或导出 JSON 证据。两份导出引用同一份快照。
+
+![本地导出与复核记录](media/inspector/delivery.png)
+
 ## 稳定版工作台
 
 Evidence-aware GIS Copilot 是一款以本地运行优先的空间研究工作台。可选的 DeepSeek 规划器将自然语言问题转换为结构化分析计划。每次外发请求都须先审阅确切内容再批准，几何与原始记录始终留在本机。工作台校验计划，并在本地执行确定性 GIS 运算。结论引用已保存的数据来源、计算方法和结果。项目文件与 HTML、CSV、JSON 导出支持研究复核和复现。离线模式使用确定性的本地规划规则。
@@ -61,6 +93,8 @@ Evidence-aware GIS Copilot 是一款以本地运行优先的空间研究工作�
 导入有地理参考的面要素 GeoJSON 或 GeoPackage，然后检查源坐标系和属性。在 **Map background** 中导入随包的虚构示例，或选择兼容的 WGS 84 道路与水系 GeoJSON。工作台将背景投影到当前分析视图的坐标系。自定义背景只在当前会话和当前主图层中显示。项目与报告继续保留分析地图。 [本地地图背景操作（英文）](QUICKSTART.md#bring-your-own-map-context)
 
 ## 系统架构
+
+![GIS Copilot](media/architecture.svg)
 
 问题由本地规则或可选的 DeepSeek 规划器转换为计划。工作台依据实际图层和选区做校验，由本地 GIS 计算。Canvas 2D 地图、引用证据的追问和报告导出共用同一计算结果及其溯源记录。数据处理与计算使用 Python、GEOS、PROJ、SQLite 和 JavaScript。 [架构图与模块说明（英文）](ARCHITECTURE.md)
 
