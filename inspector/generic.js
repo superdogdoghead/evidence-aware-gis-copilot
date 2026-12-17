@@ -95,6 +95,7 @@ function importBox(slot,i) {
     loaded.delete(slot);
     config.replaceChildren();
     status.replaceChildren();
+    $("demo")?.remove();
     const f = file.files[0];
     const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
     const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
@@ -255,7 +256,7 @@ function cases() {
   $("list").replaceChildren();
   for (const c of all) {
     if (!(c.id+" "+c.relation).toLowerCase().includes($("find").value.toLowerCase())) continue;
-    const b=node($("list"),"button",c.id+" · "+c.relation);
+    const b=node($("list"),"button",c.id+" · "+c.relation.replaceAll("_"," "));
     b.dataset.id=c.id;
     b.setAttribute("aria-current",selected===c.id);
     b.onclick=()=>choose(c.id);
@@ -264,6 +265,7 @@ function cases() {
 function evidence() {
   const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
   panel.replaceChildren();
+  panel.scrollTop=0;
   if (stale) node(panel,"h3","Historical · "+stale);
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
     configuration:r.metadata.configuration});
@@ -280,12 +282,19 @@ function evidence() {
     node(card,"strong",row.primary.field+" → "+row.comparison.field);
     const m=f.metrics, d=view.display[f.evidence_id];
     if (m) {
+      const pair=node(card,"div");
+      pair.className="readings";
+      for (const role of roles) {
+        const col=node(pair,"div");
+        node(col,"small",role==="primary"?"Primary":"Comparison");
+        node(col,"b",String(f.observations[role].raw)+" "+row.units[role]);
+      }
       node(card,"output",d.signed+" "+m.unit+" · "+m.direction);
       node(card,"p",d.primary+" → "+d.comparison+" "+m.unit+" · absolute "+d.absolute+" "+m.unit);
       node(card,"p","Relative "+(m.relative_reason?"undefined · "+m.relative_reason:d.relative_percent+"%"));
       if ("within_absolute" in m) node(card,"b",(m.within_absolute?"Within":"Outside")+" ±"+d.absolute_limit+" "+m.unit);
       if ("within_relative" in m) node(card,"p",m.within_relative?"Within relative tolerance":"Outside relative tolerance");
-      node(card,"p","Rounded display · conditional on user declaration");
+      node(card,"small","Rounded · conditional on declared compatibility");
     }
     if ("literal_equal" in f) node(card,"h3",f.literal_equal?"Literal match":"Literal disagreement");
     if (f.reasons.length) node(card,"p",f.reasons.join(" · ").replaceAll("_"," "));
@@ -324,6 +333,8 @@ function accept(data,restore=false) {
     if (!stale) settings(p.snapshot.result.metadata.configuration);
   }
   page("compare");
+  document.querySelectorAll("#rows > details").forEach((d,i)=>d.open=p.snapshot.result.metadata.configuration.mapping.mappings[i]?.confirmation==="pending");
+  $("settings").parentElement.scrollTop=0;
   $("find").value="";
   cases(); evidence(); draw();
   const sum=p.snapshot.result.summary;
@@ -400,6 +411,15 @@ $("locate").onclick=()=>{
 // Preserve the full extent when moving between desktop and stacked layouts.
 window.addEventListener("resize",()=>{
   if (view?.map?.bounds && map) map.fit(view.map.bounds,40);
+});
+$("demo").onclick=()=>run(async()=>{
+  const data=await api("demo");
+  slots.forEach((s,i)=>{
+    loaded.add(s);
+    $("uploads").children[i].querySelector("p").textContent="Synthetic · canopy"+i+".geojson";
+  });
+  accept(data,true);
+  message("Forest example · synthetic data · select a plot to inspect its evidence");
 });
 slots.forEach(importBox);
 page("import");

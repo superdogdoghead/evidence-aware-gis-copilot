@@ -51,3 +51,27 @@ pre {font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhe
 @media(max-width:1000px){main{grid-template-columns:310px minmax(0,1fr);height:auto}article,main>aside:first-child{height:65vh;min-height:460px}#side{grid-column:1/-1}nav span{display:none}}
 @media(max-width:720px){main{display:flex;flex-direction:column;padding:0 8px 12px}main>aside:first-child{height:auto;min-height:0}header,nav{padding:8px;gap:4px}header strong{width:100%}header{font-size:12px}nav button{padding:7px 4px;font-size:12px}article{height:55vh}.bar{gap:4px;padding:6px}#message{padding:6px 10px}.tools{right:4px}.tools button{padding:6px}}
 header .button {position:relative;overflow:hidden} header input.file[type=file] {width:1px;padding:0;left:0}
+
+/* Keep the selection, measurements and actions in view. */
+header {padding:8px 18px;gap:16px}
+header b {color:#b0f3db}
+nav button[aria-current=true] {box-shadow:inset 0 -3px #08725f}
+main {height:calc(100dvh - 156px)}
+#stage {background-color:#e6eeed;background-image:radial-gradient(#bccfce 0.8px,transparent 1px);background-size:22px 22px}
+#empty {inset:30% 8% auto;background:white;padding:26px 14px;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #153d4510}
+#empty strong {font-size:20px}
+#demo {background:#096856;color:white;padding:10px 18px;margin:10px}
+#demo:hover {background:#064a40}
+#rows>details {background:#f2f7f8;border:1px solid var(--line);padding:10px;border-radius:8px}
+.readings {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.readings div {background:white;border-radius:6px;padding:7px;border-top:2px solid #a35436}
+.readings div+div {border-color:#235e92}
+.readings b {display:block;font-size:17px}
+#side output {letter-spacing:-.4px}
+#side .fact {border-left:4px solid var(--teal)}
+#side details {padding:7px 0}
+#side .fact details:last-child {margin-bottom:0}
+#list button {font-size:13px}
+#list [aria-current=true] {border-color:#08725f}
+@media(max-width:1000px){main{height:auto}}
+@media(max-width:720px){header{gap:6px;padding:8px}#empty{inset:12% 5% auto}}

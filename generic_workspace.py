@@ -34,8 +34,29 @@ class LocalResearch:
         self.files.bundles.pop(role, None)
         return self.files.stage(role, *args)
 
+    def act_demo(self, pair, config):
+        s = snapshot(pair, config, "Synthetic forest canopy height")
+        p = project(s, {}, s["result"]["cases"][0]["id"])
+        return self.present(pair, config, p, "current")
+
     def act(self, action, data):
         bundles = self.files.bundles
+        if action == "demo":
+            from pathlib import Path
+            from generic_example import example
+            from generic_foundation import revision
+            require(not bundles and not self.files.staged, "Open a fresh tab for the example")
+            files = [Path(__file__).parent / "fixtures" / f"canopy{i}.geojson" for i in range(2)]
+            pair = {slot: engine.load_layer(path, path.name, "Features")
+                    for slot, path in zip(ROLES.values(), files)}
+            _, config = example(12, 1220, ("m", "cm"), tolerance=dict(value=.2, unit="m"))
+            row = config["mapping"]["mappings"][0]
+            for (role, slot), field in zip(ROLES.items(), ("canopy_m", "height_cm")):
+                row[role] = field_ref(role, pair[slot][0], field)
+            row["revision"] = revision(row)
+            result = self.act_demo(pair, config)
+            self.files.bundles = pair
+            return result
         if action == "open":
             self.current = None
             self.files.open(data)
@@ -70,6 +91,9 @@ class LocalResearch:
                 require(config["mapping"]["mappings"], "Add a mapping first")
                 s = snapshot(bundles, config, data["objective"])
                 p = project(s, {}, next((c["id"] for c in s["result"]["cases"]), None))
+        return self.present(bundles, config, p, status)
+
+    def present(self, bundles, config, p, status):
         result = dict(mode=MODE, status=status, states=STATES, project=p)
         cases = None
         if p:
