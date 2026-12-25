@@ -6,7 +6,7 @@ import json
 import engine
 from generic_aoi import bbox_aoi_from_analysis, parse_aoi_geojson, validate_aoi_config
 from generic_export import export_review_csv, export_review_gpkg
-from generic_foundation import ROLES, explore, field_ref, review, revise, canonical
+from generic_foundation import ROLES, explore, field_ref, review, revise, canonical, digest
 from generic_comparison import spatial_settings
 from generic_preflight import preflight_report
 from generic_snapshot import (MODE, STATES, geometry, markdown, presentation, project,
@@ -85,6 +85,10 @@ class LocalResearch:
             require(self.current and data.get("snapshot") == self.current["sha256"], "Stale snapshot")
             require(set(bundles) == set(ROLES.values()), "Open both layers first")
             cfg = configure(bundles, data)
+            require(
+                digest(cfg) == self.current["result"]["metadata"]["configuration_sha256"],
+                "Stale snapshot: configuration does not match active snapshot",
+            )
             return dict(mode=MODE, preflight=preflight_report(bundles, cfg, self.current["result"]))
         if action == "deliver":
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")

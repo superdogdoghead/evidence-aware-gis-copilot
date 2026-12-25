@@ -510,8 +510,12 @@ function renderPreflightPanel(parent, pf) {
       const badge = node(head, "span", r.status_label);
       badge.className = "tag " + (r.status === "conditionally_comparable" ? "done"
         : (r.status === "incompatible" || r.status === "missing_field") ? "err" : "warn");
+      const overlapText = r.expected_missing_and_invalid_overlap_1to1
+        ? " · overlap missing+invalid: " + r.expected_missing_and_invalid_overlap_1to1
+        : "";
       node(card, "p", "Expected comparable in 1:1: " + r.expected_evaluable_1to1 + " / " + r.total_1to1_candidates +
-        " (present: " + r.potential_present_1to1 + " · missing: " + r.expected_missing_1to1 + " · invalid: " + r.expected_invalid_1to1 + ")");
+        " (present: " + r.potential_present_1to1 + " · missing: " + r.expected_missing_1to1 +
+        " · invalid: " + r.expected_invalid_1to1 + overlapText + ")");
       if (r.unit_conversion) node(card, "p", r.unit_conversion);
       if (r.reasons.length) node(card, "p", "Reasons: " + r.reasons.join(", ").replaceAll("_", " "));
       if (r.needed_evidence.length) node(card, "p", "Needed evidence: " + r.needed_evidence.join(" | "));

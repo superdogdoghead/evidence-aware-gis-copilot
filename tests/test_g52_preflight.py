@@ -150,6 +150,109 @@ class G52PreflightTests(unittest.TestCase):
                 local.act("preflight", dict(snapshot=snap["sha256"], rows=[],
                                             scopes=config2["scopes"], rule=config2["rule"]))
 
+    def test_preflight_rejects_mismatched_config_and_accepts_matching_config(self):
+        bundles, cfg = example(12, 1220, ("m", "cm"), intervals=([(0, 10), (40, 50)], [(0, 10), (40, 50)]))
+        cfg["mapping"]["mappings"] = []
+        with TemporaryDirectory() as folder:
+            local = LocalResearch(folder)
+            local.files.bundles = bundles
+            snap = snapshot(bundles, cfg, "All scope")
+            local.current = snap
+
+            # Valid matching request succeeds without dirty
+            ok = local.act("preflight", dict(
+                snapshot=snap["sha256"], rows=[], scopes=cfg["scopes"], rule=cfg["rule"],
+            ))["preflight"]
+            self.assertEqual(ok["denominators"]["primary"], {"full_layer": 2, "in_scope": 2, "one_to_one_candidates": 2})
+
+            # Scope changed WITHOUT dirty -> strictly rejected
+            filtered_scopes = {"primary": {"mode": "filter", "field": "include", "value": "0"}, "comparison": {"mode": "all"}}
+            with self.assertRaisesRegex(ValueError, "Stale snapshot"):
+                local.act("preflight", dict(snapshot=snap["sha256"], rows=[], scopes=filtered_scopes, rule=cfg["rule"]))
+
+            # Threshold changed WITHOUT dirty -> strictly rejected
+            with self.assertRaisesRegex(ValueError, "Stale snapshot"):
+                local.act("preflight", dict(
+                    snapshot=snap["sha256"], rows=[], scopes=cfg["scopes"], rule={**cfg["rule"], "iou": 0.9},
+                ))
+
+            # AOI added WITHOUT dirty -> strictly rejected
+            aoi = parse_aoi_geojson(_aoi_bytes(box(9.999, 49.999, 10.015, 50.002)), "sub.geojson")
+            with self.assertRaisesRegex(ValueError, "Stale snapshot"):
+                local.act("preflight", dict(
+                    snapshot=snap["sha256"], rows=[], scopes=cfg["scopes"], rule=cfg["rule"], aoi=aoi,
+                ))
+
+            # Mapping added WITHOUT dirty -> strictly rejected
+            row_in = dict(
+                id="pair-1", primary="survey", comparison="inventory", declared_type="continuous",
+                method="numeric", parsing="native", units={"status": "conversion_proposed", "primary": "m", "comparison": "cm"},
+                tolerance=None, relative_tolerance_percent=None,
+                missing={"policy": "propagate", "primary": [], "comparison": []},
+                provenance={"actor": "local researcher", "evidence": ["test"]}, confirmation="pending", declaration=None,
+            )
+            with self.assertRaisesRegex(ValueError, "Stale snapshot"):
+                local.act("preflight", dict(
+                    snapshot=snap["sha256"], rows=[row_in], scopes=cfg["scopes"], rule=cfg["rule"],
+                ))
+
+            # Direct preflight_report call with mismatched config also raises
+            bad_cfg = deepcopy(cfg)
+            bad_cfg["scopes"] = filtered_scopes
+            with self.assertRaisesRegex(ValueError, "Stale snapshot"):
+                preflight_report(bundles, bad_cfg, snap["result"])
+
+            # Recompute with filtered scope -> [2, 1, 1] and matching preflight succeeds
+            res_filt = local.act("compare", dict(
+                objective="Filtered scope", rows=[], scopes=filtered_scopes, rule=cfg["rule"],
+            ))
+            self.assertEqual(
+                res_filt["preflight"]["denominators"]["primary"],
+                {"full_layer": 2, "in_scope": 1, "one_to_one_candidates": 1},
+            )
+            pf_again = local.act("preflight", dict(
+                snapshot=res_filt["project"]["snapshot"]["sha256"], rows=[], scopes=filtered_scopes, rule=cfg["rule"],
+            ))["preflight"]
+            self.assertEqual(pf_again["denominators"]["primary"], {"full_layer": 2, "in_scope": 1, "one_to_one_candidates": 1})
+
+    def test_tolerance_dimension_mismatch_diagnosed_accurately(self):
+        bundles, cfg = example(14, 46, ("m", "ft"), tolerance={"value": 1, "unit": "kWh"})
+        snap = snapshot(bundles, cfg, "Tolerance unit check")
+        pf = preflight_report(bundles, cfg, snap["result"])
+        row = pf["readiness"][0]
+        self.assertEqual(row["status"], "incompatible")
+        self.assertIn("tolerance_dimension_mismatch", row["reasons"])
+        self.assertNotIn("unit_dimension_mismatch", row["reasons"])
+        self.assertTrue(any("compatible (length)" in msg and "kWh (energy)" in msg for msg in row["needed_evidence"]))
+        md = markdown(project(snap, {}, snap["result"]["cases"][0]["id"]))
+        self.assertIn("**Incompatible**", md)
+        self.assertIn("tolerance_dimension_mismatch", md)
+
+        # Tolerance unit outside registry
+        b2, c2 = example(14, 46, ("m", "ft"), tolerance={"value": 1, "unit": "MW"})
+        pf2 = preflight_report(b2, c2, compare(b2, c2))
+        self.assertIn("tolerance_unit_not_in_registry", pf2["readiness"][0]["reasons"])
+
+    def test_missing_and_invalid_overlap_and_ui_markdown_parity(self):
+        bundles, cfg = example(None, "not_a_number", ("m", "ft"))
+        snap = snapshot(bundles, cfg, "Missing + invalid same pair")
+        pf = preflight_report(bundles, cfg, snap["result"])
+        row = pf["readiness"][0]
+        self.assertEqual(row["status"], "incompatible")
+        self.assertEqual(row["expected_missing_1to1"], 1)
+        self.assertEqual(row["expected_invalid_1to1"], 1)
+        self.assertEqual(row["expected_missing_and_invalid_overlap_1to1"], 1)
+        self.assertIn("type_mismatch", row["reasons"])
+        self.assertIn("all_missing_in_1to1", row["reasons"])
+        self.assertTrue(any("overlap" in msg for msg in row["needed_evidence"]))
+
+        # Markdown preflight summary matches UI status & reasons (NOT 'Missing'!)
+        md = markdown(project(snap, {}, snap["result"]["cases"][0]["id"]))
+        self.assertIn("**Incompatible**", md)
+        self.assertIn("1 overlapping missing+invalid", md)
+        self.assertIn("type_mismatch", md)
+        self.assertIn("all_missing_in_1to1", md)
+
 
 if __name__ == "__main__":
     unittest.main()

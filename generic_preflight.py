@@ -162,6 +162,55 @@ def _candidate_suggestions(primary_fields, comparison_fields):
     return sorted(out, key=lambda x: (x["primary_field"], x["comparison_field"]))
 
 
+def _diagnose_numeric_units(row):
+    """Return (unit_conversion, unit_unknown, unit_incompatible, reasons, needed)."""
+    units = row["units"]
+    if compatible_units(row):
+        p_u, c_u = units["primary"], units["comparison"]
+        dim, common, p_fac = UNITS[p_u]
+        _, _, c_fac = UNITS[c_u]
+        conv = (
+            f"{p_u} == {c_u} ({dim})" if p_u == c_u
+            else f"Controlled registry: {p_u} (×{p_fac}) & {c_u} (×{c_fac}) → {common} ({dim})"
+        )
+        return conv, False, False, [], []
+    if units["status"] == "unknown" or not units["primary"] or not units["comparison"]:
+        return (
+            None, True, False, ["unit_unknown"],
+            ["Confirm explicit units for both sides from the controlled registry (m, cm, ft, m², ha, kWh, MWh, count, 1)."],
+        )
+    p_u, c_u = units["primary"], units["comparison"]
+    if p_u not in UNITS or c_u not in UNITS:
+        return (
+            None, False, True, ["unit_not_in_registry"],
+            [f"Unit ({p_u} / {c_u}) is outside the controlled metric/1 unit registry."],
+        )
+    if UNITS[p_u][0] != UNITS[c_u][0]:
+        return (
+            None, False, True, ["unit_dimension_mismatch"],
+            [f"Incompatible dimensions: {p_u} ({UNITS[p_u][0]}) vs {c_u} ({UNITS[c_u][0]})."],
+        )
+    tol = row.get("tolerance")
+    if tol is not None:
+        t_u = tol.get("unit")
+        if t_u not in UNITS:
+            return (
+                None, False, True, ["tolerance_unit_not_in_registry"],
+                [f"Primary ({p_u}) and comparison ({c_u}) units are compatible ({UNITS[p_u][0]}), "
+                 f"but tolerance unit '{t_u}' is outside the controlled metric/1 unit registry."],
+            )
+        if UNITS[t_u][0] != UNITS[p_u][0]:
+            return (
+                None, False, True, ["tolerance_dimension_mismatch"],
+                [f"Primary ({p_u}) and comparison ({c_u}) units are compatible ({UNITS[p_u][0]}), "
+                 f"but tolerance unit {t_u} ({UNITS[t_u][0]}) has an incompatible dimension."],
+            )
+    return (
+        None, False, True, ["unit_dimension_mismatch"],
+        [f"Unit status '{units['status']}' is incompatible for {p_u} vs {c_u}."],
+    )
+
+
 def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
     p_name = row["primary"]["field"]
     c_name = row["comparison"]["field"]
@@ -188,8 +237,10 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
             "needed_evidence": needed,
             "total_1to1_candidates": total_1to1,
             "expected_evaluable_1to1": 0,
+            "potential_present_1to1": 0,
             "expected_missing_1to1": 0,
             "expected_invalid_1to1": 0,
+            "expected_missing_and_invalid_overlap_1to1": 0,
             "unit_conversion": None,
             "disclaimer": "Cannot evaluate without existing fields on both sides.",
         }
@@ -198,6 +249,7 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
     evaluable = 0
     missing_n = 0
     invalid_n = 0
+    both_missing_and_invalid = 0
     mixed_numeric_hint = False
     for p_attrs, c_attrs in one_to_one_pairs:
         po = observe(p_attrs, row, "primary")
@@ -206,41 +258,28 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
         if states == {"present"}:
             evaluable += 1
         else:
-            if states - {"present", "invalid"}:
+            has_miss = bool(states - {"present", "invalid"})
+            has_inv = "invalid" in states
+            if has_miss:
                 missing_n += 1
-            if "invalid" in states:
+            if has_inv:
                 invalid_n += 1
-                if (row["method"] == "numeric" and row.get("parsing") == "native"
-                        and (po.get("issue") == "numeric_syntax" or co.get("issue") == "numeric_syntax")):
-                    mixed_numeric_hint = True
+            if has_miss and has_inv:
+                both_missing_and_invalid += 1
+            if has_inv and (
+                row["method"] == "numeric" and row.get("parsing") == "native"
+                and (po.get("issue") == "numeric_syntax" or co.get("issue") == "numeric_syntax")
+            ):
+                mixed_numeric_hint = True
 
     # Inspect confirmation, method, units, types, and declaration terms
-    units = row["units"]
     unit_conversion = None
     unit_incompatible = False
     unit_unknown = False
     if row["method"] == "numeric":
-        if compatible_units(row):
-            p_u, c_u = units["primary"], units["comparison"]
-            dim, common, p_fac = UNITS[p_u]
-            _, _, c_fac = UNITS[c_u]
-            unit_conversion = (
-                f"{p_u} == {c_u} ({dim})" if p_u == c_u
-                else f"Controlled registry: {p_u} (×{p_fac}) & {c_u} (×{c_fac}) → {common} ({dim})"
-            )
-        elif units["status"] == "unknown" or not units["primary"] or not units["comparison"]:
-            unit_unknown = True
-            reasons.append("unit_unknown")
-            needed.append("Confirm explicit units for both sides from the controlled registry (m, cm, ft, m², ha, kWh, MWh, count, 1).")
-        else:
-            unit_incompatible = True
-            p_u, c_u = units["primary"], units["comparison"]
-            if p_u not in UNITS or c_u not in UNITS:
-                reasons.append("unit_not_in_registry")
-                needed.append(f"Unit ({p_u} / {c_u}) is outside the controlled metric/1 unit registry.")
-            else:
-                reasons.append("unit_dimension_mismatch")
-                needed.append(f"Incompatible dimensions: {p_u} ({UNITS[p_u][0]}) vs {c_u} ({UNITS[c_u][0]}).")
+        unit_conversion, unit_unknown, unit_incompatible, u_reasons, u_needed = _diagnose_numeric_units(row)
+        reasons.extend(u_reasons)
+        needed.extend(u_needed)
 
     if mixed_numeric_hint:
         reasons.append("mixed_numeric_strings")
@@ -253,6 +292,12 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
     if total_1to1 > 0 and evaluable == 0 and missing_n == total_1to1:
         reasons.append("all_missing_in_1to1")
         needed.append("All 1:1 candidates have missing/null/sentinel values on at least one side within the current AOI/scope.")
+
+    if both_missing_and_invalid > 0:
+        needed.append(
+            f"{both_missing_and_invalid} 1:1 candidate(s) have missing on one side and invalid on the other "
+            "(counts overlap between missing and invalid)."
+        )
 
     if total_1to1 == 0:
         reasons.append("zero_one_to_one_candidates")
@@ -337,6 +382,7 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
         "potential_present_1to1": evaluable,
         "expected_missing_1to1": missing_n,
         "expected_invalid_1to1": invalid_n,
+        "expected_missing_and_invalid_overlap_1to1": both_missing_and_invalid,
         "unit_conversion": unit_conversion,
         "disclaimer": disclaimer,
     }
@@ -345,6 +391,8 @@ def _evaluate_mapping_row(row, one_to_one_pairs, p_field_map, c_field_map):
 def preflight_report(bundles, config, result):
     """Build AOI-aware Attribute Comparability Preflight bound to the active snapshot & configuration."""
     meta = result["metadata"]
+    if digest(config) != meta["configuration_sha256"]:
+        raise ValueError("Stale snapshot: configuration does not match active snapshot")
     crs = meta["analysis_crs"]
     scopes = spatial_settings(bundles, config)[0]
     geoms, records, _ = engine.select_geometries(
@@ -470,33 +518,71 @@ def markdown_preflight_lines(result):
         return lines
 
     by_map = result["summary"]["by_mapping"]
+    one_to_one_ids = {c["id"] for c in result["cases"] if c["relation"] == "one_to_one"}
     cond_total = 0
     for row in mappings:
         mid = row["id"]
         stats = by_map.get(mid, {})
         comp = stats.get("comparable", 0)
         cond_total += comp
-        states = stats.get("states", {})
-        if row["confirmation"] == "excluded":
-            st = "Incompatible (excluded)"
+        map_1to1_facts = [f for f in result["facts"] if f["mapping_id"] == mid and f["case_id"] in one_to_one_ids]
+        missing_1to1 = sum(1 for f in map_1to1_facts if "missing" in f["reasons"])
+        invalid_1to1 = sum(1 for f in map_1to1_facts if "invalid" in f["reasons"])
+        overlap_1to1 = sum(1 for f in map_1to1_facts if "missing" in f["reasons"] and "invalid" in f["reasons"])
+        unit_unknown = False
+        unit_incompatible = False
+        u_reasons = []
+        if row["method"] == "numeric":
+            _, unit_unknown, unit_incompatible, u_reasons, _ = _diagnose_numeric_units(row)
+        decl = row.get("declaration")
+        semantic_incompatible = row["semantic"] == "incompatible" or (decl and decl.get("compatible") is False)
+        unverified_decl = any("compatibility_unverified" in f["reasons"] for f in map_1to1_facts) or (
+            not semantic_incompatible and (
+                not decl or decl.get("compatible") is not True or row["semantic"] != "user_declared"
+                or any(
+                    decl.get(t) is None or str(decl.get(t)).strip().lower() in {"", "unknown", "unverified", "?"}
+                    for t in ("definition", "statistical_object", "aggregation", "temporal_basis", "conditions", "uncertainty")
+                )
+            )
+        )
+        type_mismatch = row["method"] == "numeric" and one_to_one > 0 and comp == 0 and invalid_1to1 > 0
+        all_missing = one_to_one > 0 and comp == 0 and missing_1to1 == one_to_one
+
+        diag_reasons = list(u_reasons)
+        if type_mismatch:
+            diag_reasons.append("type_mismatch")
+        if all_missing:
+            diag_reasons.append("all_missing_in_1to1")
+        if semantic_incompatible:
+            diag_reasons.append("semantic_incompatible")
+        elif unverified_decl:
+            diag_reasons.append("compatibility_unverified")
+            if row["declared_type"] in ("categorical", "text"):
+                diag_reasons.append("taxonomy_unverified")
+
+        if row["confirmation"] == "excluded" or semantic_incompatible or unit_incompatible or type_mismatch:
+            st = "Incompatible"
+        elif all_missing:
+            st = "Missing field"
         elif row["confirmation"] != "confirmed":
             st = "Pending pairing"
         elif row["method"] not in ("numeric", "exact") or one_to_one == 0:
             st = "Observe only"
-        elif "incompatible_units" in states or "incompatible_semantics" in states:
-            st = "Incompatible"
-        elif "compatibility_unverified" in states:
+        elif unit_unknown or unverified_decl:
             st = "Needs definition"
         elif comp > 0:
             st = "Conditionally comparable (entity identity unverified)"
-        elif stats.get("missing", 0) > 0 and comp == 0:
-            st = "Missing field / values in 1:1"
         else:
             st = "Observe only"
-        reason_str = ", ".join(f"{k}: {v}" for k, v in sorted(states.items())) or "none"
+
+        overlap_note = (
+            f" ({overlap_1to1} overlapping missing+invalid)" if overlap_1to1 else ""
+        )
+        reason_str = ", ".join(diag_reasons) or "none"
         lines.append(
             f'- `{row["primary"]["field"]}` ↔ `{row["comparison"]["field"]}` ({row["declared_type"]}/{row["method"]}): '
-            f'**{st}** · comparable `{comp}` / 1:1 `{one_to_one}` · states: {reason_str}.'
+            f'**{st}** · comparable `{comp}` / 1:1 `{one_to_one}` '
+            f'(missing `{missing_1to1}`, invalid `{invalid_1to1}`{overlap_note}) · reasons: {reason_str}.'
         )
     if cond_total == 0:
         lines.append(
