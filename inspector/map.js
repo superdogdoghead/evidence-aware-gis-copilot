@@ -28,6 +28,8 @@ class FootprintMap {
     this.setData(data);
     this.drag = null;
     this.pending = null;
+    this.boxCallback = null;
+    this.boxRect = null;
     this.bindInput();
     new ResizeObserver(() => this.drawSoon()).observe(stage);
   }
@@ -133,6 +135,13 @@ class FootprintMap {
     return result;
   }
 
+  setBoxDraw(callback) {
+    this.boxCallback = callback;
+    this.boxRect = null;
+    this.canvas.style.cursor = callback ? "crosshair" : "";
+    this.drawSoon();
+  }
+
   bindInput() {
     const canvas = this.canvas;
     canvas.addEventListener("wheel", event => {
@@ -145,12 +154,27 @@ class FootprintMap {
     }, {passive: false});
     canvas.addEventListener("pointerdown", event => {
       if (event.button !== 0 || !this.camera) return;
+      if (this.boxCallback) {
+        const rect = canvas.getBoundingClientRect();
+        const start = this.worldAt(event.clientX - rect.x, event.clientY - rect.y);
+        this.drag = {id: event.pointerId, box: true, start};
+        this.boxRect = [start[0], start[1], start[0], start[1]];
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
       this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY, camera: {...this.camera}, moved: false};
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener("pointermove", event => {
       const drag = this.drag;
       if (event.pointerId !== drag?.id) return;
+      if (drag.box) {
+        const rect = canvas.getBoundingClientRect();
+        const cur = this.worldAt(event.clientX - rect.x, event.clientY - rect.y);
+        this.boxRect = [drag.start[0], drag.start[1], cur[0], cur[1]];
+        this.drawSoon();
+        return;
+      }
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return;
       if (!drag.moved) this.onMove();
@@ -162,6 +186,14 @@ class FootprintMap {
     });
     canvas.addEventListener("pointerup", event => {
       if (event.pointerId !== this.drag?.id) return;
+      if (this.drag.box) {
+        const cb = this.boxCallback;
+        const rect = this.boxRect;
+        this.setBoxDraw(null);
+        this.finishDrag();
+        if (cb && rect) cb(rect);
+        return;
+      }
       if (!this.drag.moved) {
         const rect = canvas.getBoundingClientRect();
         this.onHits(this.findHits(event.clientX - rect.x, event.clientY - rect.y));
@@ -238,6 +270,12 @@ class FootprintMap {
       const isAlkis = entry.source === "alkis";
       this.stroke(this.shapes[entry.source].get(entry.uid).path, isAlkis ? "#9a432d" : "#185987",
         entry.focused ? 3.2 : 2, isAlkis ? [] : [6, 3], entry.focused ? "#d19e4030" : undefined);
+    }
+    if (this.boxRect) {
+      const [x0, y0, x1, y1] = this.boxRect;
+      const p = new Path2D();
+      this.trace(p, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true);
+      this.stroke(p, "#086756", 2, [6, 4], "#08675622");
     }
     const metres = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].findLast(size => size * scale <= 105) ?? 1;
     this.renderScale(metres, metres * scale);

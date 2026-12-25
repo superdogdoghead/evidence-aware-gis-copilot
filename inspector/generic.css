@@ -66,6 +66,8 @@ dialog {border:1px solid var(--line);border-radius:12px;padding:18px;max-width:4
 dialog::backdrop {background:#132f3955}
 .dialog-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .dialog-actions .primary {width:auto;margin-top:0}
+.export-actions {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.export-actions button {margin:0;font-size:13px;padding:6px 9px}
 .hint {color:#763600;font-size:12px}
 @media(max-width:720px){.filters select,.filters input[type=search]{width:100%;max-width:100%}.summary-grid{grid-template-columns:1fr}}
 #side output {display:block;color:#07614d;font-size:23px;font-weight:650}

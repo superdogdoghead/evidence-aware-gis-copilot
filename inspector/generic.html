@@ -21,6 +21,19 @@
 <section id="settings" hidden>
 <label>Research objective<textarea id="objective" rows="2" placeholder="What are you comparing?" required></textarea></label>
 <details><summary>Scope &amp; thresholds</summary><div id="scope"></div><div class="grid" id="rule"></div></details>
+<div id="aoiPanel" class="card">
+<h3>Common study area (AOI)</h3>
+<label>Study area mode
+<select id="aoiMode" aria-label="Study area mode">
+<option value="all_sources">All sources (default)</option>
+<option value="explicit">Explicit AOI (GeoJSON or map box)</option>
+</select></label>
+<div id="aoiControls" hidden>
+<label>AOI GeoJSON (Polygon / MultiPolygon)<input id="aoiFile" type="file" accept=".geojson,.json"></label>
+<label>AOI CRS override (optional)<input id="aoiCrs" type="text" placeholder="e.g. EPSG:3857 (blank = file CRS / RFC 7946)"></label>
+<div class="export-actions"><button id="aoiDrawBtn" type="button">Draw rectangle on map</button><button id="aoiClearBtn" type="button">Clear AOI</button></div>
+<p id="aoiStatus">No AOI loaded · All sources active</p>
+</div></div>
 <h2>Field mappings (optional)</h2>
 <p>Geometry correspondence runs without mappings. Add pairs only for optional attribute comparison.</p>
 <div id="rows"></div>
@@ -30,7 +43,22 @@
 <section id="delivery" hidden><h2>Local delivery</h2>
 <p>Full evidence includes raw observations and review notes. Check sensitive fields before sharing.</p>
 <button id="save" class="primary">Save project</button><button id="markdown">Markdown report</button>
-<button id="evidence">Evidence JSON</button><div id="totals"></div></section>
+<button id="evidence">Evidence JSON</button>
+<div id="gisDelivery" class="card">
+<h3>Export review layers (GIS)</h3>
+<p>Exports only review fields and original valid geometries (no unrelated raw attributes). Check sensitive review notes before sharing. Full evidence remains in Project / Evidence JSON / Markdown above.</p>
+<label>Export scope
+<select id="exportScope" aria-label="Export scope">
+<option value="all">All cases</option>
+<option value="filtered">Current filtered cases</option>
+</select></label>
+<p id="exportCount"></p>
+<div class="export-actions">
+<button id="exportGpkg" type="button">GeoPackage (.gpkg)</button>
+<button id="exportCsvFeatures" type="button">Features CSV</button>
+<button id="exportCsvPairs" type="button">Candidate pairs CSV</button>
+</div></div>
+<div id="totals"></div></section>
 </aside>
 <article><div class="bar"><strong id="mapTitle">Study area</strong>
 <label><input type="checkbox" checked id="alkis"> Primary</label>
@@ -50,6 +78,7 @@
 <option value="ambiguous_many_to_many">Many-to-many (N:N)</option>
 <option value="weak_overlap">Weak overlap (IoU &lt; 0.5)</option>
 <option value="competing_below_threshold">Competing below threshold</option>
+<option value="crosses_aoi_boundary">Crosses AOI boundary</option>
 <option value="no_candidate">No candidate</option>
 <option value="one_to_one">One-to-one (1:1)</option>
 </select>

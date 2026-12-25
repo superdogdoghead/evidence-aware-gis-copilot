@@ -5,6 +5,7 @@ import json
 
 import engine
 from transport import decode
+from generic_aoi import apply_aoi, project_aoi, validate_aoi_config
 from generic_comparison import compare, spatial_settings
 from generic_foundation import canonical, digest, revision, COMPARISON_VALIDATOR, ROLES
 from generic_metrics import PARSER, REGISTRY
@@ -49,14 +50,22 @@ def geometry(bundles, config, cases=None):
     scopes = spatial_settings(bundles, config)[0]
     crs, window = engine.projectors(bundles, berlin=False)
     groups = engine.select_geometries(bundles, {"scopes": scopes}, crs, window, exclude_building_parts=False)[0]
+    aoi_window = []
+    aoi_shapes = []
+    if config.get("aoi") is not None:
+        aoi_geom = project_aoi(config["aoi"], crs)
+        groups, _, _ = apply_aoi(groups, aoi_geom)
+        aoi_window = engine.drawing(aoi_geom)
+        aoi_shapes = [aoi_geom]
     features = {}
     for slot, group in groups.items():
         links = {} if cases is None else {uid: c["id"] for c in cases for uid in c["members"][slot]}
         if cases is not None:
             require(set(links) == set(group) and len(group) == sum(len(c["members"][slot]) for c in cases))
         features[slot] = {uid: dict(shape=engine.drawing(g), case=links.get(uid)) for uid, g in group.items()}
-    return dict(mode=MODE, features=features, window=[], context=[],
-                bounds=engine.union_bounds(g for group in groups.values() for g in group.values()))
+    all_shapes = [g for group in groups.values() for g in group.values()] + aoi_shapes
+    return dict(mode=MODE, features=features, window=aoi_window, context=[],
+                bounds=engine.union_bounds(all_shapes))
 
 
 def seal(body):
@@ -79,6 +88,9 @@ def validate(s):
     require(r["mode"] == meta["mode"] == MODE and r["binding"] == digest(meta)
             and meta["configuration_sha256"] == digest(config)
             and COMPARISON_VALIDATOR.is_valid(config["mapping"]))
+    if config.get("aoi") is not None:
+        validate_aoi_config(config["aoi"])
+        require(meta.get("aoi", {}).get("sha256") == config["aoi"]["sha256"])
     rows = {m["id"]: m for m in config["mapping"]["mappings"]}
     cases = {c["id"]: c for c in r["cases"]}
     require(len(cases) == len(r["cases"]) and len(rows) == len(config["mapping"]["mappings"]))
@@ -171,9 +183,21 @@ def markdown(p):
         pr = sp["pairs"]
         cp = sp["components"]
         cs = sp["cases"]
+        aoi_info = sp.get("aoi")
         lines.extend([
             "### 1. Spatial correspondence (geometry-first)",
             "",
+        ])
+        if aoi_info:
+            lines.extend([
+                f'- **Common study area (AOI)**: `{aoi_info["source_name"]}` ({aoi_info["mode"]}) · '
+                f'CRS `{aoi_info["crs"]}` ({aoi_info["crs_units"]}) · admission rule `{aoi_info["admission_rule"]}` · '
+                f'area {aoi_info["area_m2"]} m² · SHA-256 `{aoi_info["sha256"][:16]}`.',
+                f'- **AOI boundary-crossing cases**: {cp.get("crosses_aoi_boundary", 0)} (full original polygons retained without clipping).',
+            ])
+        else:
+            lines.append("- **Study area**: All sources (no explicit AOI applied).")
+        lines.extend([
             f'- **Intersecting pairs**: {pr["raw_intersecting"]} raw intersecting '
             f'({pr["positive_area"]} positive-area, {pr["boundary_only"]} boundary-only); '
             f'**{pr["threshold_candidates"]} threshold candidate pairs** '
@@ -200,7 +224,8 @@ def markdown(p):
                 f'{ly["in_complex_components"]} | {ly["no_candidate"]} |'
             )
         lines.extend(["", "_Percentages show threshold spatial correspondence share of in-scope geometries, "
-                      "not entity match accuracy. No-candidate records are not proof of missing data._"])
+                      "not entity match accuracy. Features outside the AOI, no-candidate records, and coverage "
+                      "differences are not proof of missing data._"])
     else:
         lines.append(f'- Total cases: {counts["case_count"]}.')
 

@@ -5,7 +5,7 @@ const defaults = {min_area_m2:4, iou:0.5, larger_fraction:0.65, smaller_fraction
 const terms = ["definition","statistical_object","aggregation","temporal_basis","conditions","uncertainty"];
 let prior;
 let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listOffset = 0;
-let savedReviewsDigest = "{}", historicalReviews = [];
+let savedReviewsDigest = "{}", historicalReviews = [], activeAoi = null;
 const PAGE_SIZE = 200;
 const loaded = new Set(), rows = [], scopes = {};
 const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
@@ -169,6 +169,15 @@ function importBox(slot,i) {
   };
 }
 function names(role) { return view.explore.profiles[role].map(p=>p.identity.field); }
+function syncAoiUi() {
+  const mode = activeAoi ? "explicit" : $("aoiMode").value;
+  if (activeAoi) $("aoiMode").value = "explicit";
+  $("aoiControls").hidden = mode !== "explicit";
+  $("aoiStatus").textContent = activeAoi
+    ? activeAoi.source_name + " (" + activeAoi.mode + ") · " + activeAoi.crs + " (" + activeAoi.crs_units + ") · " +
+      activeAoi.sha256.slice(0, 12) + " · positive-area full geometry"
+    : "No AOI loaded · All sources active";
+}
 function settings(config) {
   rows.length=0;
   $("rows").replaceChildren();
@@ -181,6 +190,9 @@ function settings(config) {
   $("rule").replaceChildren();
   for (const [k,v] of Object.entries(config?.rule||defaults))
     input($("rule"),k.replaceAll("_"," "),v,"number").id=k;
+  activeAoi = config?.aoi ? JSON.parse(JSON.stringify(config.aoi)) : null;
+  $("aoiMode").value = activeAoi ? "explicit" : "all_sources";
+  syncAoiUi();
   config?.mapping.mappings.forEach(m=>pair(m));
 }
 function pair(m) {
@@ -245,11 +257,13 @@ function request() {
     objective = DEFAULT_GEOM_OBJECTIVE;
     $("objective").value = objective;
   }
-  return {objective,rows:builtRows,
+  const req = {objective,rows:builtRows,
     scopes:Object.fromEntries(roles.map(r=>{
       const [a,b]=scopes[r]||[];
       return [r,a?.value?{mode:"filter",field:a.value,value:b.value}:{mode:"all"}];
     })), rule:Object.fromEntries(Object.keys(defaults).map(k=>[k,$(k)?Number($(k).value):defaults[k]]))};
+  if (activeAoi) req.aoi = activeAoi;
+  return req;
 }
 function profiles() {
   const panel=$("side");
@@ -335,10 +349,16 @@ function renderQualitySummary(parent, summary) {
     for (const [role, label] of [["primary", "Primary"], ["comparison", "Comparison"]]) {
       const ly = sp.layers[role];
       const excl = Object.entries(ly.exclusions).map(([k, v]) => k + ": " + v).join(", ");
+      const aoiExtra = sp.aoi ? " · " + ly.crosses_aoi_boundary + " crossing AOI boundary" : "";
       node(box, "p", label + ": " + ly.imported + " imported · " + ly.valid_geometry + " valid · " +
         ly.in_scope + " in scope" + (ly.excluded_total ? " (" + ly.excluded_total + " excluded: " + excl + ")" : "") +
-        " · " + ly.in_candidate_components + " in threshold candidates (" + pct(ly.threshold_correspondence_rate) + ") · " +
+        aoiExtra + " · " + ly.in_candidate_components + " in threshold candidates (" + pct(ly.threshold_correspondence_rate) + ") · " +
         ly.in_one_to_one + " in 1:1 (" + pct(ly.one_to_one_rate) + ") · " + ly.no_candidate + " no candidate");
+    }
+    if (sp.aoi) {
+      node(box, "p", "Common study area (AOI): " + sp.aoi.source_name + " (" + sp.aoi.mode + ") · " +
+        sp.aoi.crs + " (" + sp.aoi.crs_units + ") · " + sp.aoi.area_m2 + " m² · " +
+        (sp.components.crosses_aoi_boundary || 0) + " boundary-crossing case(s) · full geometries preserved.");
     }
   }
   const attrLine = attr && attr.mapping_count === 0
@@ -347,7 +367,7 @@ function renderQualitySummary(parent, summary) {
       " evaluations · disagreements " + summary.overall.disagreements +
       " (" + (summary.overall.disagreement_rate === null ? "N/A" : pct(summary.overall.disagreement_rate)) + ").";
   node(box, "p", attrLine);
-  node(box, "small", "Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
+  node(box, "small", "Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. Features outside the AOI, no-candidate records, and coverage differences are not proof of missing data.");
 }
 function filteredCases() {
   return view?.project ? view.project.snapshot.result.cases.filter(matchesFilter) : [];
@@ -394,7 +414,7 @@ function matchesFilter(c) {
     if (c.relation === "one_to_one" && !c.warnings.includes("weak_overlap") && !c.warnings.includes("competing_below_threshold")) return false;
   } else if (rel === "candidates") {
     if (c.relation === "no_candidate") return false;
-  } else if (rel === "weak_overlap" || rel === "competing_below_threshold") {
+  } else if (rel === "weak_overlap" || rel === "competing_below_threshold" || rel === "crosses_aoi_boundary") {
     if (!c.warnings.includes(rel)) return false;
   } else if (rel !== "all" && c.relation !== rel) {
     return false;
@@ -447,6 +467,7 @@ function cases(resetPage=false) {
     b.onclick=()=>choose(c.id,{pan:true});
   }
   syncListNotice(filtered);
+  if (screen === "deliver") updateExportCount();
 }
 function evidence() {
   const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
@@ -663,18 +684,52 @@ async function explore(reset) {
     return sample?r+" · "+[sample.observed.imported,sample.observed.eligible,sample.scoped].map(total).join(" / "):r+" · no fields";
   }).join("     |     ")+"    · imported / eligible / in scope");
 }
+function updateExportCount() {
+  if (!view?.project) return;
+  const scope = $("exportScope").value;
+  const list = scope === "filtered" ? filteredCases() : view.project.snapshot.result.cases;
+  const pCount = list.reduce((n, c) => n + c.members.alkis.length, 0);
+  const cCount = list.reduce((n, c) => n + c.members.osm.length, 0);
+  $("exportCount").textContent = "Scope: " + (scope === "filtered" ? "Current filtered cases" : "All cases") +
+    " · " + list.length + " cases (" + pCount + " primary · " + cCount + " comparison features)";
+}
 async function download(kind) {
   if (stale) throw Error("Recompute before export");
   const p=view.project;
   const payload = {kind,snapshot:p.snapshot.sha256,reviews:p.reviews,selected};
   if (historicalReviews.length) payload.history = historicalReviews;
+  if (["gpkg","csv_features","csv_pairs"].includes(kind)) {
+    const scope = $("exportScope").value;
+    payload.export_scope = scope;
+    if (scope === "filtered") payload.case_ids = filteredCases().map(c => c.id);
+  }
   const result=await api("deliver",payload);
   const link=document.createElement("a");
-  link.download="generic-"+kind+(kind==="markdown"?".md":".json");
-  link.href=URL.createObjectURL(new Blob([result.text],{type:result.mime+";charset=utf-8"}));
+  const filenames = {
+    project: "generic-project.json",
+    evidence: "generic-evidence.json",
+    markdown: "generic-markdown.md",
+    gpkg: "review-layers-" + (payload.export_scope || "all") + ".gpkg",
+    csv_features: "review-features-" + (payload.export_scope || "all") + ".csv",
+    csv_pairs: "candidate-pairs-" + (payload.export_scope || "all") + ".csv",
+  };
+  link.download = filenames[kind] || ("generic-" + kind + ".json");
+  let blob;
+  if (result.encoding === "base64") {
+    const bin = atob(result.data);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    blob = new Blob([bytes], {type: result.mime});
+  } else {
+    blob = new Blob([result.text], {type: result.mime + ";charset=utf-8"});
+  }
+  link.href=URL.createObjectURL(blob);
   link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   if (kind==="project") savedReviewsDigest = canonicalReviews(p.reviews);
-  message("Local "+kind+" downloaded · full evidence");
+  const c = result.counts;
+  message(c
+    ? "Local " + kind + " downloaded · " + c.export_scope + " (" + c.cases + " cases · " + c.primary_features + " primary · " + c.comparison_features + " comparison)"
+    : "Local "+kind+" downloaded · full evidence");
 }
 $("import").onclick=()=>page("import");
 $("checkSpatial").onclick=async()=>{
@@ -683,7 +738,7 @@ $("checkSpatial").onclick=async()=>{
   const cfg = prior?.snapshot?.result?.metadata?.configuration;
   const sameRule = Boolean(cfg && Object.keys(defaults).every(k => cfg.rule?.[k] === defaults[k]));
   const sameScopes = Boolean(cfg && roles.every(r => cfg.scopes?.[r]?.mode === "all"));
-  const sameGeomDefaults = Boolean(!stale && cfg && cfg.mapping.mappings.length===0 &&
+  const sameGeomDefaults = Boolean(!stale && cfg && !cfg.aoi && cfg.mapping.mappings.length===0 &&
     sameRule && sameScopes && prior.snapshot.objective===objective);
   if (!sameGeomDefaults && (await promptUnsaved("Running geometry-first correspondence with changed settings or sources will create a new snapshot.")) === "cancel") {
     return;
@@ -708,7 +763,46 @@ $("explore").onclick=()=>{
   page("explore"); profiles();
   message("Profiles reflect the last computation. Refresh after changing scope or parsing.");
 };
-$("settings").oninput=()=>invalidate("Configuration changed");
+$("settings").oninput=e=>{
+  if (e.target === $("aoiFile") || e.target === $("aoiCrs") || e.target === $("aoiMode")) return;
+  invalidate("Configuration changed");
+};
+$("aoiMode").onchange=()=>{
+  if ($("aoiMode").value === "all_sources" && activeAoi) {
+    activeAoi = null;
+    invalidate("AOI cleared");
+  }
+  syncAoiUi();
+};
+$("aoiFile").onchange=()=>run(async()=>{
+  if (!$("aoiFile").files.length) return;
+  const f = $("aoiFile").files[0];
+  const text = await f.text();
+  $("aoiFile").value = "";
+  const res = await api("aoi_upload", {name: f.name, text, crs: $("aoiCrs").value.trim()});
+  activeAoi = res.aoi;
+  syncAoiUi();
+  invalidate("AOI changed");
+  message("AOI validated (" + activeAoi.crs + ") · click Compare candidates to apply");
+});
+$("aoiDrawBtn").onclick=()=>{
+  if (!map || !view?.map?.bounds) return message("Run a comparison or explore layers before drawing on the map", true);
+  message("Drag a rectangle on the map to define the common study area (AOI)");
+  map.setBoxDraw(bounds => run(async()=>{
+    const res = await api("aoi_bbox", {bounds});
+    activeAoi = res.aoi;
+    syncAoiUi();
+    invalidate("AOI changed");
+    message("Map AOI rectangle validated (OGC:CRS84) · click Compare candidates to apply");
+  }));
+};
+$("aoiClearBtn").onclick=()=>{
+  activeAoi = null;
+  $("aoiMode").value = "all_sources";
+  syncAoiUi();
+  invalidate("AOI cleared");
+  message("AOI cleared · click Compare candidates to restore All sources");
+};
 $("add").onclick=()=>{pair();invalidate("New mapping");};
 $("run").onclick=async()=>{
   if (stale && (await promptUnsaved("Recomputing with modified settings will create a new snapshot; prior reviews will not transfer.")) === "cancel") {
@@ -723,13 +817,18 @@ $("compare").onclick=()=>{
 $("deliver").onclick=()=>{
   if (!view?.project || stale) return message("Current comparison required · rebind or recompute",true);
   page("deliver"); evidence();
+  updateExportCount();
   const s=view.project.snapshot.result.summary;
   $("totals").replaceChildren();
   renderQualitySummary($("totals"), s);
   dump($("totals"),"Population & exclusions (raw JSON)",s);
 };
+$("exportScope").onchange=updateExportCount;
 for (const kind of ["project","markdown","evidence"])
   $(kind==="project"?"save":kind).onclick=()=>run(()=>download(kind));
+$("exportGpkg").onclick=()=>run(()=>download("gpkg"));
+$("exportCsvFeatures").onclick=()=>run(()=>download("csv_features"));
+$("exportCsvPairs").onclick=()=>run(()=>download("csv_pairs"));
 $("project").onchange=async()=>{
   if (!$("project").files.length) return;
   if ((await promptUnsaved("Opening another project will replace the active workspace.")) === "cancel") {

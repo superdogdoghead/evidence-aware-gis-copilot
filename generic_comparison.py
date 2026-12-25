@@ -5,6 +5,7 @@ import math
 
 import engine
 import matching
+from generic_aoi import apply_aoi, project_aoi, validate_aoi_config
 from generic_foundation import ROLES, canonical, digest, serialize
 from generic_metrics import PARSER, REGISTRY, UNITS, _fact
 
@@ -65,7 +66,8 @@ def graph(geoms, limits):
     return cases, pairs, summary
 
 
-def spatial_summary_block(records, population, geoms, omissions, pairs, cases, spatial):
+def spatial_summary_block(records, population, geoms, omissions, pairs, cases, spatial,
+                          aoi_meta=None, boundary_crossing=None):
     comp_counts = spatial["component_counts"]
     one_to_one = comp_counts.get("one_to_one", 0)
     one_to_many = comp_counts.get("one_to_many", 0)
@@ -87,7 +89,7 @@ def spatial_summary_block(records, population, geoms, omissions, pairs, cases, s
         in_complex = sum(len(c["members"][slot]) for c in cases
                          if c["relation"] in ("one_to_many", "many_to_one", "ambiguous_many_to_many"))
         exclusions = {k: v for k, v in omissions[slot].items() if v > 0}
-        layers[role] = dict(
+        layer_entry = dict(
             slot=slot,
             imported=imported,
             valid_geometry=valid_geometry,
@@ -104,7 +106,15 @@ def spatial_summary_block(records, population, geoms, omissions, pairs, cases, s
             threshold_correspondence_rate=(in_candidate / in_scope) if in_scope else None,
             one_to_one_rate=(in_one_to_one / in_scope) if in_scope else None,
         )
-    return dict(
+        if aoi_meta:
+            layer_entry.update(
+                inside_aoi=in_scope,
+                outside_aoi=exclusions.get("outside_aoi", 0),
+                aoi_boundary_only=exclusions.get("aoi_boundary_only", 0),
+                crosses_aoi_boundary=len(boundary_crossing[slot]) if boundary_crossing else 0,
+            )
+        layers[role] = layer_entry
+    block = dict(
         pairs=dict(
             raw_intersecting=len(pairs),
             positive_area=positive_area_pairs,
@@ -129,6 +139,12 @@ def spatial_summary_block(records, population, geoms, omissions, pairs, cases, s
         ),
         layers=layers,
     )
+    if aoi_meta:
+        block["aoi"] = dict(active=True, **aoi_meta)
+        block["components"]["crosses_aoi_boundary"] = sum(
+            1 for c in cases if "crosses_aoi_boundary" in c["warnings"]
+        )
+    return block
 
 
 def summarize(facts):
@@ -142,8 +158,14 @@ def summarize(facts):
 
 
 def compare(bundles, config):
-    if set(config) != {"mapping", "scopes", "rule"} or config["mapping"].get("version") != "mapping/2":
+    if (not isinstance(config, dict)
+            or not {"mapping", "scopes", "rule"}.issubset(config)
+            or not set(config).issubset({"mapping", "scopes", "rule", "aoi"})
+            or config["mapping"].get("version") != "mapping/2"):
         raise ValueError("Explicit mapping/2 and spatial configuration required")
+    aoi_cfg = config.get("aoi")
+    if aoi_cfg is not None:
+        validate_aoi_config(aoi_cfg)
     mapping = json.loads(serialize(config["mapping"], bundles))
     scopes, limits = spatial_settings(bundles, config)
     crs, window = engine.projectors(bundles, berlin=False)
@@ -154,7 +176,27 @@ def compare(bundles, config):
         population = engine.select_geometries(
             bundles, {"scopes": {s: {"mode": "uncertain"} for s in scopes}}, crs, window,
             exclude_building_parts=False)[0]
+    aoi_meta = None
+    boundary_crossing = None
+    if aoi_cfg is not None:
+        aoi_geom = project_aoi(aoi_cfg, crs)
+        geoms, aoi_omissions, boundary_crossing = apply_aoi(geoms, aoi_geom)
+        for slot in matching.ROLES:
+            omissions[slot] = {**omissions[slot], **aoi_omissions[slot]}
+        aoi_meta = {
+            "mode": aoi_cfg["mode"],
+            "source_name": aoi_cfg["source_name"],
+            "crs": aoi_cfg["crs"],
+            "crs_units": aoi_cfg["crs_units"],
+            "admission_rule": aoi_cfg["admission_rule"],
+            "sha256": aoi_cfg["sha256"],
+            "area_m2": round(aoi_geom.area, 4),
+        }
     cases, pairs, spatial = graph(geoms, limits)
+    if boundary_crossing:
+        for case in cases:
+            if any(uid in boundary_crossing[slot] for slot in matching.ROLES for uid in case["members"][slot]):
+                case["warnings"].append("crosses_aoi_boundary")
     metadata = dict(mode="generic_spatial", sources={s: engine.layer_identity(bundles[s]) for s in matching.ROLES},
                     roles=ROLES.copy(), algorithm=matching.VERSION, analysis_crs=crs,
                     registry=REGISTRY, unit_table={k: list(v) for k, v in UNITS.items()},
@@ -162,6 +204,8 @@ def compare(bundles, config):
                     parser=PARSER, weak_iou_below=0.5,
                     precision="Imported values only; original numeric spelling may be lost",
                     configuration=json.loads(canonical(config)), configuration_sha256=digest(config))
+    if aoi_meta is not None:
+        metadata["aoi"] = aoi_meta
     binding = digest(metadata)
     facts = []
     for case in cases:
@@ -181,7 +225,9 @@ def compare(bundles, config):
                    eligible={s: len(geoms[s]) for s in geoms},
                    geometry_eligible={s: len(population[s]) for s in geoms},
                    omissions=omissions, spatial=spatial,
-                   spatial_summary=spatial_summary_block(records, population, geoms, omissions, pairs, cases, spatial),
+                   spatial_summary=spatial_summary_block(
+                       records, population, geoms, omissions, pairs, cases, spatial,
+                       aoi_meta=aoi_meta, boundary_crossing=boundary_crossing),
                    attribute_comparison=dict(
                        status=attr_status,
                        mapping_count=mapping_count,

@@ -1,8 +1,11 @@
 """One local Inspector tab owns the active generic source pair."""
+import base64
 from collections import Counter
 import json
 
 import engine
+from generic_aoi import bbox_aoi_from_analysis, parse_aoi_geojson, validate_aoi_config
+from generic_export import export_review_csv, export_review_gpkg
 from generic_foundation import ROLES, explore, field_ref, review, revise, canonical
 from generic_comparison import spatial_settings
 from generic_snapshot import (MODE, STATES, geometry, markdown, presentation, project,
@@ -20,8 +23,12 @@ def configure(bundles, data):
         declaration = item["declaration"]
         rows.append(review(draft, item["provenance"], confirmation=item["confirmation"],
                            semantic="user_declared" if declaration else "unverified", declaration=declaration))
-    return dict(mapping=dict(mode=MODE, version="mapping/2", mappings=rows),
-                rule=data["rule"], scopes=data["scopes"])
+    cfg = dict(mapping=dict(mode=MODE, version="mapping/2", mappings=rows),
+               rule=data["rule"], scopes=data["scopes"])
+    if data.get("aoi") is not None:
+        validate_aoi_config(data["aoi"])
+        cfg["aoi"] = data["aoi"]
+    return cfg
 
 
 class LocalResearch:
@@ -63,11 +70,36 @@ class LocalResearch:
             ds = bundles[data["role"]][0]
             return dict(mode=MODE, source=engine.layer_identity(bundles[data["role"]]),
                         validity=dict(Counter(f["geometry_status"] for f in ds["features"])))
+        if action == "aoi_upload":
+            raw = data.get("text")
+            require(isinstance(raw, str) and raw.strip(), "Choose a GeoJSON AOI file")
+            aoi = parse_aoi_geojson(raw.encode("utf8"), data.get("name", "aoi.geojson"), data.get("crs", ""))
+            return dict(mode=MODE, aoi=aoi)
+        if action == "aoi_bbox":
+            require(set(bundles) == set(ROLES.values()), "Open both layers first")
+            crs, _ = engine.projectors(bundles, berlin=False)
+            aoi = bbox_aoi_from_analysis(data.get("bounds"), crs)
+            return dict(mode=MODE, aoi=aoi)
         if action == "deliver":
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
             p = project(self.current, data["reviews"], data["selected"], data.get("history"))
             kind = data["kind"]
-            require(kind in ("project", "evidence", "markdown"))
+            require(kind in ("project", "evidence", "markdown", "gpkg", "csv_features", "csv_pairs"))
+            if kind == "gpkg":
+                raw, counts = export_review_gpkg(
+                    bundles, p, scope=data.get("export_scope", "all"), case_ids=data.get("case_ids")
+                )
+                return dict(
+                    mode=MODE, encoding="base64",
+                    data=base64.b64encode(raw).decode("ascii"),
+                    mime="application/geopackage+sqlite3", counts=counts,
+                )
+            if kind in ("csv_features", "csv_pairs"):
+                exported = export_review_csv(
+                    bundles, p, scope=data.get("export_scope", "all"), case_ids=data.get("case_ids")
+                )
+                text = exported["features_csv"] if kind == "csv_features" else exported["pairs_csv"]
+                return dict(mode=MODE, text=text, mime="text/csv", counts=exported["counts"])
             if kind == "markdown":
                 return dict(mode=MODE, text=markdown(p), mime="text/markdown")
             evidence = dict(mode=MODE, snapshot=self.current, reviews=p["reviews"])
