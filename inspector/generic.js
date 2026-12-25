@@ -523,12 +523,61 @@ function evidence() {
     dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
   }
 }
+function mergeSameSnapshotReviews(target, incoming, targetSha, validIds=null) {
+  const conflicts = [];
+  let added = 0;
+  for (const [key, row] of Object.entries(incoming || {})) {
+    if (!row || row.snapshot !== targetSha || row.case !== key) continue;
+    if (validIds && !validIds.has(key)) continue;
+    const existing = target[key];
+    if (!existing) {
+      target[key] = JSON.parse(JSON.stringify(row));
+      added += 1;
+      continue;
+    }
+    if (existing.state === row.state && existing.note === row.note) continue;
+    const tag = "[Conflict · archived same-snapshot review (" + row.state + ")]: " + row.note;
+    if (!existing.note.includes(tag)) {
+      existing.note = existing.note ? existing.note + "\n\n" + tag : tag;
+    }
+    if (existing.state !== row.state) existing.state = "Needs investigation";
+    conflicts.push(key);
+  }
+  return {added, conflicts};
+}
+function archiveSnapshotReviews(history, snapSha, objective, reviews) {
+  if (!snapSha || !reviews || Object.keys(reviews).length === 0) return [];
+  const existing = history.find(e => e.snapshot === snapSha);
+  if (!existing) {
+    history.push({snapshot: snapSha, objective, reviews: JSON.parse(JSON.stringify(reviews))});
+    return [];
+  }
+  return mergeSameSnapshotReviews(existing.reviews, reviews, snapSha).conflicts;
+}
+function restoreHistoryForSnapshot(history, targetSha, targetReviews, validIds) {
+  const remaining = [];
+  let restored = 0;
+  const conflicts = [];
+  for (const entry of history) {
+    if (entry.snapshot !== targetSha) {
+      remaining.push(entry);
+      continue;
+    }
+    const res = mergeSameSnapshotReviews(targetReviews, entry.reviews, targetSha, validIds);
+    restored += res.added;
+    conflicts.push(...res.conflicts);
+  }
+  return {remaining, restored, conflicts};
+}
 function accept(data, opts=false) {
   const restore = typeof opts === "boolean" ? opts : Boolean(opts.restore);
   const syncSettings = typeof opts === "boolean" ? opts : Boolean(opts.syncSettings);
   const nextSha = data.project?.snapshot?.sha256;
   const prevSha = prior?.snapshot?.sha256;
+  const validIds = new Set((data.project?.snapshot?.result?.cases || []).map(c => c.id));
   const preservedSame = !restore && Boolean(nextSha && prevSha && nextSha === prevSha);
+  let restoredFromHistory = 0;
+  let reviewConflicts = [];
   if (restore) {
     historicalReviews = Array.isArray(data.project?.history)
       ? JSON.parse(JSON.stringify(data.project.history))
@@ -536,19 +585,28 @@ function accept(data, opts=false) {
     savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
   } else if (preservedSame) {
     data.project.reviews = prior.reviews;
-    const validIds = new Set(data.project.snapshot.result.cases.map(c => c.id));
     if (prior.selected && validIds.has(prior.selected)) {
       data.project.selected = prior.selected;
     }
-  } else if (prior && Object.keys(prior.reviews || {}).length > 0 && nextSha !== prevSha) {
-    historicalReviews.push({
-      snapshot: prevSha,
-      objective: prior.snapshot.objective,
-      reviews: JSON.parse(JSON.stringify(prior.reviews)),
-    });
-    savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+    const pulled = restoreHistoryForSnapshot(historicalReviews, nextSha, data.project.reviews, validIds);
+    historicalReviews = pulled.remaining;
+    restoredFromHistory = pulled.restored;
+    reviewConflicts = pulled.conflicts;
   } else {
-    savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+    if (prior && prevSha && nextSha !== prevSha && Object.keys(prior.reviews || {}).length > 0) {
+      archiveSnapshotReviews(historicalReviews, prevSha, prior.snapshot.objective, prior.reviews);
+    }
+    const pulled = restoreHistoryForSnapshot(historicalReviews, nextSha, data.project.reviews, validIds);
+    historicalReviews = pulled.remaining;
+    restoredFromHistory = pulled.restored;
+    reviewConflicts = pulled.conflicts;
+    if (restoredFromHistory > 0 || reviewConflicts.length > 0) {
+      const firstReviewed = Object.keys(data.project.reviews)[0];
+      if (firstReviewed && validIds.has(firstReviewed)) data.project.selected = firstReviewed;
+      savedReviewsDigest = "{}";
+    } else {
+      savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+    }
   }
   prior=data.project;
   view=data;
@@ -579,8 +637,15 @@ function accept(data, opts=false) {
   const attrText = sum.attribute_comparison?.mapping_count===0
     ? "geometry-only (0 attribute evaluations)"
     : sum.overall.comparable+" comparable / "+sum.overall.evaluations+" evaluations";
+  const revNote = reviewConflicts.length
+    ? " · " + reviewConflicts.length + " same-snapshot review conflict(s) merged (" + reviewConflicts.join(", ") + ")"
+    : restoredFromHistory > 0
+      ? " · " + restoredFromHistory + " archived review(s) restored for this snapshot"
+      : preservedSame && Object.keys(p.reviews).length
+        ? " · " + Object.keys(p.reviews).length + " review(s) preserved"
+        : "";
   message(stale?"Historical only · "+stale+" · Import both original layers and rebind":
-    geomText+" · "+attrText+(preservedSame && Object.keys(p.reviews).length ? " · "+Object.keys(p.reviews).length+" review(s) preserved" : "")+" · save project under Deliver",!!stale);
+    geomText+" · "+attrText+revNote+" · save project under Deliver",!!stale || reviewConflicts.length > 0);
 }
 async function explore(reset) {
   if (loaded.size!==2) throw Error("Open both layers first");

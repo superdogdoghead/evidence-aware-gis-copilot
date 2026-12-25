@@ -91,6 +91,10 @@ class G42HistoricalReviewPersistenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must differ"):
             project(s2, {}, s2["result"]["cases"][0]["id"], history=bad_history)
 
+        # Duplicate snapshot SHA entries in history are rejected
+        with self.assertRaisesRegex(ValueError, "Duplicate historical review snapshot"):
+            project(s2, {}, s2["result"]["cases"][0]["id"], history=history + history)
+
 
 if __name__ == "__main__":
     unittest.main()

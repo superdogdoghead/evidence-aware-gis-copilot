@@ -205,7 +205,7 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert not loc("#unsavedDialog[open]").count()
     assert page.evaluate("view.project.snapshot.sha256") == sha_initial
 
-    # Continue without saving -> creates new snapshot, does NOT transfer old review, archives as historical
+    # Continue without saving -> creates new snapshot B, archives A as historical
     loc("#run").click()
     loc("#unsavedDialog[open]").wait_for()
     loc("#unsavedContinue").click()
@@ -215,52 +215,126 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert page.evaluate("Object.keys(view.project.reviews).length") == 0, "Old review transferred to new snapshot!"
     assert "Historical reviews" in loc("#side").inner_text(), "Prior review not archived as historical!"
 
-    # --- P0.4: Save new project WITH historical archive -> reload -> reopen -> rebind ---
+    # --- P0.4: Write review on B, switch back B -> A (A->B->A), verify restore + save/export/reopen/rebind ---
+    b_case_id = page.evaluate("view.project.snapshot.result.cases[0].id")
+    note_b = f"{tag} review note on snapshot B"
+    loc(f'#list button[data-id="{b_case_id}"]').click()
+    loc("#side select").select_option("Review completed")
+    loc("#side textarea").fill(note_b)
+    assert page.evaluate("Object.keys(view.project.reviews).length") == 1
+
+    # Restore original threshold (iou=0.5 -> snapshot A)
+    loc("#iou").fill("0.5")
+    loc("#iou").dispatch_event("input")
+    loc("#run").click()
+    loc("#unsavedDialog[open]").wait_for()
+    loc("#unsavedContinue").click()
+    wait_ok()
+    assert page.evaluate("view.project.snapshot.sha256") == sha_initial, "Expected return to snapshot A"
+    assert page.evaluate("Object.keys(view.project.reviews).length") == 1, "Snapshot A review not restored on A->B->A!"
+    assert page.evaluate("(cid) => view.project.reviews[cid]?.note", review_case_id) == note
+    assert page.evaluate("(sha) => historicalReviews.every(e => e.snapshot !== sha)", sha_initial), "Active SHA A still in history!"
+    assert page.evaluate("(sha) => historicalReviews.some(e => e.snapshot === sha)", sha_changed), "Snapshot B review not archived!"
+
+    # Save, export Markdown & Evidence JSON on restored A, then reload -> reopen -> rebind
     loc("#deliver").click()
     wait_ok()
     with page.expect_download() as dl:
         loc("#save").click()
         wait_ok()
-    proj_file = out / f"{tag}-saved-project.json"
-    dl.value.save_as(proj_file)
-    saved_obj = json.loads(proj_file.read_text(encoding="utf8"))
-    saved_sha = saved_obj["snapshot"]["sha256"]
-    assert saved_sha == sha_changed
-    assert len(saved_obj.get("history", [])) == 1, "Historical archive missing from saved project JSON!"
-    assert saved_obj["history"][0]["snapshot"] == sha_initial
-    assert saved_obj["history"][0]["reviews"][review_case_id]["note"] == note
+    proj_file_a = out / f"{tag}-saved-project-A.json"
+    dl.value.save_as(proj_file_a)
+    saved_obj_a = json.loads(proj_file_a.read_text(encoding="utf8"))
+    assert saved_obj_a["snapshot"]["sha256"] == sha_initial
+    assert saved_obj_a["reviews"][review_case_id]["note"] == note
+    assert len(saved_obj_a.get("history", [])) == 1
+    assert saved_obj_a["history"][0]["snapshot"] == sha_changed
+    assert saved_obj_a["history"][0]["reviews"][b_case_id]["note"] == note_b
 
-    # Also verify Markdown export includes the historical archive
     with page.expect_download() as dl_md:
         loc("#markdown").click()
         wait_ok()
-    md_file = out / f"{tag}-report.md"
-    dl_md.value.save_as(md_file)
-    assert "Historical review archive" in md_file.read_text(encoding="utf8")
+    md_file_a = out / f"{tag}-report-A.md"
+    dl_md.value.save_as(md_file_a)
+    md_text_a = md_file_a.read_text(encoding="utf8")
+    assert "Historical review archive" in md_text_a and note_b in md_text_a
 
-    # Reload -> Reopen -> historical archive must survive BEFORE and AFTER rebind
+    with page.expect_download() as dl_ev:
+        loc("#evidence").click()
+        wait_ok()
+    ev_file_a = out / f"{tag}-evidence-A.json"
+    dl_ev.value.save_as(ev_file_a)
+    ev_obj_a = json.loads(ev_file_a.read_text(encoding="utf8"))
+    assert ev_obj_a["snapshot"]["sha256"] == sha_initial and len(ev_obj_a.get("history", [])) == 1
+
+    # Reload -> Reopen -> Rebind on A
     page.reload()
     loc("body:not([inert])").wait_for()
-    loc("#project").set_input_files(proj_file)
+    loc("#project").set_input_files(proj_file_a)
     loc("body:not([inert])").wait_for()
     assert "sources unavailable" in loc("#side").inner_text()
-    assert "Historical reviews" in loc("#side").inner_text(), "Historical reviews lost after reopen!"
+    assert "Historical reviews" in loc("#side").inner_text()
     loc("#import").click()
     load_layers(page, p_path, c_path)
     loc("#rebind").click()
     wait_ok()
-    assert page.evaluate("view.project.snapshot.sha256") == saved_sha
-    assert page.evaluate("historicalReviews.length") == 1, "Historical reviews lost after rebind!"
-    assert "Historical reviews" in loc("#side").inner_text()
+    assert page.evaluate("view.project.snapshot.sha256") == sha_initial
+    assert page.evaluate("(cid) => view.project.reviews[cid]?.note", review_case_id) == note
+    assert page.evaluate("historicalReviews.length") == 1
+    assert page.evaluate("(sha) => historicalReviews[0].snapshot === sha", sha_changed)
+
+    # --- P0.5: A -> B -> A -> B cycle ---
+    loc("#settings > details > summary").click()
+    loc("#iou").fill("0.9")
+    loc("#iou").dispatch_event("input")
+    loc("#run").click()
+    # A's reviews were saved, so no unsaved dialog should block switching to B
+    wait_ok()
+    assert page.evaluate("view.project.snapshot.sha256") == sha_changed, "Expected return to snapshot B on A->B->A->B"
+    assert page.evaluate("(cid) => view.project.reviews[cid]?.note", b_case_id) == note_b, "Snapshot B review not restored!"
+    assert page.evaluate("(sha) => historicalReviews.every(e => e.snapshot !== sha)", sha_changed)
+    assert page.evaluate("(sha) => historicalReviews.some(e => e.snapshot === sha)", sha_initial)
+
+    # Save on B after A->B->A->B
+    loc("#deliver").click()
+    wait_ok()
+    with page.expect_download() as dl_b:
+        loc("#save").click()
+        wait_ok()
+    proj_file_b = out / f"{tag}-saved-project-B.json"
+    dl_b.value.save_as(proj_file_b)
+    saved_obj_b = json.loads(proj_file_b.read_text(encoding="utf8"))
+    assert saved_obj_b["snapshot"]["sha256"] == sha_changed
+    assert saved_obj_b["reviews"][b_case_id]["note"] == note_b
+    assert saved_obj_b["history"][0]["snapshot"] == sha_initial
+    assert saved_obj_b["history"][0]["reviews"][review_case_id]["note"] == note
+
+    # --- P0.6: Explicit conflict handling on same-SHA merge & cross-SHA isolation ---
+    conflict_check = page.evaluate("""([shaB, shaA, cid]) => {
+      const target = {[cid]: {snapshot: shaB, case: cid, state: "Review completed", note: "Active note"}};
+      const incoming = {
+        [cid]: {snapshot: shaB, case: cid, state: "Excluded from further review", note: "Archived note"},
+        other_sha_case: {snapshot: shaA, case: "other_sha_case", state: "Review completed", note: "Must not transfer"},
+      };
+      const res = mergeSameSnapshotReviews(target, incoming, shaB);
+      return {target, res};
+    }""", [sha_changed, sha_initial, b_case_id])
+    assert conflict_check["res"]["conflicts"] == [b_case_id]
+    assert conflict_check["target"][b_case_id]["state"] == "Needs investigation"
+    assert "Active note" in conflict_check["target"][b_case_id]["note"]
+    assert "Archived note" in conflict_check["target"][b_case_id]["note"]
+    assert "other_sha_case" not in conflict_check["target"]
 
     return {
         "tag": tag,
         "total_cases": total_cases,
         "snapshot_sha256": sha_initial,
         "changed_threshold_sha256": sha_changed,
-        "rebound_sha256": saved_sha,
+        "rebound_sha256": sha_initial,
         "p0_same_snapshot_preserved": True,
         "p0_unsaved_guard_and_archive": True,
+        "p0_a_b_a_and_a_b_a_b_verified": True,
+        "p0_conflict_merge_verified": True,
         "p1_map_list_checks": checked_indices,
         "p1_filter_excluded_notice": excluded_id,
     }

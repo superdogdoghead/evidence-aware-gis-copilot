@@ -95,11 +95,14 @@ def validate(s):
 
 def _validate_history(history, active_sha):
     require(isinstance(history, list))
+    seen_snaps = set()
     for entry in history:
         require(isinstance(entry, dict) and set(entry) == {"snapshot", "objective", "reviews"})
         snap_sha = entry["snapshot"]
         require(isinstance(snap_sha, str) and len(snap_sha) == 64 and all(c in "0123456789abcdef" for c in snap_sha))
         require(snap_sha != active_sha, "Historical review snapshot must differ from active snapshot")
+        require(snap_sha not in seen_snaps, "Duplicate historical review snapshot")
+        seen_snaps.add(snap_sha)
         require(isinstance(entry["objective"], str))
         revs = entry["reviews"]
         require(isinstance(revs, dict))
