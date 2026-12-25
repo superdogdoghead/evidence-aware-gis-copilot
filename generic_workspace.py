@@ -88,7 +88,6 @@ class LocalResearch:
             require(set(bundles) == set(ROLES.values()), "Open both layers first")
             config = configure(bundles, data)
             if action == "compare":
-                require(config["mapping"]["mappings"], "Add a mapping first")
                 s = snapshot(bundles, config, data["objective"])
                 p = project(s, {}, next((c["id"] for c in s["result"]["cases"]), None))
         return self.present(bundles, config, p, status)

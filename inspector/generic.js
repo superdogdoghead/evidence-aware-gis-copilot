@@ -4,8 +4,12 @@ const roles = ["primary","comparison"], slots = ["alkis","osm"];
 const defaults = {min_area_m2:4, iou:0.5, larger_fraction:0.65, smaller_fraction:0.1};
 const terms = ["definition","statistical_object","aggregation","temporal_basis","conditions","uncertainty"];
 let prior;
-let owner, view, map, selected, savedText, stale = "", screen, serial = 0;
+let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listLimit = 200;
 const loaded = new Set(), rows = [], scopes = {};
+const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
+function pct(value) {
+  return value === null || value === undefined ? "N/A" : (value * 100).toFixed(1) + "%";
+}
 function node(parent, tag, text) {
   const x = document.createElement(tag);
   if (text !== undefined) x.textContent = text;
@@ -110,7 +114,7 @@ function importBox(slot,i) {
       status.textContent = [result.source.layer,result.source.source_crs,result.source.count+" imported",
         ...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
       dump(status,"Source identity",result.source);
-      message(loaded.size===2?"Ready to explore or rebind a project":"Open the second layer");
+      message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
     });
     message("Check the layer and CRS, then open it");
   });
@@ -186,7 +190,13 @@ function pair(m) {
   node(box,"button","Remove").onclick=()=>{rows.splice(rows.indexOf(read),1);box.remove();invalidate("Mapping removed");};
 }
 function request() {
-  return {objective:$("objective").value,rows:rows.map(read=>read()),
+  const builtRows = rows.map(read=>read());
+  let objective = $("objective").value;
+  if (!objective.trim() && builtRows.length === 0) {
+    objective = DEFAULT_GEOM_OBJECTIVE;
+    $("objective").value = objective;
+  }
+  return {objective,rows:builtRows,
     scopes:Object.fromEntries(roles.map(r=>{
       const [a,b]=scopes[r]||[];
       return [r,a?.value?{mode:"filter",field:a.value,value:b.value}:{mode:"all"}];
@@ -244,22 +254,116 @@ function draw() {
     }});
   map.drawSoon();
 }
-function choose(id) {
+function locateCase(zoom=false) {
+  if (!selected || !view?.map || !map) return;
+  const boxes = members().map(m=>map.shapes[m.source]?.get(m.uid)?.bounds).filter(Boolean);
+  if (!boxes.length) return;
+  const box = [0,1,2,3].map(i=>boxes.reduce((v,b)=>(i<2?Math.min:Math.max)(v,b[i]),boxes[0][i]));
+  if (zoom) map.fit(box);
+  else map.locate(box);
+}
+function renderQualitySummary(parent, summary) {
+  const sp = summary.spatial_summary;
+  const attr = summary.attribute_comparison;
+  const box = node(parent, "div");
+  box.className = "summary-box";
+  node(box, "h3", "Spatial correspondence summary");
+  if (sp) {
+    const grid = node(box, "div");
+    grid.className = "summary-grid";
+    const cards = [
+      ["Threshold candidate pairs", sp.pairs.threshold_candidates + " of " + sp.pairs.positive_area + " pos-area (" + sp.pairs.raw_intersecting + " raw)"],
+      ["Candidate components", sp.components.total_with_candidates + " (1:1 " + sp.components.one_to_one + " · 1:N " + sp.components.one_to_many + " · N:1 " + sp.components.many_to_one + " · N:N " + sp.components.ambiguous_many_to_many + ")"],
+      ["No-candidate records", sp.cases.no_candidate_records + " (Primary " + sp.layers.primary.no_candidate + " · Comp " + sp.layers.comparison.no_candidate + ")"],
+      ["Total review cases", sp.cases.total + " (" + sp.components.weak_overlap_one_to_one + " weak 1:1 · " + sp.components.competing_below_threshold + " competing)"],
+    ];
+    for (const [k, v] of cards) {
+      const c = node(grid, "div");
+      c.className = "summary-card";
+      node(c, "small", k);
+      node(c, "b", v);
+    }
+    for (const [role, label] of [["primary", "Primary"], ["comparison", "Comparison"]]) {
+      const ly = sp.layers[role];
+      const excl = Object.entries(ly.exclusions).map(([k, v]) => k + ": " + v).join(", ");
+      node(box, "p", label + ": " + ly.imported + " imported · " + ly.valid_geometry + " valid · " +
+        ly.in_scope + " in scope" + (ly.excluded_total ? " (" + ly.excluded_total + " excluded: " + excl + ")" : "") +
+        " · " + ly.in_candidate_components + " in candidates (" + pct(ly.candidate_match_rate) + ") · " +
+        ly.in_one_to_one + " in 1:1 (" + pct(ly.one_to_one_rate) + ") · " + ly.no_candidate + " no candidate");
+    }
+  }
+  const attrLine = attr && attr.mapping_count === 0
+    ? "Attribute comparison: Geometry-only mode (0 mappings · 0 evaluations · disagreement rate N/A, not 0%)."
+    : "Attribute comparison: " + summary.overall.comparable + " comparable of " + summary.overall.evaluations +
+      " evaluations · disagreements " + summary.overall.disagreements +
+      " (" + (summary.overall.disagreement_rate === null ? "N/A" : pct(summary.overall.disagreement_rate)) + ").";
+  node(box, "p", attrLine);
+  node(box, "small", "Geometric overlap does not establish entity identity. No-candidate records are not proof of missing data.");
+}
+function choose(id, {pan=false}={}) {
   selected=id;
   view.project.selected=id;
   page("compare"); evidence();
-  for (const b of $("list").children) b.setAttribute("aria-current",b.dataset.id===id);
+  let foundBtn = null;
+  for (const b of $("list").children) {
+    const active = b.dataset.id===id;
+    b.setAttribute("aria-current",active);
+    if (active) foundBtn = b;
+  }
+  if (foundBtn && !pan) foundBtn.scrollIntoView({block:"nearest",inline:"nearest"});
+  if (pan) locateCase(false);
 }
-function cases() {
+function matchesFilter(c) {
+  const rel = $("filterRelation").value;
+  if (rel === "anomalies") {
+    if (c.relation === "one_to_one" && !c.warnings.includes("weak_overlap") && !c.warnings.includes("competing_below_threshold")) return false;
+  } else if (rel === "candidates") {
+    if (c.relation === "no_candidate") return false;
+  } else if (rel === "weak_overlap" || rel === "competing_below_threshold") {
+    if (!c.warnings.includes(rel)) return false;
+  } else if (rel !== "all" && c.relation !== rel) {
+    return false;
+  }
+  const rev = $("filterReview").value;
+  const state = view.project.reviews[c.id]?.state || "";
+  if (rev === "unreviewed" && state) return false;
+  if (rev === "reviewed" && !state) return false;
+  if (!["all","unreviewed","reviewed"].includes(rev) && state !== rev) return false;
+  const q = $("find").value.trim().toLowerCase();
+  if (q) {
+    const hay = (c.id + " " + c.relation + " " + c.warnings.join(" ") + " " + state + " " +
+      c.members.alkis.join(" ") + " " + c.members.osm.join(" ")).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+function cases(resetLimit=false) {
+  if (resetLimit) listLimit = 200;
   const all=view.project.snapshot.result.cases;
-  $("count").textContent=all.length+" candidates";
+  const filtered=all.filter(matchesFilter);
+  const sp=view.project.snapshot.result.summary.spatial_summary;
+  $("count").textContent = filtered.length===all.length
+    ? (sp ? all.length+" cases ("+sp.components.total_with_candidates+" candidates · "+sp.cases.no_candidate_records+" no candidate)" : all.length+" cases")
+    : filtered.length+" of "+all.length+" cases";
   $("list").replaceChildren();
-  for (const c of all) {
-    if (!(c.id+" "+c.relation).toLowerCase().includes($("find").value.toLowerCase())) continue;
-    const b=node($("list"),"button",c.id+" · "+c.relation.replaceAll("_"," "));
+  const visible = filtered.slice(0, listLimit);
+  for (const c of visible) {
+    const b=node($("list"),"button");
     b.dataset.id=c.id;
     b.setAttribute("aria-current",selected===c.id);
-    b.onclick=()=>choose(c.id);
+    b.append(document.createTextNode(c.id+" · "+c.relation.replaceAll("_"," ")));
+    if (c.warnings.includes("weak_overlap")) {
+      const t=node(b,"span","weak"); t.className="tag warn";
+    }
+    const rev=view.project.reviews[c.id];
+    if (rev) {
+      const t=node(b,"span",rev.state); t.className="tag done";
+    }
+    b.onclick=()=>choose(c.id,{pan:true});
+  }
+  if (filtered.length > visible.length) {
+    const more = node($("list"),"button","Show more (+"+Math.min(200,filtered.length-visible.length)+")");
+    more.onclick=()=>{listLimit+=200;cases(false);};
   }
 }
 function evidence() {
@@ -267,16 +371,27 @@ function evidence() {
   panel.replaceChildren();
   panel.scrollTop=0;
   if (stale) node(panel,"h3","Historical · "+stale);
+  const sumDetails = details(panel,"Quality summary · "+(r.summary.spatial_summary
+    ? r.summary.spatial_summary.components.total_with_candidates+" candidate components · "+r.summary.spatial_summary.cases.no_candidate_records+" no candidate"
+    : r.summary.case_count+" cases"));
+  sumDetails.open = !selected || r.facts.length===0;
+  renderQualitySummary(sumDetails, r.summary);
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
     configuration:r.metadata.configuration});
-  if (!selected) return node(panel,"p","No candidates");
+  if (!selected) return node(panel,"p","No review cases");
   const c=r.cases.find(x=>x.id===selected);
   node(panel,"h2",selected+" · "+c.relation.replaceAll("_"," "));
-  node(panel,"p","Spatial candidate · identity unverified");
+  node(panel,"p",c.relation==="no_candidate"
+    ? "No spatial candidate · does not prove missing data"
+    : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
   if (c.warnings.length) node(panel,"strong",c.warnings.join(" · "));
   dump(panel,"Overlap & members",{members:c.members,intersections:r.intersections.filter(edge=>
     slots.some(slot=>c.members[slot].includes(edge[slot])))});
-  for (const f of r.facts.filter(x=>x.case_id===selected)) {
+  const caseFacts = r.facts.filter(x=>x.case_id===selected);
+  if (!caseFacts.length) {
+    node(panel,"p","Geometry-only mode · 0 attribute evaluations. Open Explore to optionally pair fields.");
+  }
+  for (const f of caseFacts) {
     const row=r.metadata.configuration.mapping.mappings.find(x=>x.id===f.mapping_id);
     const card=node(panel,"div"); card.className="fact";
     node(card,"strong",row.primary.field+" → "+row.comparison.field);
@@ -313,6 +428,7 @@ function evidence() {
   function record() {
     if (state.value==="Not reviewed") delete p.reviews[selected];
     else p.reviews[selected]={snapshot:s.sha256,case:selected,state:state.value,note:note.value};
+    cases(false);
   }
   state.onchange=record;
   note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
@@ -336,11 +452,18 @@ function accept(data,restore=false) {
   document.querySelectorAll("#rows > details").forEach((d,i)=>d.open=p.snapshot.result.metadata.configuration.mapping.mappings[i]?.confirmation==="pending");
   $("settings").parentElement.scrollTop=0;
   $("find").value="";
-  cases(); evidence(); draw();
-  const sum=p.snapshot.result.summary;
+  $("filterRelation").value="all";
+  $("filterReview").value="all";
+  cases(true); evidence(); draw();
+  const sum=p.snapshot.result.summary, sp=sum.spatial_summary;
+  const geomText = sp
+    ? sp.pairs.threshold_candidates+" candidate pairs · "+sp.components.total_with_candidates+" candidate components · "+sp.cases.no_candidate_records+" no candidate"
+    : sum.case_count+" cases";
+  const attrText = sum.attribute_comparison?.mapping_count===0
+    ? "geometry-only (0 attribute evaluations)"
+    : sum.overall.comparable+" comparable / "+sum.overall.evaluations+" evaluations";
   message(stale?"Historical only · "+stale+" · Import both original layers and rebind":
-    sum.case_count+" candidates · "+sum.overall.comparable+" comparable / "+sum.overall.evaluations+
-    " evaluations · save project under Deliver",!!stale);
+    geomText+" · "+attrText+" · save project under Deliver",!!stale);
 }
 async function explore(reset) {
   if (loaded.size!==2) throw Error("Open both layers first");
@@ -368,6 +491,14 @@ async function download(kind) {
   message("Local "+kind+" downloaded · full evidence");
 }
 $("import").onclick=()=>page("import");
+$("checkSpatial").onclick=()=>run(async()=>{
+  if (loaded.size!==2) throw Error("Open both layers first");
+  const objective = $("objective").value.trim() || DEFAULT_GEOM_OBJECTIVE;
+  $("objective").value = objective;
+  const data = await api("compare", {objective, rows:[], rule:defaults,
+    scopes:{primary:{mode:"all"},comparison:{mode:"all"}}});
+  accept(data, true);
+});
 $("inspect").onclick=()=>run(()=>explore(true));
 $("refresh").onclick=()=>run(()=>explore(false));
 $("explore").onclick=()=>{
@@ -379,7 +510,7 @@ $("settings").oninput=()=>invalidate("Configuration changed");
 $("add").onclick=()=>{pair();invalidate("New mapping");};
 $("run").onclick=()=>run(async()=>accept(await api("compare",request())));
 $("compare").onclick=()=>{
-  if (!view?.project) return message("Explore fields, pair them and select Compare candidates",true);
+  if (!view?.project) return message("Check spatial correspondence or explore fields first",true);
   page("compare");evidence();
 };
 $("deliver").onclick=()=>{
@@ -387,8 +518,8 @@ $("deliver").onclick=()=>{
   page("deliver"); evidence();
   const s=view.project.snapshot.result.summary;
   $("totals").replaceChildren();
-  node($("totals"),"h3",s.overall.comparable+" comparable of "+s.overall.evaluations);
-  dump($("totals"),"Population & exclusions",s);
+  renderQualitySummary($("totals"), s);
+  dump($("totals"),"Population & exclusions (raw JSON)",s);
 };
 for (const kind of ["project","markdown","evidence"])
   $(kind==="project"?"save":kind).onclick=()=>run(()=>download(kind));
@@ -399,15 +530,14 @@ $("project").onchange=()=>run(async()=>{
   savedText=text;accept(result,true);
 });
 $("rebind").onclick=()=>run(async()=>accept(await api("reopen",{text:savedText}),true));
-$("find").oninput=cases;
+$("find").oninput=()=>cases(true);
+$("filterRelation").onchange=()=>cases(true);
+$("filterReview").onchange=()=>cases(true);
 for (const s of slots) $(s).onchange=()=>map?.drawSoon();
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
 $("plus").onclick=()=>map.zoom(1.5);
 $("minus").onclick=()=>map.zoom(1/1.5);
-$("locate").onclick=()=>{
-  const boxes=members().map(m=>map.shapes[m.source].get(m.uid).bounds);
-  if (boxes.length) map.fit([0,1,2,3].map(i=>boxes.reduce((v,b)=>(i<2?Math.min:Math.max)(v,b[i]),boxes[0][i])));
-};
+$("locate").onclick=()=>locateCase(true);
 // Preserve the full extent when moving between desktop and stacked layouts.
 window.addEventListener("resize",()=>{
   if (view?.map?.bounds && map) map.fit(view.map.bounds,40);

@@ -65,6 +65,72 @@ def graph(geoms, limits):
     return cases, pairs, summary
 
 
+def spatial_summary_block(records, population, geoms, omissions, pairs, cases, spatial):
+    comp_counts = spatial["component_counts"]
+    one_to_one = comp_counts.get("one_to_one", 0)
+    one_to_many = comp_counts.get("one_to_many", 0)
+    many_to_one = comp_counts.get("many_to_one", 0)
+    many_to_many = comp_counts.get("ambiguous_many_to_many", 0)
+    candidate_components = one_to_one + one_to_many + many_to_one + many_to_many
+    no_candidate_cases = sum(1 for c in cases if c["relation"] == "no_candidate")
+    positive_area_pairs = spatial["pair_relation"].get("positive_area", 0)
+    boundary_only_pairs = spatial["pair_relation"].get("boundary_only", 0)
+    threshold_candidates = spatial["candidate_pairs"]
+    layers = {}
+    for role, slot in ROLES.items():
+        imported = len(records[slot])
+        valid_geometry = len(population[slot])
+        in_scope = len(geoms[slot])
+        no_candidate = spatial[slot]["no_candidate"]
+        in_candidate = in_scope - no_candidate
+        in_one_to_one = sum(len(c["members"][slot]) for c in cases if c["relation"] == "one_to_one")
+        in_complex = sum(len(c["members"][slot]) for c in cases
+                         if c["relation"] in ("one_to_many", "many_to_one", "ambiguous_many_to_many"))
+        exclusions = {k: v for k, v in omissions[slot].items() if v > 0}
+        layers[role] = dict(
+            slot=slot,
+            imported=imported,
+            valid_geometry=valid_geometry,
+            in_scope=in_scope,
+            excluded_total=imported - in_scope,
+            exclusions=exclusions,
+            intersects_any=spatial[slot]["intersects_any"],
+            positive_area_any=spatial[slot]["positive_area_any"],
+            boundary_only_any=spatial[slot]["boundary_only_any"],
+            in_candidate_components=in_candidate,
+            in_one_to_one=in_one_to_one,
+            in_complex_components=in_complex,
+            no_candidate=no_candidate,
+            candidate_match_rate=(in_candidate / in_scope) if in_scope else None,
+            one_to_one_rate=(in_one_to_one / in_scope) if in_scope else None,
+        )
+    return dict(
+        pairs=dict(
+            raw_intersecting=len(pairs),
+            positive_area=positive_area_pairs,
+            boundary_only=boundary_only_pairs,
+            threshold_candidates=threshold_candidates,
+            below_threshold_positive_area=positive_area_pairs - threshold_candidates,
+        ),
+        components=dict(
+            total_with_candidates=candidate_components,
+            one_to_one=one_to_one,
+            one_to_many=one_to_many,
+            many_to_one=many_to_one,
+            ambiguous_many_to_many=many_to_many,
+            weak_overlap_one_to_one=sum(1 for c in cases if c["relation"] == "one_to_one"
+                                        and "weak_overlap" in c["warnings"]),
+            competing_below_threshold=sum(1 for c in cases if "competing_below_threshold" in c["warnings"]),
+        ),
+        cases=dict(
+            total=len(cases),
+            candidate_components=candidate_components,
+            no_candidate_records=no_candidate_cases,
+        ),
+        layers=layers,
+    )
+
+
 def summarize(facts):
     counts = Counter(f["state"] for f in facts)
     n = counts["comparable"]
@@ -107,11 +173,25 @@ def compare(bundles, config):
             fact.update(mode="generic_spatial", case_id=case["id"], binding=binding)
             fact["evidence_id"] = digest([case, fact])
             facts.append(fact)
+    overall = summarize(facts)
+    mapping_count = len(mapping["mappings"])
+    attr_status = ("not_configured" if mapping_count == 0
+                   else "no_comparable_evaluations" if overall["comparable"] == 0 else "active")
     summary = dict(mode="generic_spatial", imported={s: len(records[s]) for s in records},
                    eligible={s: len(geoms[s]) for s in geoms},
                    geometry_eligible={s: len(population[s]) for s in geoms},
-                   omissions=omissions, spatial=spatial, case_count=len(cases),
-                   relationships=dict(Counter(c["relation"] for c in cases)), overall=summarize(facts),
+                   omissions=omissions, spatial=spatial,
+                   spatial_summary=spatial_summary_block(records, population, geoms, omissions, pairs, cases, spatial),
+                   attribute_comparison=dict(
+                       status=attr_status,
+                       mapping_count=mapping_count,
+                       evaluations=overall["evaluations"],
+                       comparable=overall["comparable"],
+                       disagreements=overall["disagreements"],
+                       disagreement_rate=overall["disagreement_rate"],
+                   ),
+                   case_count=len(cases),
+                   relationships=dict(Counter(c["relation"] for c in cases)), overall=overall,
                    by_mapping={r["id"]: summarize([f for f in facts if f["mapping_id"] == r["id"]])
                                for r in mapping["mappings"]})
     return dict(mode="generic_spatial", stage="compare", metadata=metadata, binding=binding,

@@ -118,15 +118,24 @@ def reopen(text, bundles=None):
     return p, "current" if fresh["sha256"] == s["sha256"] else "stale computation"
 
 
+def _pct(value):
+    return "N/A (0 denominator)" if value is None else f"{value * 100:.2f}%"
+
+
 def markdown(p):
     """Indent untrusted text as literal blocks, including every newline."""
     s = p["snapshot"]
     require(p == project(s, p["reviews"], p["selected"]))
     result = s["result"]
     meta = result["metadata"]
+    counts = result["summary"]
+    sp = counts.get("spatial_summary")
+    attr = counts.get("attribute_comparison")
     lines = ["# Spatial research · local full evidence", "",
-             "Candidates are not verified identities. Declarations are conditional. Literal agreement does not "
-             "verify taxonomy. Review is a workflow state. Hashes check integrity only. Inspect before sharing."]
+             "Geometric overlap does not establish that two records represent the same real-world entity. "
+             "No-candidate records are not proof of missing data. Declarations are conditional. "
+             "Literal agreement does not verify taxonomy. Review is a workflow state. "
+             "Hashes check integrity only. Inspect before sharing."]
 
     def block(title, value):
         lines.extend(["", "## " + title, ""])
@@ -134,12 +143,87 @@ def markdown(p):
         lines.extend("    " + line for line in text.splitlines())
 
     block("Research objective", s["objective"])
-    counts = result["summary"]
-    lines.extend(["", "## Findings", "",
-                  f'{counts["case_count"]} spatial candidates. {counts["overall"]["comparable"]} of '
-                  f'{counts["overall"]["evaluations"]} mapping evaluations are comparable.',
-                  "", "Differences use comparison minus primary. Absolute limits are inclusive. "
+
+    lines.extend(["", "## Quality summary", ""])
+    if sp:
+        pr = sp["pairs"]
+        cp = sp["components"]
+        cs = sp["cases"]
+        lines.extend([
+            "### 1. Spatial correspondence (geometry-first)",
+            "",
+            f'- **Intersecting pairs**: {pr["raw_intersecting"]} raw intersecting '
+            f'({pr["positive_area"]} positive-area, {pr["boundary_only"]} boundary-only); '
+            f'**{pr["threshold_candidates"]} threshold candidate pairs** '
+            f'({pr["below_threshold_positive_area"]} positive-area pairs below threshold).',
+            f'- **Candidate components (with ≥1 threshold candidate)**: **{cp["total_with_candidates"]}** '
+            f'({cp["one_to_one"]} one-to-one, {cp["one_to_many"]} one-to-many, '
+            f'{cp["many_to_one"]} many-to-one, {cp["ambiguous_many_to_many"]} many-to-many).',
+            f'- **Geometry review flags**: {cp["weak_overlap_one_to_one"]} weak-overlap one-to-one (IoU < 0.50); '
+            f'{cp["competing_below_threshold"]} cases with competing below-threshold overlaps.',
+            f'- **Total review cases**: **{cs["total"]}** = {cs["candidate_components"]} candidate components '
+            f'+ {cs["no_candidate_records"]} no-candidate records (not proof of missing data).',
+            "",
+            "| Layer | Imported | Valid geometry | In scope | Excluded (reasons) | Intersects any | Positive-area | In candidate components | In 1:1 | In complex | No candidate |",
+            "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for role, label in (("primary", "Primary"), ("comparison", "Comparison")):
+            ly = sp["layers"][role]
+            excl = ", ".join(f"{k}: {v}" for k, v in sorted(ly["exclusions"].items())) or "none"
+            lines.append(
+                f'| {label} | {ly["imported"]} | {ly["valid_geometry"]} | {ly["in_scope"]} | '
+                f'{ly["excluded_total"]} ({excl}) | {ly["intersects_any"]} | {ly["positive_area_any"]} | '
+                f'{ly["in_candidate_components"]} ({_pct(ly["candidate_match_rate"])}) | '
+                f'{ly["in_one_to_one"]} ({_pct(ly["one_to_one_rate"])}) | '
+                f'{ly["in_complex_components"]} | {ly["no_candidate"]} |'
+            )
+    else:
+        lines.append(f'- Total cases: {counts["case_count"]}.')
+
+    lines.extend(["", "### 2. Attribute comparison status", ""])
+    ov = counts["overall"]
+    if attr and attr["mapping_count"] == 0:
+        lines.append(
+            "- **Geometry-only mode**: 0 field mappings configured; 0 attribute evaluations performed. "
+            "Disagreement rate: N/A (no attribute evaluations; not 0%)."
+        )
+    else:
+        mapping_n = attr["mapping_count"] if attr else len(meta["configuration"]["mapping"]["mappings"])
+        rate_text = ("N/A (0 comparable evaluations; not 0%)"
+                     if ov["disagreement_rate"] is None else f'{ov["disagreement_rate"] * 100:.2f}%')
+        lines.extend([
+            f'- **Mappings configured**: {mapping_n}.',
+            f'- **Evaluations**: {ov["evaluations"]} total · {ov["comparable"]} comparable · '
+            f'{ov["non_comparable"]} non-comparable · {ov["missing"]} missing · '
+            f'{ov["invalid"]} invalid · {ov["excluded"]} excluded.',
+            f'- **Disagreements among comparable evaluations**: {ov["disagreements"]} · '
+            f'Disagreement rate: {rate_text}.',
+        ])
+
+    review_counts = {}
+    for item in p["reviews"].values():
+        review_counts[item["state"]] = review_counts.get(item["state"], 0) + 1
+    review_text = (", ".join(f"{k}: {v}" for k, v in sorted(review_counts.items()))
+                   if review_counts else "0 cases reviewed")
+    lines.extend(["", "### 3. Workflow review status", "", f"- {len(p['reviews'])} of {counts['case_count']} cases reviewed ({review_text})."])
+
+    lines.extend(["", "## Findings", ""])
+    if sp:
+        lines.append(
+            f'{sp["pairs"]["threshold_candidates"]} threshold candidate pairs grouped into '
+            f'{sp["components"]["total_with_candidates"]} candidate components plus '
+            f'{sp["cases"]["no_candidate_records"]} no-candidate records ({sp["cases"]["total"]} total review cases). '
+            f'{ov["comparable"]} of {ov["evaluations"]} attribute mapping evaluations are comparable.'
+        )
+    else:
+        lines.append(
+            f'{counts["case_count"]} total review cases. {ov["comparable"]} of '
+            f'{ov["evaluations"]} mapping evaluations are comparable.'
+        )
+    lines.extend(["", "Differences use comparison minus primary. Absolute limits are inclusive. "
                   "Rounded values below are for display. See the evidence appendix for exact values.", ""])
+    if not result["facts"]:
+        lines.append("    No attribute evaluations in this snapshot (geometry-only mode).")
     for f in result["facts"]:
         m = f.get("metrics")
         text = ", ".join(f["reasons"]) or f["state"]

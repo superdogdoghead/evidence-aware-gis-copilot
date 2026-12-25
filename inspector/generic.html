@@ -14,12 +14,16 @@
 <main>
 <aside>
 <section id="sources"><h2>Polygon layers</h2><p>GeoJSON or GeoPackage · up to 64 MiB each</p>
-<div id="uploads"></div><button class="primary" id="inspect">Explore fields →</button>
+<div id="uploads"></div>
+<button class="primary" id="checkSpatial">Check spatial correspondence →</button>
+<button id="inspect">Explore fields (optional) →</button>
 <button id="rebind" hidden>Rebind saved project</button></section>
 <section id="settings" hidden>
 <label>Research objective<textarea id="objective" rows="2" placeholder="What are you comparing?" required></textarea></label>
 <details><summary>Scope &amp; thresholds</summary><div id="scope"></div><div class="grid" id="rule"></div></details>
-<h2>Field mappings</h2><div id="rows"></div>
+<h2>Field mappings (optional)</h2>
+<p>Geometry correspondence runs without mappings. Add pairs only for optional attribute comparison.</p>
+<div id="rows"></div>
 <button id="add">+ Pair fields</button><button id="refresh">Refresh profiles</button>
 <button class="primary" id="run">Compare candidates →</button>
 </section>
@@ -32,11 +36,33 @@
 <label><input type="checkbox" checked id="alkis"> Primary</label>
 <label><input type="checkbox" checked id="osm"> Comparison</label></div>
 <div id="stage"><canvas id="canvas" aria-label="Local footprints. Select candidates from the list below."></canvas>
-<div id="empty"><strong>Compare two polygon layers</strong><p>Open your files or explore a prepared study.</p>
+<div id="empty"><strong>Compare two polygon layers</strong><p>Open your files for geometry-first spatial review or explore a prepared study.</p>
 <button id="demo">Explore forest example →</button><p>Synthetic data · includes reviewed field settings</p></div>
 <div class="tools" hidden id="tools"><span id="scale"></span><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
 <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
-<div id="candidates" hidden><div class="bar"><strong id="count"></strong><input type="search" id="find" placeholder="Find a case" aria-label="Find a case"></div>
+<div id="candidates" hidden><div class="bar filters"><strong id="count"></strong>
+<select id="filterRelation" aria-label="Filter by relation">
+<option value="all">All cases</option>
+<option value="anomalies">Anomalies (1:N, N:1, N:N, weak, no candidate)</option>
+<option value="candidates">Candidate components (all)</option>
+<option value="one_to_many">One-to-many (1:N)</option>
+<option value="many_to_one">Many-to-one (N:1)</option>
+<option value="ambiguous_many_to_many">Many-to-many (N:N)</option>
+<option value="weak_overlap">Weak overlap (IoU &lt; 0.5)</option>
+<option value="competing_below_threshold">Competing below threshold</option>
+<option value="no_candidate">No candidate</option>
+<option value="one_to_one">One-to-one (1:1)</option>
+</select>
+<select id="filterReview" aria-label="Filter by review status">
+<option value="all">All review states</option>
+<option value="unreviewed">Unreviewed</option>
+<option value="reviewed">Reviewed</option>
+<option value="Needs investigation">Needs investigation</option>
+<option value="Review completed">Review completed</option>
+<option value="Excluded from further review">Excluded from further review</option>
+<option value="Decision recorded">Decision recorded</option>
+</select>
+<input type="search" id="find" placeholder="Find a case" aria-label="Find a case"></div>
 <div id="list"></div></div></article>
 <aside id="side"><h2>Research evidence</h2><p>Select two layers, then explore their fields. No mapping is confirmed automatically.</p></aside>
 </main></body></html>
