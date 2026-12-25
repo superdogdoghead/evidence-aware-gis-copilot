@@ -65,12 +65,15 @@ class LocalResearch:
                         validity=dict(Counter(f["geometry_status"] for f in ds["features"])))
         if action == "deliver":
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
-            p = project(self.current, data["reviews"], data["selected"])
+            p = project(self.current, data["reviews"], data["selected"], data.get("history"))
             kind = data["kind"]
             require(kind in ("project", "evidence", "markdown"))
             if kind == "markdown":
                 return dict(mode=MODE, text=markdown(p), mime="text/markdown")
-            value = p if kind == "project" else dict(mode=MODE, snapshot=self.current, reviews=p["reviews"])
+            evidence = dict(mode=MODE, snapshot=self.current, reviews=p["reviews"])
+            if p.get("history"):
+                evidence["history"] = p["history"]
+            value = p if kind == "project" else evidence
             text = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False)
             if kind == "project":
                 require(len(canonical({"text": text}).encode()) < 31*1024*1024, "Reduce scope for project reopen")

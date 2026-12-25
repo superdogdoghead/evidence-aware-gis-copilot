@@ -61,19 +61,46 @@ def load_layers(page, p_path: Path, c_path: Path):
 
 
 def click_case_on_map(page, case_id: str):
-    """Fit the map tightly around a case's first member polygon and click its canvas pixel."""
+    """Fit the map around a case's first member polygon and click a guaranteed interior point."""
     pt = page.evaluate("""(cid) => {
       const c = view.project.snapshot.result.cases.find(x => x.id === cid);
       const slot = c.members.alkis.length ? "alkis" : "osm";
       const uid = c.members[slot][0];
-      const b = map.shapes[slot].get(uid).bounds;
+      const shape = map.shapes[slot].get(uid);
+      const b = shape.bounds;
       map.fit(b, 80);
-      return {slot, uid};
+      // Sample bbox center first, then a 13x13 interior grid using Canvas isPointInPath
+      // so concave/L-shaped polygons are hit cleanly without clicking neighboring buildings.
+      const ctx = map.hitContext;
+      const cands = [[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]];
+      for (let i = 1; i <= 13; i++) {
+        for (let j = 1; j <= 13; j++) {
+          cands.push([b[0] + (b[2] - b[0]) * (i / 14), b[1] + (b[3] - b[1]) * (j / 14)]);
+        }
+      }
+      let best = null;
+      for (const [wx, wy] of cands) {
+        if (!ctx.isPointInPath(shape.path, wx, wy)) continue;
+        // Prefer a point not overlapping any other case's polygon.
+        let otherHit = false;
+        for (const s of map.sources) {
+          for (const [oid, sh] of map.shapes[s]) {
+            if (view.map.features[s][oid].case === cid) continue;
+            const ob = sh.bounds;
+            if (wx < ob[0] || wx > ob[2] || wy < ob[1] || wy > ob[3]) continue;
+            if (ctx.isPointInPath(sh.path, wx, wy)) { otherHit = true; break; }
+          }
+          if (otherHit) break;
+        }
+        if (!otherHit) { best = [wx, wy]; break; }
+        if (!best) best = [wx, wy];
+      }
+      if (!best) best = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+      return {wx: best[0], wy: best[1]};
     }""", case_id)
     page.wait_for_timeout(120)
-    coords = page.evaluate("""({slot, uid}) => {
-      const b = map.shapes[slot].get(uid).bounds;
-      const [x, y] = map.pixelAt((b[0]+b[2])/2, (b[1]+b[3])/2);
+    coords = page.evaluate("""({wx, wy}) => {
+      const [x, y] = map.pixelAt(wx, wy);
       return {x, y};
     }""", pt)
     page.locator("#canvas").click(position=coords)
@@ -162,6 +189,13 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     loc("#deliver").click()
     assert "Current comparison required" in loc("#message").inner_text()
 
+    # Refresh profiles with unsaved review after modifying parameters must NOT bypass guard
+    loc("#refresh").click()
+    loc("#unsavedDialog[open]").wait_for()
+    loc("#unsavedCancel").click()
+    assert not loc("#unsavedDialog[open]").count()
+    assert page.evaluate("view.project.snapshot.sha256") == sha_initial
+
     # Clicking Compare candidates with unsaved review must open guard dialog
     loc("#run").click()
     loc("#unsavedDialog[open]").wait_for()
@@ -181,14 +215,7 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert page.evaluate("Object.keys(view.project.reviews).length") == 0, "Old review transferred to new snapshot!"
     assert "Historical reviews" in loc("#side").inner_text(), "Prior review not archived as historical!"
 
-    # --- P0.4: Save project -> reload -> reopen -> rebind ---
-    loc("#iou").fill("0.5")
-    loc("#run").click()
-    wait_ok()
-    loc(f'#list button[data-id="{review_case_id}"]').click()
-    loc("#side select").select_option("Review completed")
-    saved_note = f"{tag} saved review"
-    loc("#side textarea").fill(saved_note)
+    # --- P0.4: Save new project WITH historical archive -> reload -> reopen -> rebind ---
     loc("#deliver").click()
     wait_ok()
     with page.expect_download() as dl:
@@ -196,19 +223,35 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
         wait_ok()
     proj_file = out / f"{tag}-saved-project.json"
     dl.value.save_as(proj_file)
-    saved_sha = json.loads(proj_file.read_text(encoding="utf8"))["snapshot"]["sha256"]
+    saved_obj = json.loads(proj_file.read_text(encoding="utf8"))
+    saved_sha = saved_obj["snapshot"]["sha256"]
+    assert saved_sha == sha_changed
+    assert len(saved_obj.get("history", [])) == 1, "Historical archive missing from saved project JSON!"
+    assert saved_obj["history"][0]["snapshot"] == sha_initial
+    assert saved_obj["history"][0]["reviews"][review_case_id]["note"] == note
 
+    # Also verify Markdown export includes the historical archive
+    with page.expect_download() as dl_md:
+        loc("#markdown").click()
+        wait_ok()
+    md_file = out / f"{tag}-report.md"
+    dl_md.value.save_as(md_file)
+    assert "Historical review archive" in md_file.read_text(encoding="utf8")
+
+    # Reload -> Reopen -> historical archive must survive BEFORE and AFTER rebind
     page.reload()
     loc("body:not([inert])").wait_for()
     loc("#project").set_input_files(proj_file)
     loc("body:not([inert])").wait_for()
     assert "sources unavailable" in loc("#side").inner_text()
+    assert "Historical reviews" in loc("#side").inner_text(), "Historical reviews lost after reopen!"
     loc("#import").click()
     load_layers(page, p_path, c_path)
     loc("#rebind").click()
     wait_ok()
     assert page.evaluate("view.project.snapshot.sha256") == saved_sha
-    assert loc("#side textarea").input_value() == saved_note
+    assert page.evaluate("historicalReviews.length") == 1, "Historical reviews lost after rebind!"
+    assert "Historical reviews" in loc("#side").inner_text()
 
     return {
         "tag": tag,

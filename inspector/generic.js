@@ -502,7 +502,11 @@ function evidence() {
   const previous=p.reviews[selected];
   if (stale) {
     node(panel,"p",previous?.state||"Not reviewed");
-    node(panel,"pre",previous?.note||""); return;
+    node(panel,"pre",previous?.note||"");
+    if (historicalReviews.length) {
+      dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
+    }
+    return;
   }
   const state=input(panel,"Workflow status",previous?.state||"Not reviewed",["Not reviewed",...view.states]);
   const note=input(panel,"Research notes",previous?.note||"","textarea");
@@ -525,13 +529,18 @@ function accept(data, opts=false) {
   const nextSha = data.project?.snapshot?.sha256;
   const prevSha = prior?.snapshot?.sha256;
   const preservedSame = !restore && Boolean(nextSha && prevSha && nextSha === prevSha);
-  if (preservedSame) {
+  if (restore) {
+    historicalReviews = Array.isArray(data.project?.history)
+      ? JSON.parse(JSON.stringify(data.project.history))
+      : [];
+    savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+  } else if (preservedSame) {
     data.project.reviews = prior.reviews;
     const validIds = new Set(data.project.snapshot.result.cases.map(c => c.id));
     if (prior.selected && validIds.has(prior.selected)) {
       data.project.selected = prior.selected;
     }
-  } else if (!restore && prior && Object.keys(prior.reviews || {}).length > 0 && nextSha !== prevSha) {
+  } else if (prior && Object.keys(prior.reviews || {}).length > 0 && nextSha !== prevSha) {
     historicalReviews.push({
       snapshot: prevSha,
       objective: prior.snapshot.objective,
@@ -591,7 +600,10 @@ async function explore(reset) {
 }
 async function download(kind) {
   if (stale) throw Error("Recompute before export");
-  const p=view.project, result=await api("deliver",{kind,snapshot:p.snapshot.sha256,reviews:p.reviews,selected});
+  const p=view.project;
+  const payload = {kind,snapshot:p.snapshot.sha256,reviews:p.reviews,selected};
+  if (historicalReviews.length) payload.history = historicalReviews;
+  const result=await api("deliver",payload);
   const link=document.createElement("a");
   link.download="generic-"+kind+(kind==="markdown"?".md":".json");
   link.href=URL.createObjectURL(new Blob([result.text],{type:result.mime+";charset=utf-8"}));
@@ -618,8 +630,14 @@ $("checkSpatial").onclick=async()=>{
     accept(data, {restore: false, syncSettings: true});
   });
 };
-$("inspect").onclick=()=>run(()=>explore(true));
-$("refresh").onclick=()=>run(()=>explore(false));
+$("inspect").onclick=async()=>{
+  if ((await promptUnsaved("Exploring fields from scratch will clear the active comparison view.")) === "cancel") return;
+  run(()=>explore(true));
+};
+$("refresh").onclick=async()=>{
+  if (stale && (await promptUnsaved("Refreshing profiles with modified settings will leave the active comparison view.")) === "cancel") return;
+  run(()=>explore(false));
+};
 $("explore").onclick=()=>{
   if (!view?.explore || stale==="Source changed") return $("inspect").click();
   page("explore"); profiles();

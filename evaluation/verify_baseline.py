@@ -37,12 +37,19 @@ HASHES = {
 }
 
 
-GEOMETRY_FLOAT_FIELDS = frozenset({
-    "iou", "intersection_m2", "alkis_overlap_ratio", "osm_overlap_ratio", "area_difference_m2"
-})
+# Cross-platform PROJ/GEOS floating-point tolerances for strongest_pair overlap metrics.
+# Ratios stay within 1e-9; area differences on ~400 m² polygons can show ~3.6e-9 m²
+# cancellation across Windows MSVC vs Linux glibc, so area metrics use abs_tol=1e-7 m² (0.1 mm²).
+GEOMETRY_TOLERANCES = {
+    "iou": (1e-9, 1e-9),
+    "alkis_overlap_ratio": (1e-9, 1e-9),
+    "osm_overlap_ratio": (1e-9, 1e-9),
+    "intersection_m2": (1e-9, 1e-7),
+    "area_difference_m2": (1e-9, 1e-7),
+}
 
 
-def assert_evidence_packet_equivalent(actual, expected, *, rel_tol=1e-9, abs_tol=1e-9, path="$", in_strongest_pair=False):
+def assert_evidence_packet_equivalent(actual, expected, *, path="$", in_strongest_pair=False):
     """Compare live evidence packet against frozen baseline.
 
     All structure, identifiers, classifications, booleans, strings, integers, and non-geometry
@@ -56,7 +63,7 @@ def assert_evidence_packet_equivalent(actual, expected, *, rel_tol=1e-9, abs_tol
             raise AssertionError(f"Key mismatch at {path}: {set(actual) ^ set(expected)}")
         for key in expected:
             assert_evidence_packet_equivalent(
-                actual[key], expected[key], rel_tol=rel_tol, abs_tol=abs_tol,
+                actual[key], expected[key],
                 path=f"{path}.{key}", in_strongest_pair=(in_strongest_pair or key == "strongest_pair"),
             )
     elif isinstance(expected, list):
@@ -64,12 +71,12 @@ def assert_evidence_packet_equivalent(actual, expected, *, rel_tol=1e-9, abs_tol
             raise AssertionError(f"Length mismatch at {path}: {len(actual)} != {len(expected)}")
         for idx, (a, b) in enumerate(zip(actual, expected)):
             assert_evidence_packet_equivalent(
-                a, b, rel_tol=rel_tol, abs_tol=abs_tol,
-                path=f"{path}[{idx}]", in_strongest_pair=in_strongest_pair,
+                a, b, path=f"{path}[{idx}]", in_strongest_pair=in_strongest_pair,
             )
     elif isinstance(expected, float):
         field = path.rsplit(".", 1)[-1]
-        if in_strongest_pair and field in GEOMETRY_FLOAT_FIELDS:
+        if in_strongest_pair and field in GEOMETRY_TOLERANCES:
+            rel_tol, abs_tol = GEOMETRY_TOLERANCES[field]
             if not (math.isfinite(actual) and math.isfinite(expected)
                     and math.isclose(actual, expected, rel_tol=rel_tol, abs_tol=abs_tol)):
                 raise AssertionError(f"Geometry metric drift at {path}: {actual!r} vs {expected!r}")

@@ -93,19 +93,38 @@ def validate(s):
     return cases
 
 
-def project(s, reviews, selected):
+def _validate_history(history, active_sha):
+    require(isinstance(history, list))
+    for entry in history:
+        require(isinstance(entry, dict) and set(entry) == {"snapshot", "objective", "reviews"})
+        snap_sha = entry["snapshot"]
+        require(isinstance(snap_sha, str) and len(snap_sha) == 64 and all(c in "0123456789abcdef" for c in snap_sha))
+        require(snap_sha != active_sha, "Historical review snapshot must differ from active snapshot")
+        require(isinstance(entry["objective"], str))
+        revs = entry["reviews"]
+        require(isinstance(revs, dict))
+        for key, row in revs.items():
+            require(isinstance(row, dict) and row.get("case") == key and row.get("snapshot") == snap_sha
+                    and row.get("state") in STATES and isinstance(row.get("note"), str))
+
+
+def project(s, reviews, selected, history=None):
     cases = validate(s)
     require(selected in cases or (not cases and selected is None))
     require(isinstance(reviews, dict))
     for key, row in reviews.items():
         require(key in cases and row["case"] == key and row["snapshot"] == s["sha256"]
                 and row["state"] in STATES and isinstance(row["note"], str))
-    return seal(dict(mode=MODE, version=PROJECT, snapshot=s, reviews=reviews, selected=selected))
+    body = dict(mode=MODE, version=PROJECT, snapshot=s, reviews=reviews, selected=selected)
+    if history:
+        _validate_history(history, s["sha256"])
+        body["history"] = history
+    return seal(body)
 
 
 def reopen(text, bundles=None):
     p = decode(text)
-    require(canonical(p) == canonical(project(p["snapshot"], p["reviews"], p["selected"])))
+    require(canonical(p) == canonical(project(p["snapshot"], p["reviews"], p["selected"], p.get("history"))))
     s = p["snapshot"]
     meta = s["result"]["metadata"]
     if meta["parser"] != PARSER or meta["registry"] != REGISTRY:
@@ -125,7 +144,7 @@ def _pct(value):
 def markdown(p):
     """Indent untrusted text as literal blocks, including every newline."""
     s = p["snapshot"]
-    require(p == project(s, p["reviews"], p["selected"]))
+    require(p == project(s, p["reviews"], p["selected"], p.get("history")))
     result = s["result"]
     meta = result["metadata"]
     counts = result["summary"]
@@ -250,4 +269,6 @@ def markdown(p):
     for item in p["reviews"].values():
         block("Review", {k: item[k] for k in ("case", "state", "snapshot")})
         block("Notes", item["note"])
+    for entry in p.get("history") or []:
+        block("Historical review archive (prior snapshot · read-only)", entry)
     return "\n".join(lines) + "\n"
