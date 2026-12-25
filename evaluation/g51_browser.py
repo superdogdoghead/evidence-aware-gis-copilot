@@ -133,13 +133,16 @@ def independent_aoi_check(primary_path: Path, comp_path: Path, aoi_path: Path):
     }
 
 
-def verify_gpkg_file(gpkg_path: Path, expected_p: int, expected_c: int, expected_snap_sha: str, expected_note: str):
+def verify_gpkg_file(gpkg_path: Path, expected_p: int, expected_c: int, expected_snap_sha: str, expected_note: str,
+                     expected_p_cross=None, expected_c_cross=None):
     db = sqlite3.connect(gpkg_path)
     try:
+        db.row_factory = sqlite3.Row
         assert db.execute("PRAGMA application_id").fetchone()[0] == 0x47504B47
         contents = {r[0]: r[1] for r in db.execute("SELECT table_name, data_type FROM gpkg_contents")}
-        assert "primary_review" in contents and "comparison_review" in contents and "study_area_aoi" in contents
-        pair_count = db.execute("SELECT COUNT(*) FROM candidate_pairs").fetchone()[0]
+        assert {"primary_review", "comparison_review", "study_area_aoi", "candidate_pairs", "export_summary"}.issubset(contents)
+        pairs = [dict(r) for r in db.execute("SELECT * FROM candidate_pairs")]
+        esum = dict(db.execute("SELECT * FROM export_summary").fetchone())
     finally:
         db.close()
 
@@ -152,15 +155,39 @@ def verify_gpkg_file(gpkg_path: Path, expected_p: int, expected_c: int, expected
     assert "secret" not in p_fields
     assert all(r[2]["snapshot_sha256"] == expected_snap_sha and r[3].is_valid for r in p_recs)
     assert all(r[2]["snapshot_sha256"] == expected_snap_sha and r[3].is_valid for r in c_recs)
+
+    # Verify per-feature crosses_aoi_boundary totals match independent Shapely counts
+    p_cross_sum = sum(r[2]["crosses_aoi_boundary"] for r in p_recs)
+    c_cross_sum = sum(r[2]["crosses_aoi_boundary"] for r in c_recs)
+    if expected_p_cross is not None:
+        assert p_cross_sum == expected_p_cross, f"Primary crossing mismatch: {p_cross_sum} != {expected_p_cross}"
+    if expected_c_cross is not None:
+        assert c_cross_sum == expected_c_cross, f"Comparison crossing mismatch: {c_cross_sum} != {expected_c_cross}"
+
+    # Verify relational closure: every exported pair's endpoints exist in primary_review and comparison_review
+    p_uids = {r[2]["feature_uid"] for r in p_recs}
+    c_uids = {r[2]["feature_uid"] for r in c_recs}
+    for pr in pairs:
+        assert pr["primary_feature_uid"] in p_uids, f"Dangling primary UID in pair: {pr['primary_feature_uid']}"
+        assert pr["comparison_feature_uid"] in c_uids, f"Dangling comparison UID in pair: {pr['comparison_feature_uid']}"
+        assert pr["primary_case_id"] and pr["comparison_case_id"]
+
+    assert esum["intersecting_pairs"] == len(pairs)
+    assert esum["threshold_candidate_pairs"] == sum(pr["threshold_accepted"] for pr in pairs)
+
     notes = [r[2]["review_note"] for r in p_recs + c_recs if r[2]["review_note"]]
     assert any(expected_note in n for n in notes), f"Expected review note not found in GPKG: {notes}"
     return {
         "primary_rows": len(p_recs),
         "primary_crs": p_crs.to_string(),
+        "primary_crossing": p_cross_sum,
         "comparison_rows": len(c_recs),
         "comparison_crs": c_crs.to_string(),
+        "comparison_crossing": c_cross_sum,
         "aoi_crs": a_crs.to_string(),
-        "candidate_pairs_rows": pair_count,
+        "intersecting_pairs_rows": len(pairs),
+        "threshold_candidate_pairs_rows": esum["threshold_candidate_pairs"],
+        "excluded_cross_scope_pairs": esum["excluded_cross_scope_pairs"],
     }
 
 
@@ -250,18 +277,22 @@ def run_g51_flow(page, url: str, out: Path, p_path: Path, c_path: Path, aoi_path
         aoi_summary["layers"]["comparison"]["in_scope"],
         sha_aoi,
         note,
+        expected_p_cross=indep["primary"]["crosses_aoi_boundary"],
+        expected_c_cross=indep["comparison"]["crosses_aoi_boundary"],
     )
 
-    # Verify CSV formula neutralization & Chinese note
+    # Verify CSV formula neutralization & Chinese note & pair closure
     feat_rows = list(csv.DictReader(io.StringIO(csv_feat_all.read_text(encoding="utf8"))))
     pair_rows = list(csv.DictReader(io.StringIO(csv_pairs_all.read_text(encoding="utf8"))))
     assert len(feat_rows) == gpkg_info["primary_rows"] + gpkg_info["comparison_rows"]
-    assert len(pair_rows) == gpkg_info["candidate_pairs_rows"]
+    assert len(pair_rows) == gpkg_info["intersecting_pairs_rows"]
+    assert sum(1 for r in pair_rows if r["threshold_accepted"] == "1") == gpkg_info["threshold_candidate_pairs_rows"]
     reviewed_csv = [r for r in feat_rows if r["case_id"] == first_cid]
     assert reviewed_csv and reviewed_csv[0]["review_note"].startswith("'=1+1 ")
     assert "复核完成：AOI 内重点异常" in reviewed_csv[0]["review_note"]
 
-    # Filtered export verification
+    # Filtered export verification (including relational closure of candidate_pairs)
+    filtered_summary = None
     if filtered_ids:
         loc("#exportScope").select_option("filtered")
         gpkg_filt = dl("exportGpkg", out / f"{tag}-filtered.gpkg")
@@ -270,6 +301,17 @@ def run_g51_flow(page, url: str, out: Path, p_path: Path, c_path: Path, aoi_path
         p_f, _, _, _ = ingest.read_gpkg_layer(gpkg_filt, "primary_review", None)
         c_f, _, _, _ = ingest.read_gpkg_layer(gpkg_filt, "comparison_review", None)
         assert len(p_f) == filt_p and len(c_f) == filt_c
+        pf_uids = {r[2]["feature_uid"] for r in p_f}
+        cf_uids = {r[2]["feature_uid"] for r in c_f}
+        db_f = sqlite3.connect(gpkg_filt)
+        try:
+            db_f.row_factory = sqlite3.Row
+            fpairs = [dict(r) for r in db_f.execute("SELECT * FROM candidate_pairs")]
+            for pr in fpairs:
+                assert pr["primary_feature_uid"] in pf_uids and pr["comparison_feature_uid"] in cf_uids
+            filtered_summary = dict(db_f.execute("SELECT * FROM export_summary").fetchone())
+        finally:
+            db_f.close()
 
     # Save project with AOI -> reload -> reopen -> rebind -> verify identical AOI snapshot SHA & review note
     proj_file = dl("save", out / f"{tag}-project.json")
@@ -296,6 +338,7 @@ def run_g51_flow(page, url: str, out: Path, p_path: Path, c_path: Path, aoi_path
         "independent_aoi_check": indep,
         "gpkg_readback": gpkg_info,
         "filtered_cases_count": len(filtered_ids),
+        "filtered_export_summary": filtered_summary,
         "rebind_verified": True,
     }
 

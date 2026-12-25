@@ -728,7 +728,10 @@ async function download(kind) {
   if (kind==="project") savedReviewsDigest = canonicalReviews(p.reviews);
   const c = result.counts;
   message(c
-    ? "Local " + kind + " downloaded · " + c.export_scope + " (" + c.cases + " cases · " + c.primary_features + " primary · " + c.comparison_features + " comparison)"
+    ? "Local " + kind + " downloaded · " + c.export_scope + " (" + c.cases + " cases · " +
+      c.primary_features + " primary · " + c.comparison_features + " comparison · " +
+      c.threshold_candidate_pairs + "/" + c.intersecting_pairs + " threshold/intersecting pairs" +
+      (c.excluded_cross_scope_pairs ? " · " + c.excluded_cross_scope_pairs + " cross-scope edge(s) excluded" : "") + ")"
     : "Local "+kind+" downloaded · full evidence");
 }
 $("import").onclick=()=>page("import");

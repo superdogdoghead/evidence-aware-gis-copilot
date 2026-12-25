@@ -192,7 +192,10 @@ class G51GisExportTests(unittest.TestCase):
         self.assertEqual(counts["cases"], 2)
         self.assertEqual(counts["primary_features"], 2)
         self.assertEqual(counts["comparison_features"], 2)
-        self.assertEqual(counts["candidate_pairs"], 2)
+        self.assertEqual(counts["intersecting_pairs"], 2)
+        self.assertEqual(counts["threshold_candidate_pairs"], 2)
+        self.assertEqual(counts["below_threshold_pairs"], 0)
+        self.assertEqual(counts["excluded_cross_scope_pairs"], 0)
 
         with TemporaryDirectory() as tmp:
             gp = Path(tmp) / "out.gpkg"
@@ -207,6 +210,7 @@ class G51GisExportTests(unittest.TestCase):
                     "comparison_review": "features",
                     "study_area_aoi": "features",
                     "candidate_pairs": "attributes",
+                    "export_summary": "attributes",
                 })
                 pair_count = db.execute("SELECT COUNT(*) FROM candidate_pairs").fetchone()[0]
                 self.assertEqual(pair_count, 2)
@@ -272,6 +276,109 @@ class G51GisExportTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Stale snapshot"):
                     local.act("deliver", dict(kind=kind, snapshot=snap["sha256"],
                                               reviews=reviews, selected=c_1ton["id"], export_scope="all"))
+
+    def test_per_feature_crossing_and_closed_filtered_pair_export(self):
+        # Primary (0,10) matches Comparison (0,8) as 1:1 (C0001), AND weakly overlaps Comparison (9.5,11.5)
+        # below threshold (so Comparison (9.5,11.5) is a separate no_candidate case).
+        # AOI covers lon [9.999, 10.009] -> Primary (0,10) CROSSES AOI (0..10 > 9), Comparison (0,8) is STRICTLY INSIDE,
+        # and Comparison (9.5,11.5) is OUTSIDE AOI — wait: put AOI eastern edge at 10.0098 so:
+        #   - Primary (0,10) crosses AOI (10 > 9.8) -> crosses_aoi_boundary = 1
+        #   - Comparison (0,8) strictly inside AOI (8 < 9.8) -> crosses_aoi_boundary = 0
+        #   - Comparison (9.5,11.5) crosses AOI (9.5..9.8 inside, 9.8..11.5 outside) -> admitted, crosses_aoi_boundary = 1
+        bundles, config = example(intervals=([(0, 10)], [(0, 8), (9.5, 11.5)]))
+        aoi = parse_aoi_geojson(_geojson_bytes(box(9.999, 49.999, 10.0098, 50.002)), "split_aoi.geojson")
+        cfg = _geom_cfg(config, aoi=aoi)
+        snap = snapshot(bundles, cfg, "Per-feature crossing & cross-case edge")
+        sp = snap["result"]["summary"]["spatial_summary"]
+        self.assertEqual(sp["layers"]["primary"]["crosses_aoi_boundary"], 1)
+        self.assertEqual(sp["layers"]["comparison"]["crosses_aoi_boundary"], 1)  # Only (9.5,11.5), NOT (0,8)
+
+        c_1to1 = next(c for c in snap["result"]["cases"] if c["relation"] == "one_to_one")
+        c_nocand = next(c for c in snap["result"]["cases"] if c["relation"] == "no_candidate")
+        proj = project(snap, {}, c_1to1["id"])
+
+        # 1. All-scope export: verify per-feature crosses_aoi_boundary vs case_crosses_aoi_boundary,
+        #    and verify dual primary_case_id / comparison_case_id on rejected cross-case edge.
+        gpkg_all, counts_all = export_review_gpkg(bundles, proj, scope="all")
+        self.assertEqual(counts_all["intersecting_pairs"], 2)
+        self.assertEqual(counts_all["threshold_candidate_pairs"], 1)
+        self.assertEqual(counts_all["below_threshold_pairs"], 1)
+        self.assertEqual(counts_all["excluded_cross_scope_pairs"], 0)
+
+        with TemporaryDirectory() as tmp:
+            gp_all = Path(tmp) / "all.gpkg"
+            gp_all.write_bytes(gpkg_all)
+            p_recs, _, _, _ = ingest.read_gpkg_layer(gp_all, "primary_review", None)
+            c_recs, _, _, _ = ingest.read_gpkg_layer(gp_all, "comparison_review", None)
+            # In C0001: primary crosses (1), comparison (0,8) does NOT cross (0), both have case_crosses_aoi_boundary = 1!
+            p_c1 = next(r[2] for r in p_recs if r[2]["case_id"] == c_1to1["id"])
+            c_c1 = next(r[2] for r in c_recs if r[2]["case_id"] == c_1to1["id"])
+            c_nc = next(r[2] for r in c_recs if r[2]["case_id"] == c_nocand["id"])
+            self.assertEqual((p_c1["crosses_aoi_boundary"], p_c1["case_crosses_aoi_boundary"]), (1, 1))
+            self.assertEqual((c_c1["crosses_aoi_boundary"], c_c1["case_crosses_aoi_boundary"]), (0, 1))
+            self.assertEqual((c_nc["crosses_aoi_boundary"], c_nc["case_crosses_aoi_boundary"]), (1, 1))
+            # Layer totals match spatial_summary exactly
+            self.assertEqual(sum(r[2]["crosses_aoi_boundary"] for r in p_recs), sp["layers"]["primary"]["crosses_aoi_boundary"])
+            self.assertEqual(sum(r[2]["crosses_aoi_boundary"] for r in c_recs), sp["layers"]["comparison"]["crosses_aoi_boundary"])
+
+            db = sqlite3.connect(gp_all)
+            try:
+                db.row_factory = sqlite3.Row
+                pairs = [dict(r) for r in db.execute("SELECT * FROM candidate_pairs")]
+                self.assertEqual(len(pairs), 2)
+                accepted = next(r for r in pairs if r["threshold_accepted"] == 1)
+                rejected = next(r for r in pairs if r["threshold_accepted"] == 0)
+                self.assertEqual((accepted["primary_case_id"], accepted["comparison_case_id"], accepted["same_case"]),
+                                 (c_1to1["id"], c_1to1["id"], 1))
+                self.assertEqual((rejected["primary_case_id"], rejected["comparison_case_id"], rejected["same_case"]),
+                                 (c_1to1["id"], c_nocand["id"], 0))
+            finally:
+                db.close()
+
+            # 2. Single-case filtered export (ONLY C0001): must be relationally closed (no dangling edge to c_nocand)
+            #    and explicitly summarize the 1 excluded cross-scope below-threshold edge!
+            gpkg_filt, counts_filt = export_review_gpkg(bundles, proj, scope="filtered", case_ids=[c_1to1["id"]])
+            self.assertEqual(counts_filt["cases"], 1)
+            self.assertEqual(counts_filt["primary_features"], 1)
+            self.assertEqual(counts_filt["comparison_features"], 1)
+            self.assertEqual(counts_filt["intersecting_pairs"], 1)
+            self.assertEqual(counts_filt["threshold_candidate_pairs"], 1)
+            self.assertEqual(counts_filt["below_threshold_pairs"], 0)
+            self.assertEqual(counts_filt["excluded_cross_scope_pairs"], 1)
+            self.assertEqual(counts_filt["excluded_cross_scope_threshold_pairs"], 0)
+            self.assertEqual(counts_filt["excluded_cross_scope_below_threshold_pairs"], 1)
+
+            gp_filt = Path(tmp) / "filt.gpkg"
+            gp_filt.write_bytes(gpkg_filt)
+            pf_recs, _, _, _ = ingest.read_gpkg_layer(gp_filt, "primary_review", None)
+            cf_recs, _, _, _ = ingest.read_gpkg_layer(gp_filt, "comparison_review", None)
+            pf_uids = {r[2]["feature_uid"] for r in pf_recs}
+            cf_uids = {r[2]["feature_uid"] for r in cf_recs}
+            db = sqlite3.connect(gp_filt)
+            try:
+                db.row_factory = sqlite3.Row
+                fpairs = [dict(r) for r in db.execute("SELECT * FROM candidate_pairs")]
+                self.assertEqual(len(fpairs), 1)
+                self.assertIn(fpairs[0]["primary_feature_uid"], pf_uids)
+                self.assertIn(fpairs[0]["comparison_feature_uid"], cf_uids)
+                esum = dict(db.execute("SELECT * FROM export_summary").fetchone())
+                self.assertEqual(esum["intersecting_pairs"], 1)
+                self.assertEqual(esum["threshold_candidate_pairs"], 1)
+                self.assertEqual(esum["excluded_cross_scope_pairs"], 1)
+                self.assertEqual(esum["excluded_cross_scope_below_threshold_pairs"], 1)
+            finally:
+                db.close()
+
+            # CSV filtered export matches GPKG closure identically
+            csv_filt = export_review_csv(bundles, proj, scope="filtered", case_ids=[c_1to1["id"]])
+            self.assertEqual(csv_filt["counts"], counts_filt)
+            f_rows = list(csv.DictReader(io.StringIO(csv_filt["features_csv"])))
+            p_rows = list(csv.DictReader(io.StringIO(csv_filt["pairs_csv"])))
+            self.assertEqual(len(f_rows), 2)
+            self.assertEqual(len(p_rows), 1)
+            self.assertEqual(p_rows[0]["primary_case_id"], c_1to1["id"])
+            self.assertEqual(p_rows[0]["comparison_case_id"], c_1to1["id"])
+            self.assertEqual(p_rows[0]["threshold_accepted"], "1")
 
 
 if __name__ == "__main__":

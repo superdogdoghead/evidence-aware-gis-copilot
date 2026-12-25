@@ -11,6 +11,9 @@ from pyproj import CRS
 from shapely import to_wkb
 from shapely.geometry import MultiPolygon, shape
 
+import engine
+from generic_aoi import apply_aoi, project_aoi
+from generic_comparison import spatial_settings
 from generic_foundation import ROLES
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -25,6 +28,7 @@ REVIEW_COLUMNS = (
     "relation",
     "warnings",
     "crosses_aoi_boundary",
+    "case_crosses_aoi_boundary",
     "review_state",
     "review_note",
     "snapshot_sha256",
@@ -33,8 +37,11 @@ REVIEW_COLUMNS = (
 )
 
 PAIR_COLUMNS = (
-    "case_id",
-    "relation",
+    "primary_case_id",
+    "comparison_case_id",
+    "same_case",
+    "primary_relation",
+    "comparison_relation",
     "primary_feature_uid",
     "primary_native_source_id",
     "comparison_feature_uid",
@@ -47,11 +54,26 @@ PAIR_COLUMNS = (
     "comparison_overlap_ratio",
     "iou",
     "threshold_accepted",
-    "warnings",
-    "review_state",
+    "primary_review_state",
+    "comparison_review_state",
     "snapshot_sha256",
     "aoi_sha256",
     "export_scope",
+)
+
+SUMMARY_COLUMNS = (
+    "export_scope",
+    "cases",
+    "primary_features",
+    "comparison_features",
+    "intersecting_pairs",
+    "threshold_candidate_pairs",
+    "below_threshold_pairs",
+    "excluded_cross_scope_pairs",
+    "excluded_cross_scope_threshold_pairs",
+    "excluded_cross_scope_below_threshold_pairs",
+    "snapshot_sha256",
+    "aoi_sha256",
 )
 
 
@@ -91,14 +113,32 @@ def _select_cases(result, scope, case_ids):
     return [c for c in all_cases if c["id"] in wanted]
 
 
+def _feature_boundary_crossing(bundles, config, analysis_crs):
+    """Compute per-feature AOI boundary-crossing UIDs using the exact same projection/admission pipeline."""
+    aoi_cfg = config.get("aoi")
+    if not aoi_cfg:
+        return {"alkis": set(), "osm": set()}
+    scopes = spatial_settings(bundles, config)[0]
+    geoms = engine.select_geometries(
+        bundles, {"scopes": scopes}, analysis_crs, None, exclude_building_parts=False
+    )[0]
+    aoi_geom = project_aoi(aoi_cfg, analysis_crs)
+    _, _, crossing = apply_aoi(geoms, aoi_geom)
+    return crossing
+
+
 def _collect_rows(bundles, p, scope, case_ids):
     s = p["snapshot"]
     result = s["result"]
+    meta = result["metadata"]
+    config = meta["configuration"]
     snap_sha = s["sha256"]
-    aoi_cfg = result["metadata"]["configuration"].get("aoi")
+    aoi_cfg = config.get("aoi")
     aoi_sha = aoi_cfg["sha256"] if aoi_cfg else ""
     reviews = p["reviews"]
     selected_cases = _select_cases(result, scope, case_ids)
+
+    crossing_by_slot = _feature_boundary_crossing(bundles, config, meta["analysis_crs"])
 
     features_by_slot = {
         slot: {f["key"]: f for f in bundles[slot][0]["features"]}
@@ -106,16 +146,22 @@ def _collect_rows(bundles, p, scope, case_ids):
     }
     native_geom_by_slot = {slot: bundles[slot][1] for slot in ROLES.values()}
 
+    all_uid_to_case = {"alkis": {}, "osm": {}}
+    for case in result["cases"]:
+        for slot in ("alkis", "osm"):
+            for uid in case["members"][slot]:
+                all_uid_to_case[slot][uid] = case
+
     role_rows = {"primary": [], "comparison": []}
     role_geoms = {"primary": [], "comparison": []}
-    uid_to_case = {"alkis": {}, "osm": {}}
+    exported_uids = {"alkis": set(), "osm": set()}
 
     for case in selected_cases:
         cid = case["id"]
         rel = case["relation"]
         warns = case.get("warnings", [])
         warn_str = ";".join(warns)
-        crosses = 1 if "crosses_aoi_boundary" in warns else 0
+        case_crosses = 1 if "crosses_aoi_boundary" in warns else 0
         rev = reviews.get(cid, {})
         rev_state = rev.get("state", "")
         rev_note = rev.get("note", "")
@@ -125,11 +171,12 @@ def _collect_rows(bundles, p, scope, case_ids):
             layer_name = ds["layer"]
             src_crs = ds["provenance"]["source_crs"]
             for uid in case["members"][slot]:
-                uid_to_case[slot][uid] = case
+                exported_uids[slot].add(uid)
                 feat = features_by_slot[slot][uid]
                 geom = native_geom_by_slot[slot].get(uid)
                 if geom is None or geom.is_empty or not geom.is_valid:
                     raise ValueError(f"Exported feature {uid} lacks a valid original geometry.")
+                feat_crosses = 1 if uid in crossing_by_slot[slot] else 0
                 row = {
                     "source_role": role,
                     "source_layer": layer_name,
@@ -139,7 +186,8 @@ def _collect_rows(bundles, p, scope, case_ids):
                     "case_id": cid,
                     "relation": rel,
                     "warnings": warn_str,
-                    "crosses_aoi_boundary": crosses,
+                    "crosses_aoi_boundary": feat_crosses,
+                    "case_crosses_aoi_boundary": case_crosses,
                     "review_state": rev_state,
                     "review_note": rev_note,
                     "snapshot_sha256": snap_sha,
@@ -150,16 +198,33 @@ def _collect_rows(bundles, p, scope, case_ids):
                 role_geoms[role].append(geom)
 
     pair_rows = []
+    excluded_cross_scope = 0
+    excluded_cross_scope_threshold = 0
+    excluded_cross_scope_below = 0
+
     for edge in result["intersections"]:
         a_uid, o_uid = edge["alkis"], edge["osm"]
-        case = uid_to_case["alkis"].get(a_uid) or uid_to_case["osm"].get(o_uid)
-        if case is None:
+        a_in = a_uid in exported_uids["alkis"]
+        o_in = o_uid in exported_uids["osm"]
+        if not a_in and not o_in:
             continue
-        cid = case["id"]
-        rev = reviews.get(cid, {})
+        accepted = 1 if edge.get("accepted") else 0
+        if not (a_in and o_in):
+            excluded_cross_scope += 1
+            if accepted:
+                excluded_cross_scope_threshold += 1
+            else:
+                excluded_cross_scope_below += 1
+            continue
+        p_case = all_uid_to_case["alkis"][a_uid]
+        c_case = all_uid_to_case["osm"][o_uid]
+        p_cid, c_cid = p_case["id"], c_case["id"]
         pair_rows.append({
-            "case_id": cid,
-            "relation": case["relation"],
+            "primary_case_id": p_cid,
+            "comparison_case_id": c_cid,
+            "same_case": 1 if p_cid == c_cid else 0,
+            "primary_relation": p_case["relation"],
+            "comparison_relation": c_case["relation"],
             "primary_feature_uid": a_uid,
             "primary_native_source_id": native_id_text(features_by_slot["alkis"][a_uid]),
             "comparison_feature_uid": o_uid,
@@ -171,20 +236,26 @@ def _collect_rows(bundles, p, scope, case_ids):
             "primary_overlap_ratio": edge["alkis_overlap_ratio"],
             "comparison_overlap_ratio": edge["osm_overlap_ratio"],
             "iou": edge["iou"],
-            "threshold_accepted": 1 if edge.get("accepted") else 0,
-            "warnings": ";".join(case.get("warnings", [])),
-            "review_state": rev.get("state", ""),
+            "threshold_accepted": accepted,
+            "primary_review_state": reviews.get(p_cid, {}).get("state", ""),
+            "comparison_review_state": reviews.get(c_cid, {}).get("state", ""),
             "snapshot_sha256": snap_sha,
             "aoi_sha256": aoi_sha,
             "export_scope": scope,
         })
 
+    threshold_pairs = sum(r["threshold_accepted"] for r in pair_rows)
     counts = {
         "export_scope": scope,
         "cases": len(selected_cases),
         "primary_features": len(role_rows["primary"]),
         "comparison_features": len(role_rows["comparison"]),
-        "candidate_pairs": len(pair_rows),
+        "intersecting_pairs": len(pair_rows),
+        "threshold_candidate_pairs": threshold_pairs,
+        "below_threshold_pairs": len(pair_rows) - threshold_pairs,
+        "excluded_cross_scope_pairs": excluded_cross_scope,
+        "excluded_cross_scope_threshold_pairs": excluded_cross_scope_threshold,
+        "excluded_cross_scope_below_threshold_pairs": excluded_cross_scope_below,
         "has_aoi": bool(aoi_cfg),
     }
     return role_rows, role_geoms, pair_rows, aoi_cfg, counts
@@ -193,18 +264,19 @@ def _collect_rows(bundles, p, scope, case_ids):
 def export_review_csv(bundles, p, *, scope="all", case_ids=None):
     role_rows, _, pair_rows, _, counts = _collect_rows(bundles, p, scope, case_ids)
 
+    numeric_review_cols = {"crosses_aoi_boundary", "case_crosses_aoi_boundary"}
     feat_buf = io.StringIO()
     writer = csv.writer(feat_buf, lineterminator="\n")
     writer.writerow(REVIEW_COLUMNS)
     for role in ("primary", "comparison"):
         for row in role_rows[role]:
             writer.writerow([
-                sanitize_csv_cell(row[col], numeric=(col == "crosses_aoi_boundary"))
+                sanitize_csv_cell(row[col], numeric=(col in numeric_review_cols))
                 for col in REVIEW_COLUMNS
             ])
 
     numeric_pair_cols = {
-        "intersection_m2", "primary_area_m2", "comparison_area_m2",
+        "same_case", "intersection_m2", "primary_area_m2", "comparison_area_m2",
         "primary_overlap_ratio", "comparison_overlap_ratio", "iou", "threshold_accepted",
     }
     pair_buf = io.StringIO()
@@ -307,7 +379,7 @@ def _write_feature_layer(db, table_name, description, crs_str, columns, rows, ge
     ]
     col_defs = []
     for col in columns:
-        ctype = "INTEGER" if col in ("crosses_aoi_boundary",) else "TEXT"
+        ctype = "INTEGER" if col in ("crosses_aoi_boundary", "case_crosses_aoi_boundary") else "TEXT"
         col_defs.append(f'"{col}" {ctype}')
     db.execute(f'CREATE TABLE "{table_name}" (fid INTEGER PRIMARY KEY AUTOINCREMENT, geom {geom_type}, {", ".join(col_defs)})')
 
@@ -337,6 +409,8 @@ def _write_feature_layer(db, table_name, description, crs_str, columns, rows, ge
 
 def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
     role_rows, role_geoms, pair_rows, aoi_cfg, counts = _collect_rows(bundles, p, scope, case_ids)
+    snap_sha = p["snapshot"]["sha256"]
+    aoi_sha = aoi_cfg["sha256"] if aoi_cfg else ""
     with TemporaryDirectory(prefix="gpkg-review-export-") as tmpdir:
         out_path = Path(tmpdir) / "review_layers.gpkg"
         db = sqlite3.connect(out_path)
@@ -359,31 +433,33 @@ def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
                     "crs": aoi_cfg["crs"],
                     "crs_units": aoi_cfg["crs_units"],
                     "admission_rule": aoi_cfg["admission_rule"],
-                    "aoi_sha256": aoi_cfg["sha256"],
-                    "snapshot_sha256": p["snapshot"]["sha256"],
+                    "aoi_sha256": aoi_sha,
+                    "snapshot_sha256": snap_sha,
                 }
                 _write_feature_layer(
                     db, "study_area_aoi", "Explicit common study area (AOI)",
                     aoi_cfg["crs"], aoi_cols, [aoi_row], [aoi_geom],
                 )
 
-            # Non-spatial attributes table for candidate pairs
+            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+            # Non-spatial attributes table for intersecting / candidate pairs (closed over exported features)
             pair_defs = []
             for col in PAIR_COLUMNS:
                 if col in ("intersection_m2", "primary_area_m2", "comparison_area_m2",
                            "primary_overlap_ratio", "comparison_overlap_ratio", "iou"):
                     ctype = "REAL"
-                elif col == "threshold_accepted":
+                elif col in ("threshold_accepted", "same_case"):
                     ctype = "INTEGER"
                 else:
                     ctype = "TEXT"
                 pair_defs.append(f'"{col}" {ctype}')
             db.execute(f'CREATE TABLE "candidate_pairs" (id INTEGER PRIMARY KEY AUTOINCREMENT, {", ".join(pair_defs)})')
-            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
             db.execute(
                 "INSERT INTO gpkg_contents VALUES (?,?,?,?,?,?,?,?,?,?)",
                 ("candidate_pairs", "attributes", "candidate_pairs",
-                 f"Spatial overlap pairs ({scope} scope)", now, None, None, None, None, None),
+                 f"Closed intersecting pairs ({scope} scope; excluded_cross_scope={counts['excluded_cross_scope_pairs']})",
+                 now, None, None, None, None, None),
             )
             placeholders = ", ".join(["?"] * len(PAIR_COLUMNS))
             col_names = ", ".join(f'"{c}"' for c in PAIR_COLUMNS)
@@ -392,6 +468,24 @@ def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
                     f'INSERT INTO "candidate_pairs" ({col_names}) VALUES ({placeholders})',
                     [prow[c] for c in PAIR_COLUMNS],
                 )
+
+            # Non-spatial export_summary table recording pair totals & excluded cross-scope edges
+            sum_defs = [
+                f'"{col}" {"TEXT" if col in ("export_scope", "snapshot_sha256", "aoi_sha256") else "INTEGER"}'
+                for col in SUMMARY_COLUMNS
+            ]
+            db.execute(f'CREATE TABLE "export_summary" (id INTEGER PRIMARY KEY AUTOINCREMENT, {", ".join(sum_defs)})')
+            db.execute(
+                "INSERT INTO gpkg_contents VALUES (?,?,?,?,?,?,?,?,?,?)",
+                ("export_summary", "attributes", "export_summary",
+                 "Export scope, pair totals, and excluded cross-scope edge summary", now, None, None, None, None, None),
+            )
+            sum_row = {**counts, "snapshot_sha256": snap_sha, "aoi_sha256": aoi_sha}
+            db.execute(
+                f'INSERT INTO "export_summary" ({", ".join(f"{chr(34)}{c}{chr(34)}" for c in SUMMARY_COLUMNS)}) '
+                f'VALUES ({", ".join(["?"] * len(SUMMARY_COLUMNS))})',
+                [sum_row[c] for c in SUMMARY_COLUMNS],
+            )
             db.commit()
         finally:
             db.close()
