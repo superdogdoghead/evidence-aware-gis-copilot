@@ -173,10 +173,12 @@ def markdown(p):
             lines.append(
                 f'| {label} | {ly["imported"]} | {ly["valid_geometry"]} | {ly["in_scope"]} | '
                 f'{ly["excluded_total"]} ({excl}) | {ly["intersects_any"]} | {ly["positive_area_any"]} | '
-                f'{ly["in_candidate_components"]} ({_pct(ly["candidate_match_rate"])}) | '
+                f'{ly["in_candidate_components"]} ({_pct(ly["threshold_correspondence_rate"])}) | '
                 f'{ly["in_one_to_one"]} ({_pct(ly["one_to_one_rate"])}) | '
                 f'{ly["in_complex_components"]} | {ly["no_candidate"]} |'
             )
+        lines.extend(["", "_Percentages show threshold spatial correspondence share of in-scope geometries, "
+                      "not entity match accuracy. No-candidate records are not proof of missing data._"])
     else:
         lines.append(f'- Total cases: {counts["case_count"]}.')
 

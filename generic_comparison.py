@@ -101,7 +101,7 @@ def spatial_summary_block(records, population, geoms, omissions, pairs, cases, s
             in_one_to_one=in_one_to_one,
             in_complex_components=in_complex,
             no_candidate=no_candidate,
-            candidate_match_rate=(in_candidate / in_scope) if in_scope else None,
+            threshold_correspondence_rate=(in_candidate / in_scope) if in_scope else None,
             one_to_one_rate=(in_one_to_one / in_scope) if in_scope else None,
         )
     return dict(

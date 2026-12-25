@@ -99,7 +99,7 @@ class GeometryFirstTests(unittest.TestCase):
         self.assertEqual((p_layer["imported"], p_layer["valid_geometry"], p_layer["in_scope"]), (7, 7, 7))
         self.assertEqual((p_layer["in_candidate_components"], p_layer["in_one_to_one"],
                           p_layer["in_complex_components"], p_layer["no_candidate"]), (5, 2, 3, 2))
-        self.assertAlmostEqual(p_layer["candidate_match_rate"], 5 / 7)
+        self.assertAlmostEqual(p_layer["threshold_correspondence_rate"], 5 / 7)
         self.assertEqual((c_layer["imported"], c_layer["valid_geometry"], c_layer["in_scope"]), (7, 7, 7))
         self.assertEqual((c_layer["in_candidate_components"], c_layer["in_one_to_one"],
                           c_layer["in_complex_components"], c_layer["no_candidate"]), (5, 2, 3, 2))
@@ -116,7 +116,7 @@ class GeometryFirstTests(unittest.TestCase):
         self.assertEqual(sp["components"]["total_with_candidates"], 0)
         self.assertEqual(sp["cases"]["no_candidate_records"], 2)
         self.assertEqual(sp["cases"]["total"], 2)
-        self.assertEqual(sp["layers"]["primary"]["candidate_match_rate"], 0.0)
+        self.assertEqual(sp["layers"]["primary"]["threshold_correspondence_rate"], 0.0)
         self.assertEqual(result["summary"]["overall"]["evaluations"], 0)
         self.assertIsNone(result["summary"]["overall"]["disagreement_rate"])
 
@@ -129,7 +129,7 @@ class GeometryFirstTests(unittest.TestCase):
         self.assertEqual(p_layer["in_scope"], 0)
         self.assertEqual(p_layer["excluded_total"], 1)
         self.assertEqual(p_layer["exclusions"], {"scope_filter": 1})
-        self.assertIsNone(p_layer["candidate_match_rate"])
+        self.assertIsNone(p_layer["threshold_correspondence_rate"])
         self.assertIsNone(p_layer["one_to_one_rate"])
 
     def test_geometry_only_stale_snapshot_and_reopen_fingerprint(self):

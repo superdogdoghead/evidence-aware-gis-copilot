@@ -288,7 +288,7 @@ function renderQualitySummary(parent, summary) {
       const excl = Object.entries(ly.exclusions).map(([k, v]) => k + ": " + v).join(", ");
       node(box, "p", label + ": " + ly.imported + " imported · " + ly.valid_geometry + " valid · " +
         ly.in_scope + " in scope" + (ly.excluded_total ? " (" + ly.excluded_total + " excluded: " + excl + ")" : "") +
-        " · " + ly.in_candidate_components + " in candidates (" + pct(ly.candidate_match_rate) + ") · " +
+        " · " + ly.in_candidate_components + " in threshold candidates (" + pct(ly.threshold_correspondence_rate) + ") · " +
         ly.in_one_to_one + " in 1:1 (" + pct(ly.one_to_one_rate) + ") · " + ly.no_candidate + " no candidate");
     }
   }
@@ -298,7 +298,7 @@ function renderQualitySummary(parent, summary) {
       " evaluations · disagreements " + summary.overall.disagreements +
       " (" + (summary.overall.disagreement_rate === null ? "N/A" : pct(summary.overall.disagreement_rate)) + ").";
   node(box, "p", attrLine);
-  node(box, "small", "Geometric overlap does not establish entity identity. No-candidate records are not proof of missing data.");
+  node(box, "small", "Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
 }
 function choose(id, {pan=false}={}) {
   selected=id;
