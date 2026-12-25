@@ -10,7 +10,7 @@ from generic_foundation import ROLES, explore, field_ref, review, revise, canoni
 from generic_comparison import spatial_settings
 from generic_preflight import preflight_report
 from generic_snapshot import (MODE, STATES, geometry, markdown, presentation, project,
-                              reopen, require, snapshot)
+                              reopen, require, snapshot, summary_markdown)
 from workspace import Workspace
 
 
@@ -94,7 +94,9 @@ class LocalResearch:
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
             p = project(self.current, data["reviews"], data["selected"], data.get("history"))
             kind = data["kind"]
-            require(kind in ("project", "evidence", "markdown", "gpkg", "csv_features", "csv_pairs"))
+            require(kind in ("project", "evidence", "markdown", "summary_markdown", "gpkg", "csv_features", "csv_pairs"))
+            if kind == "summary_markdown":
+                return dict(mode=MODE, text=summary_markdown(p), mime="text/markdown")
             if kind == "gpkg":
                 raw, counts = export_review_gpkg(
                     bundles, p, scope=data.get("export_scope", "all"), case_ids=data.get("case_ids")

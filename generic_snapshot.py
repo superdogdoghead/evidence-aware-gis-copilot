@@ -303,3 +303,143 @@ def markdown(p):
     for entry in p.get("history") or []:
         block("Historical review archive (prior snapshot · read-only)", entry)
     return "\n".join(lines) + "\n"
+
+
+def summary_markdown(p):
+    """Concise, human-readable audit summary bound to the exact same snapshot (no raw full-case JSON dump)."""
+    s = p["snapshot"]
+    require(p == project(s, p["reviews"], p["selected"], p.get("history")))
+    result = s["result"]
+    meta = result["metadata"]
+    config = meta["configuration"]
+    counts = result["summary"]
+    sp = counts.get("spatial_summary")
+    attr = counts.get("attribute_comparison")
+    ov = counts["overall"]
+    rule = config["rule"]
+    aoi_info = sp.get("aoi") if sp else meta.get("aoi")
+
+    lines = [
+        "# Spatial research · concise review summary",
+        "",
+        "Geometric overlap does not establish that two records represent the same real-world entity. "
+        "Features outside the AOI, no-candidate records, and coverage differences are not proof of missing data. "
+        "Declarations are conditional. Literal agreement does not verify taxonomy. Review is a workflow state.",
+        "",
+        "## 1. Snapshot & provenance",
+        "",
+        f'- **Snapshot SHA-256**: `{s["sha256"]}` (`{s["version"]}` / `{s["implementation"]}`)',
+        f'- **Configuration SHA-256**: `{meta["configuration_sha256"]}`',
+        f'- **Analysis CRS**: `{meta["analysis_crs"]}`',
+        "- **Research objective**:",
+        "",
+    ]
+    lines.extend("    " + line for line in s["objective"].splitlines())
+    lines.extend([
+        "",
+        "| Role | Layer | Format | Source CRS | Imported | File SHA-256 (prefix) |",
+        "|---|---|---|---|---:|---|",
+    ])
+    for role, slot in ROLES.items():
+        src = meta["sources"][slot]
+        lines.append(
+            f'| {role.title()} | `{src["layer"]}` | {src["format"]} | `{src["source_crs"]}` | '
+            f'{src["count"]} | `{src["fingerprint"][:16]}` |'
+        )
+
+    lines.extend(["", "## 2. Study area (AOI) & spatial thresholds", ""])
+    if aoi_info:
+        lines.append(
+            f'- **Common study area (AOI)**: `{aoi_info["source_name"]}` ({aoi_info["mode"]}) · '
+            f'CRS `{aoi_info["crs"]}` ({aoi_info["crs_units"]}) · admission `{aoi_info["admission_rule"]}` · '
+            f'area `{aoi_info["area_m2"]} m²` · SHA-256 `{aoi_info["sha256"][:16]}`.'
+        )
+    else:
+        lines.append("- **Study area**: All sources (no explicit AOI applied).")
+    lines.append(
+        f'- **Spatial thresholds** (`{meta["algorithm"]}`): `min_area_m2 >= {rule["min_area_m2"]}`, '
+        f'`iou >= {rule["iou"]}` OR (`larger_fraction >= {rule["larger_fraction"]}` and '
+        f'`smaller_fraction >= {rule["smaller_fraction"]}`).'
+    )
+
+    lines.extend(["", "## 3. Spatial correspondence & three denominators", ""])
+    if sp:
+        pr, cp, cs = sp["pairs"], sp["components"], sp["cases"]
+        lines.extend([
+            f'- **Intersecting pairs**: `{pr["raw_intersecting"]}` raw (`{pr["positive_area"]}` positive-area, '
+            f'`{pr["boundary_only"]}` boundary-only) → **`{pr["threshold_candidates"]}` threshold candidate pairs** '
+            f'(`{pr["below_threshold_positive_area"]}` positive-area below threshold).',
+            f'- **Candidate components**: **`{cp["total_with_candidates"]}`** '
+            f'(`{cp["one_to_one"]}` 1:1, `{cp["one_to_many"]}` 1:N, `{cp["many_to_one"]}` N:1, '
+            f'`{cp["ambiguous_many_to_many"]}` N:N).',
+            f'- **Flags**: `{cp["weak_overlap_one_to_one"]}` weak 1:1 (IoU < 0.50); '
+            f'`{cp["competing_below_threshold"]}` competing below-threshold; '
+            f'`{cp.get("crosses_aoi_boundary", 0)}` crossing AOI boundary (unclipped full geometry).',
+            f'- **Total review cases**: **`{cs["total"]}`** = `{cs["candidate_components"]}` candidate components '
+            f'+ `{cs["no_candidate_records"]}` no-candidate records.',
+            "",
+            "| Layer | Full layer | Valid | In scope (AOI) | Excluded (reasons) | 1:1 candidates | Threshold correspondence | In complex | No candidate |",
+            "|---|---:|---:|---:|---|---:|---:|---:|---:|",
+        ])
+        for role, label in (("primary", "Primary"), ("comparison", "Comparison")):
+            ly = sp["layers"][role]
+            excl = ", ".join(f"{k}: {v}" for k, v in sorted(ly["exclusions"].items())) or "none"
+            lines.append(
+                f'| {label} | {ly["imported"]} | {ly["valid_geometry"]} | {ly["in_scope"]} | '
+                f'{ly["excluded_total"]} ({excl}) | {ly["in_one_to_one"]} ({_pct(ly["one_to_one_rate"])}) | '
+                f'{ly["in_candidate_components"]} ({_pct(ly["threshold_correspondence_rate"])}) | '
+                f'{ly["in_complex_components"]} | {ly["no_candidate"]} |'
+            )
+        lines.extend(["", "_Percentages show threshold spatial correspondence share of in-scope geometries, "
+                      "not entity match accuracy._"])
+    else:
+        lines.append(f'- Total review cases: `{counts["case_count"]}`.')
+
+    lines.extend(["", "## 4. Attribute comparability & limitations", ""])
+    if attr and attr["mapping_count"] == 0:
+        lines.append(
+            "- **Geometry-only mode**: 0 field mappings configured · **0 comparable · N/A** "
+            "(not 0% error rate)."
+        )
+    else:
+        rate_text = "N/A (0 comparable)" if ov["disagreement_rate"] is None else f'{ov["disagreement_rate"] * 100:.2f}%'
+        lines.append(
+            f'- **Evaluations**: `{ov["evaluations"]}` total · `{ov["comparable"]}` comparable · '
+            f'`{ov["disagreements"]}` disagreements (rate: {rate_text}).'
+        )
+    lines.extend(markdown_preflight_lines(result))
+
+    lines.extend(["", "## 5. Reviewed cases & key evidence citations", ""])
+    reviews = p["reviews"]
+    if not reviews:
+        lines.append(f'- 0 of `{counts["case_count"]}` cases reviewed in this snapshot.')
+    else:
+        lines.append(f'- **{len(reviews)}** of `{counts["case_count"]}` cases reviewed:')
+        cases_by_id = {c["id"]: c for c in result["cases"]}
+        facts_by_case = {}
+        for f in result["facts"]:
+            facts_by_case.setdefault(f["case_id"], []).append(f["evidence_id"][:12])
+        for cid in sorted(reviews):
+            item = reviews[cid]
+            case = cases_by_id[cid]
+            warns = ", ".join(case.get("warnings", [])) or "none"
+            ev_ids = ", ".join(facts_by_case.get(cid, [])) or "geometry-only"
+            lines.extend([
+                "",
+                f'### `{cid}` · {case["relation"]} · **{item["state"]}**',
+                f'- Warnings: `{warns}` · Members: primary `{len(case["members"]["alkis"])}`, '
+                f'comparison `{len(case["members"]["osm"])}` · Evidence IDs: `{ev_ids}`',
+                "- Notes:",
+                "",
+            ])
+            lines.extend("    " + line for line in (item["note"] or "(no notes)").splitlines())
+
+    history = p.get("history") or []
+    if history:
+        lines.extend(["", "## 6. Historical review archive (prior snapshots · read-only)", ""])
+        for entry in history:
+            lines.append(
+                f'- Snapshot `{entry["snapshot"][:16]}`: `{len(entry["reviews"])}` archived review(s) '
+                f'(not transferred to active snapshot).'
+            )
+    return "\n".join(lines) + "\n"

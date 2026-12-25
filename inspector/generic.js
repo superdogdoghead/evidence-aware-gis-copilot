@@ -6,6 +6,8 @@ const terms = ["definition","statistical_object","aggregation","temporal_basis",
 let prior;
 let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listOffset = 0;
 let savedReviewsDigest = "{}", historicalReviews = [], activeAoi = null;
+let triageFocus = false;
+const panelOpen = {summary: null, preflight: null};
 const PAGE_SIZE = 200;
 const loaded = new Set(), rows = [], scopes = {};
 const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
@@ -97,6 +99,17 @@ async function run(fn) {
   catch(e) { message(e.message,true); }
   finally { document.body.inert = false; }
 }
+function syncAoiPlacement() {
+  const panel = $("aoiPanel");
+  if (!panel) return;
+  if (screen === "import") {
+    $("aoiSlotImport").append(panel);
+    panel.hidden = loaded.size < 2 && !activeAoi;
+  } else {
+    $("aoiSlotSettings").append(panel);
+    panel.hidden = false;
+  }
+}
 function page(name) {
   screen = name;
   for (const key of ["import","explore","compare","deliver"]) $(key).setAttribute("aria-current",key===name);
@@ -106,10 +119,11 @@ function page(name) {
   $("candidates").hidden = !view?.project || name==="explore";
   $("locate").hidden = !selected || name==="explore";
   $("rebind").hidden = !savedText;
+  syncAoiPlacement();
   if (name==="import" && !view?.project) {
     $("side").replaceChildren();
     node($("side"),"h2","Research evidence");
-    node($("side"),"p","Select two layers, then explore their fields. No mapping is confirmed automatically.");
+    node($("side"),"p","Select two layers (and optional AOI), then check spatial correspondence or explore fields. No mapping is confirmed automatically.");
   }
   if (map) map.drawSoon();
 }
@@ -147,7 +161,7 @@ function importBox(slot,i) {
       loaded.delete(slot);
       config.replaceChildren();
       status.replaceChildren();
-      $("demo")?.remove();
+      $("demoWrap")?.remove();
       const f = file.files[0];
       const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
       const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
@@ -162,7 +176,8 @@ function importBox(slot,i) {
         status.textContent = [result.source.layer,result.source.source_crs,result.source.count+" imported",
           ...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
         dump(status,"Source identity",result.source);
-        message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
+        syncAoiPlacement();
+        message(loaded.size===2?"Ready to configure optional AOI and check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
       });
       message("Check the layer and CRS, then open it");
     });
@@ -386,6 +401,7 @@ function syncListNotice(filtered) {
   }
 }
 function choose(id, {pan=false}={}) {
+  triageFocus = true;
   selected=id;
   view.project.selected=id;
   page("compare"); evidence();
@@ -480,7 +496,9 @@ function renderPreflightPanel(parent, pf) {
         ? pf.summary.conditionally_comparable_mappings + " conditionally comparable (" + pf.summary.expected_comparable_evaluations + " evals)"
         : "0 comparable · N/A"));
   wrap.id = "preflightPanel";
-  wrap.open = !stale && (pf.readiness.length > 0 || view.project.snapshot.result.facts.length === 0);
+  const defaultOpen = !stale && !triageFocus && (pf.readiness.length > 0 || view.project.snapshot.result.facts.length === 0);
+  wrap.open = panelOpen.preflight !== null ? panelOpen.preflight : defaultOpen;
+  wrap.firstElementChild.addEventListener("click", () => { panelOpen.preflight = !wrap.open; });
 
   const box = node(wrap, "div");
   box.className = "summary-box";
@@ -558,50 +576,68 @@ function renderPreflightPanel(parent, pf) {
     }
   }
 
-  // 3. AOI-aware field inventory with all 3 denominators
+  // 3. Compact, scannable AOI-aware field cards (no mid-word wrapping; full details expandable)
+  const counterparts = {primary: {}, comparison: {}};
+  for (const r of pf.readiness) {
+    (counterparts.primary[r.primary_field] ||= []).push(r.comparison_field + " (" + r.status_label + ")");
+    (counterparts.comparison[r.comparison_field] ||= []).push(r.primary_field + " (" + r.status_label + ")");
+  }
+  for (const s of pf.suggestions) {
+    (counterparts.primary[s.primary_field] ||= []).push("suggested ↔ " + s.comparison_field);
+    (counterparts.comparison[s.comparison_field] ||= []).push("suggested ↔ " + s.primary_field);
+  }
   for (const [role, label] of [["primary", "Primary"], ["comparison", "Comparison"]]) {
     const inv = details(box, label + " fields (" + pf.fields[role].length + " · AOI/scope aware)");
-    const tbl = node(inv, "table");
-    tbl.className = "preflight-table";
-    const thead = node(tbl, "thead");
-    const hr = node(thead, "tr");
-    for (const h of ["Field", "Type / units", "Non-null (Full / Scope / 1:1)", "Range / Top categories"]) {
-      node(hr, "th", h);
-    }
-    const tbody = node(tbl, "tbody");
     for (const f of pf.fields[role]) {
-      const tr = node(tbody, "tr");
-      const nameTd = node(tr, "td", f.field);
-      if (f.unpaired_reason) {
-        const t = node(nameTd, "span", "unpaired");
-        t.className = "tag warn";
-      }
-      node(tr, "td", f.inferred_types.join(", ") + (f.unit_hints.length ? " · hints: " + f.unit_hints.join(",") : ""));
+      const card = node(inv, "details");
+      card.className = "field-card";
+      const sum = node(card, "summary");
+      const left = node(sum, "span", f.field);
+      const badge = node(left, "span", f.unpaired_reason ? "No counterpart" : "Has pair/hint");
+      badge.className = "tag " + (f.unpaired_reason ? "err" : "done");
+      const meta = node(sum, "span");
+      meta.className = "field-meta";
       const d = f.denominators;
-      node(tr, "td", [d.full_layer, d.in_scope, d.one_to_one_candidates].map(x => pct(x.non_null_rate)).join(" / ") +
-        " (miss " + d.in_scope.missing + ")");
-      const detail = f.range
-        ? "[" + f.range.min + ", " + f.range.max + "] (med " + f.range.median + ")"
-        : f.top_categories.slice(0, 3).map(([v, n]) => String(v) + " (" + n + ")").join(", ") || "—";
-      node(tr, "td", detail);
+      const tSpan = node(meta, "span", f.inferred_types[0] || "unknown");
+      tSpan.className = "field-type";
+      node(meta, "span", "· " + pct(d.in_scope.non_null_rate) + " valid");
+
+      const body = node(card, "div");
+      body.className = "field-card-body";
+      const cpList = counterparts[role][f.field];
+      node(body, "p", "Counterpart: " + (cpList ? cpList.join(", ") : "No corresponding field in other layer"));
+      node(body, "p", "Types: " + f.inferred_types.join(", ") +
+        (f.source_type ? " (source: " + f.source_type + ")" : "") +
+        " · Unit hints: " + (f.unit_hints.length ? f.unit_hints.join(", ") : "none"));
+      node(body, "p", "Denominators (valid / total): Full " + d.full_layer.present + "/" + d.full_layer.total +
+        " (" + pct(d.full_layer.non_null_rate) + ") · Scope " + d.in_scope.present + "/" + d.in_scope.total +
+        " (" + pct(d.in_scope.non_null_rate) + ") · 1:1 " + d.one_to_one_candidates.present + "/" + d.one_to_one_candidates.total +
+        " (" + pct(d.one_to_one_candidates.non_null_rate) + ")");
+      node(body, "p", "In scope missing: " + d.in_scope.missing + " · invalid: " + d.in_scope.invalid +
+        " · distinct: " + f.cardinality);
+      if (f.range) {
+        node(body, "p", "Range: [" + f.range.min + ", " + f.range.max + "] (median " + f.range.median + ")");
+      } else if (f.top_categories.length) {
+        node(body, "p", "Top values: " + f.top_categories.slice(0, 5).map(([v, n]) => String(v) + " (" + n + ")").join(", "));
+      }
+      if (f.ambiguity.length) node(body, "p", "Ambiguity: " + f.ambiguity.join(", "));
     }
   }
   node(box, "small", pf.summary.guardrails.join(" "));
 }
-function evidence() {
-  const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
-  panel.replaceChildren();
-  panel.scrollTop=0;
-  if (stale) node(panel,"h3","Historical · "+stale);
+function renderOverviewAccordions(panel, r) {
   const sumDetails = details(panel,"Quality summary · "+(r.summary.spatial_summary
     ? r.summary.spatial_summary.components.total_with_candidates+" candidate components · "+r.summary.spatial_summary.cases.no_candidate_records+" no candidate"
     : r.summary.case_count+" cases"));
-  sumDetails.open = !selected || r.facts.length===0;
+  sumDetails.id = "summaryPanel";
+  const defaultSumOpen = !triageFocus && (!selected || r.facts.length===0);
+  sumDetails.open = panelOpen.summary !== null ? panelOpen.summary : defaultSumOpen;
+  sumDetails.firstElementChild.addEventListener("click", () => { panelOpen.summary = !sumDetails.open; });
   renderQualitySummary(sumDetails, r.summary);
   renderPreflightPanel(panel, view.preflight);
-  dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
-    configuration:r.metadata.configuration});
-  if (!selected) return node(panel,"p","No review cases");
+}
+function renderSelectedCaseSection(panel, p, s, r) {
+  if (!selected) { node(panel,"p","No review cases"); return; }
   const c=r.cases.find(x=>x.id===selected);
   node(panel,"h2",selected+" · "+c.relation.replaceAll("_"," "));
   node(panel,"p",c.relation==="no_candidate"
@@ -662,6 +698,23 @@ function evidence() {
   node(panel,"small","Review does not establish scientific correctness.");
   if (historicalReviews.length) {
     dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
+  }
+}
+function evidence() {
+  const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
+  panel.replaceChildren();
+  panel.scrollTop=0;
+  if (stale) node(panel,"h3","Historical · "+stale);
+  if (triageFocus && selected) {
+    renderSelectedCaseSection(panel, p, s, r);
+    renderOverviewAccordions(panel, r);
+    dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
+      configuration:r.metadata.configuration});
+  } else {
+    renderOverviewAccordions(panel, r);
+    dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
+      configuration:r.metadata.configuration});
+    renderSelectedCaseSection(panel, p, s, r);
   }
 }
 function mergeSameSnapshotReviews(target, incoming, targetSha, validIds=null) {
@@ -751,6 +804,7 @@ function accept(data, opts=false) {
   }
   prior=data.project;
   view=data;
+  triageFocus = false;
   stale=data.status==="current"?"":data.status;
   const p=data.project;
   selected=p?.selected;
@@ -806,12 +860,22 @@ async function explore(reset) {
 }
 function updateExportCount() {
   if (!view?.project) return;
+  const all = view.project.snapshot.result.cases;
+  const filtered = filteredCases();
   const scope = $("exportScope").value;
-  const list = scope === "filtered" ? filteredCases() : view.project.snapshot.result.cases;
+  const list = scope === "filtered" ? filtered : all;
   const pCount = list.reduce((n, c) => n + c.members.alkis.length, 0);
   const cCount = list.reduce((n, c) => n + c.members.osm.length, 0);
-  $("exportCount").textContent = "Scope: " + (scope === "filtered" ? "Current filtered cases" : "All cases") +
-    " · " + list.length + " cases (" + pCount + " primary · " + cCount + " comparison features)";
+  const relLabel = $("filterRelation").selectedOptions[0]?.textContent || $("filterRelation").value;
+  const revLabel = $("filterReview").selectedOptions[0]?.textContent || $("filterReview").value;
+  const q = $("find").value.trim();
+  const filterActive = $("filterRelation").value !== "all" || $("filterReview").value !== "all" || Boolean(q);
+  $("exportFilterState").textContent = "Active list filter: Relation = " + relLabel +
+    " · Review = " + revLabel + (q ? ' · Search = "' + q + '"' : "") +
+    " (" + filtered.length + " of " + all.length + " cases match)";
+  $("exportCount").textContent = "Will export (" + (scope === "filtered" ? "Current filtered cases" : "All cases") +
+    "): " + list.length + " cases · " + pCount + " primary · " + cCount + " comparison features" +
+    (scope === "filtered" && !filterActive ? " (no filter active — exports all cases)" : "");
 }
 async function download(kind) {
   if (stale) throw Error("Recompute before export");
@@ -829,6 +893,7 @@ async function download(kind) {
     project: "generic-project.json",
     evidence: "generic-evidence.json",
     markdown: "generic-markdown.md",
+    summary_markdown: "generic-summary.md",
     gpkg: "review-layers-" + (payload.export_scope || "all") + ".gpkg",
     csv_features: "review-features-" + (payload.export_scope || "all") + ".csv",
     csv_pairs: "candidate-pairs-" + (payload.export_scope || "all") + ".csv",
@@ -861,15 +926,18 @@ $("checkSpatial").onclick=async()=>{
   const cfg = prior?.snapshot?.result?.metadata?.configuration;
   const sameRule = Boolean(cfg && Object.keys(defaults).every(k => cfg.rule?.[k] === defaults[k]));
   const sameScopes = Boolean(cfg && roles.every(r => cfg.scopes?.[r]?.mode === "all"));
-  const sameGeomDefaults = Boolean(!stale && cfg && !cfg.aoi && cfg.mapping.mappings.length===0 &&
+  const sameAoi = Boolean(cfg && (cfg.aoi?.sha256 || null) === (activeAoi?.sha256 || null));
+  const sameGeomDefaults = Boolean(!stale && cfg && sameAoi && cfg.mapping.mappings.length===0 &&
     sameRule && sameScopes && prior.snapshot.objective===objective);
   if (!sameGeomDefaults && (await promptUnsaved("Running geometry-first correspondence with changed settings or sources will create a new snapshot.")) === "cancel") {
     return;
   }
   run(async()=>{
     $("objective").value = objective;
-    const data = await api("compare", {objective, rows:[], rule:defaults,
-      scopes:{primary:{mode:"all"},comparison:{mode:"all"}}});
+    const payload = {objective, rows:[], rule:defaults,
+      scopes:{primary:{mode:"all"},comparison:{mode:"all"}}};
+    if (activeAoi) payload.aoi = activeAoi;
+    const data = await api("compare", payload);
     accept(data, {restore: false, syncSettings: true});
   });
 };
@@ -905,17 +973,18 @@ $("aoiFile").onchange=()=>run(async()=>{
   const res = await api("aoi_upload", {name: f.name, text, crs: $("aoiCrs").value.trim()});
   activeAoi = res.aoi;
   syncAoiUi();
-  invalidate("AOI changed");
-  message("AOI validated (" + activeAoi.crs + ") · click Compare candidates to apply");
+  if (view?.project) invalidate("AOI changed");
+  message("AOI validated (" + activeAoi.crs + ") · click " +
+    (screen === "import" ? "Check spatial correspondence" : "Compare candidates") + " to apply");
 });
 $("aoiDrawBtn").onclick=()=>{
-  if (!map || !view?.map?.bounds) return message("Run a comparison or explore layers before drawing on the map", true);
+  if (!map || !view?.map?.bounds) return message("Map preview is not loaded yet. Click 'Explore fields (optional)' or 'Check spatial correspondence' first, then draw a rectangle on the map.", true);
   message("Drag a rectangle on the map to define the common study area (AOI)");
   map.setBoxDraw(bounds => run(async()=>{
     const res = await api("aoi_bbox", {bounds});
     activeAoi = res.aoi;
     syncAoiUi();
-    invalidate("AOI changed");
+    if (view?.project) invalidate("AOI changed");
     message("Map AOI rectangle validated (OGC:CRS84) · click Compare candidates to apply");
   }));
 };
@@ -923,8 +992,8 @@ $("aoiClearBtn").onclick=()=>{
   activeAoi = null;
   $("aoiMode").value = "all_sources";
   syncAoiUi();
-  invalidate("AOI cleared");
-  message("AOI cleared · click Compare candidates to restore All sources");
+  if (view?.project) invalidate("AOI cleared");
+  message("AOI cleared · " + (screen === "import" ? "All sources ready" : "click Compare candidates to restore All sources"));
 };
 $("add").onclick=()=>{pair();invalidate("New mapping");};
 $("run").onclick=async()=>{
@@ -949,6 +1018,7 @@ $("deliver").onclick=()=>{
 $("exportScope").onchange=updateExportCount;
 for (const kind of ["project","markdown","evidence"])
   $(kind==="project"?"save":kind).onclick=()=>run(()=>download(kind));
+$("summaryMarkdown").onclick=()=>run(()=>download("summary_markdown"));
 $("exportGpkg").onclick=()=>run(()=>download("gpkg"));
 $("exportCsvFeatures").onclick=()=>run(()=>download("csv_features"));
 $("exportCsvPairs").onclick=()=>run(()=>download("csv_pairs"));
