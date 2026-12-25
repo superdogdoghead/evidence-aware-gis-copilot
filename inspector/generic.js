@@ -208,6 +208,8 @@ function pair(m) {
   const grid = node(numeric,"div"); grid.className="grid";
   const u = input(grid,"Primary unit",m?.units.primary);
   const v = input(grid,"Other unit",m?.units.comparison);
+  u.setAttribute("list","unitRegistry");
+  v.setAttribute("list","unitRegistry");
   const abs = input(grid,"± primary unit",m?.tolerance?.value,"number");
   const rel = input(grid,"± relative %",m?.relative_tolerance_percent,"number");
   const parser = input(numeric,"Parse numbers",m?.parsing||"native",["native","decimal_string"]);
@@ -469,6 +471,119 @@ function cases(resetPage=false) {
   syncListNotice(filtered);
   if (screen === "deliver") updateExportCount();
 }
+function renderPreflightPanel(parent, pf) {
+  if (!pf) return;
+  const wrap = details(parent, "Attribute readiness · " +
+    (stale
+      ? "Stale preflight (" + stale + ")"
+      : pf.summary.expected_comparable_evaluations > 0
+        ? pf.summary.conditionally_comparable_mappings + " conditionally comparable (" + pf.summary.expected_comparable_evaluations + " evals)"
+        : "0 comparable · N/A"));
+  wrap.id = "preflightPanel";
+  wrap.open = !stale && (pf.readiness.length > 0 || view.project.snapshot.result.facts.length === 0);
+
+  const box = node(wrap, "div");
+  box.className = "summary-box";
+  if (stale) {
+    const warn = node(box, "strong", "Stale preflight (" + stale + ") · recompute before relying on readiness counts");
+    warn.className = "hint";
+  }
+  node(box, "p", "Bound to snapshot " + view.project.snapshot.sha256.slice(0, 12) + " · Study area: " + pf.study_area +
+    " · Preflight " + pf.binding.slice(0, 12));
+  const dp = pf.denominators.primary, dc = pf.denominators.comparison;
+  node(box, "p", "Denominators (Full / In scope / 1:1): Primary " +
+    dp.full_layer + " / " + dp.in_scope + " / " + dp.one_to_one_candidates +
+    " · Comparison " + dc.full_layer + " / " + dc.in_scope + " / " + dc.one_to_one_candidates);
+
+  if (pf.summary.zero_comparable_notice) {
+    const z = node(box, "p", pf.summary.zero_comparable_notice);
+    z.className = "hint";
+  }
+
+  // 1. Configured mapping readiness cards
+  if (pf.readiness.length) {
+    node(box, "h3", "Configured mappings (" + pf.readiness.length + ")");
+    for (const r of pf.readiness) {
+      const card = node(box, "div");
+      card.className = "preflight-card";
+      const head = node(card, "strong", r.primary_field + " ↔ " + r.comparison_field + " ");
+      const badge = node(head, "span", r.status_label);
+      badge.className = "tag " + (r.status === "conditionally_comparable" ? "done"
+        : (r.status === "incompatible" || r.status === "missing_field") ? "err" : "warn");
+      node(card, "p", "Expected comparable in 1:1: " + r.expected_evaluable_1to1 + " / " + r.total_1to1_candidates +
+        " (present: " + r.potential_present_1to1 + " · missing: " + r.expected_missing_1to1 + " · invalid: " + r.expected_invalid_1to1 + ")");
+      if (r.unit_conversion) node(card, "p", r.unit_conversion);
+      if (r.reasons.length) node(card, "p", "Reasons: " + r.reasons.join(", ").replaceAll("_", " "));
+      if (r.needed_evidence.length) node(card, "p", "Needed evidence: " + r.needed_evidence.join(" | "));
+      node(card, "small", r.disclaimer);
+    }
+  }
+
+  // 2. Advisory candidate suggestions (never auto-confirmed)
+  const suggBox = details(box, "Candidate field suggestions (" + pf.suggestions.length + " · advisory only)");
+  if (!pf.suggestions.length) {
+    node(suggBox, "p", "No candidate field pairings suggested across these two layers.");
+  } else {
+    for (const s of pf.suggestions) {
+      const card = node(suggBox, "div");
+      card.className = "preflight-card";
+      node(card, "strong", s.primary_field + " ↔ " + s.comparison_field);
+      node(card, "p", "Basis: " + s.reasons.join(", ") + " · Status: pending / unverified");
+      node(card, "small", s.warning);
+      if (!stale) {
+        const btn = node(card, "button", "+ Add as pending draft");
+        btn.type = "button";
+        btn.onclick = () => {
+          const isNum = s.reasons.some(x => x === "continuous" || x === "integer");
+          pair({
+            primary: {field: s.primary_field},
+            comparison: {field: s.comparison_field},
+            declared_type: s.reasons.includes("integer") ? "integer" : isNum ? "continuous" : "categorical",
+            method: isNum ? "numeric" : "exact",
+            units: {status: isNum ? "unknown" : "not_applicable", primary: null, comparison: null},
+            parsing: "native",
+            missing: {policy: "propagate", primary: [], comparison: []},
+            provenance: {actor: "local researcher", evidence: ["Advisory preflight suggestion (unconfirmed)"]},
+            confirmation: "pending",
+            declaration: null,
+          });
+          invalidate("New mapping draft added");
+          message("Added pending draft " + s.primary_field + " ↔ " + s.comparison_field + " · unconfirmed & unverified");
+        };
+      }
+    }
+  }
+
+  // 3. AOI-aware field inventory with all 3 denominators
+  for (const [role, label] of [["primary", "Primary"], ["comparison", "Comparison"]]) {
+    const inv = details(box, label + " fields (" + pf.fields[role].length + " · AOI/scope aware)");
+    const tbl = node(inv, "table");
+    tbl.className = "preflight-table";
+    const thead = node(tbl, "thead");
+    const hr = node(thead, "tr");
+    for (const h of ["Field", "Type / units", "Non-null (Full / Scope / 1:1)", "Range / Top categories"]) {
+      node(hr, "th", h);
+    }
+    const tbody = node(tbl, "tbody");
+    for (const f of pf.fields[role]) {
+      const tr = node(tbody, "tr");
+      const nameTd = node(tr, "td", f.field);
+      if (f.unpaired_reason) {
+        const t = node(nameTd, "span", "unpaired");
+        t.className = "tag warn";
+      }
+      node(tr, "td", f.inferred_types.join(", ") + (f.unit_hints.length ? " · hints: " + f.unit_hints.join(",") : ""));
+      const d = f.denominators;
+      node(tr, "td", [d.full_layer, d.in_scope, d.one_to_one_candidates].map(x => pct(x.non_null_rate)).join(" / ") +
+        " (miss " + d.in_scope.missing + ")");
+      const detail = f.range
+        ? "[" + f.range.min + ", " + f.range.max + "] (med " + f.range.median + ")"
+        : f.top_categories.slice(0, 3).map(([v, n]) => String(v) + " (" + n + ")").join(", ") || "—";
+      node(tr, "td", detail);
+    }
+  }
+  node(box, "small", pf.summary.guardrails.join(" "));
+}
 function evidence() {
   const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
   panel.replaceChildren();
@@ -479,6 +594,7 @@ function evidence() {
     : r.summary.case_count+" cases"));
   sumDetails.open = !selected || r.facts.length===0;
   renderQualitySummary(sumDetails, r.summary);
+  renderPreflightPanel(panel, view.preflight);
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
     configuration:r.metadata.configuration});
   if (!selected) return node(panel,"p","No review cases");

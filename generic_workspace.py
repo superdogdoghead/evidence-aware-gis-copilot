@@ -8,6 +8,7 @@ from generic_aoi import bbox_aoi_from_analysis, parse_aoi_geojson, validate_aoi_
 from generic_export import export_review_csv, export_review_gpkg
 from generic_foundation import ROLES, explore, field_ref, review, revise, canonical
 from generic_comparison import spatial_settings
+from generic_preflight import preflight_report
 from generic_snapshot import (MODE, STATES, geometry, markdown, presentation, project,
                               reopen, require, snapshot)
 from workspace import Workspace
@@ -80,6 +81,11 @@ class LocalResearch:
             crs, _ = engine.projectors(bundles, berlin=False)
             aoi = bbox_aoi_from_analysis(data.get("bounds"), crs)
             return dict(mode=MODE, aoi=aoi)
+        if action == "preflight":
+            require(self.current and data.get("snapshot") == self.current["sha256"], "Stale snapshot")
+            require(set(bundles) == set(ROLES.values()), "Open both layers first")
+            cfg = configure(bundles, data)
+            return dict(mode=MODE, preflight=preflight_report(bundles, cfg, self.current["result"]))
         if action == "deliver":
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
             p = project(self.current, data["reviews"], data["selected"], data.get("history"))
@@ -139,6 +145,7 @@ class LocalResearch:
             result["explore"] = explore(bundles, config["mapping"], spatial_settings(bundles, config)[0])
             result["map"] = geometry(bundles, config, cases)
             if p:
+                result["preflight"] = preflight_report(bundles, config, p["snapshot"]["result"])
                 self.current = p["snapshot"]
         if status != "current" or not p:
             self.current = None

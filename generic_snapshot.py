@@ -9,6 +9,7 @@ from generic_aoi import apply_aoi, project_aoi, validate_aoi_config
 from generic_comparison import compare, spatial_settings
 from generic_foundation import canonical, digest, revision, COMPARISON_VALIDATOR, ROLES
 from generic_metrics import PARSER, REGISTRY
+from generic_preflight import markdown_preflight_lines
 
 MODE = "generic_spatial"
 VERSION = "comparison/3"
@@ -248,6 +249,8 @@ def markdown(p):
             f'- **Disagreements among comparable evaluations**: {ov["disagreements"]} · '
             f'Disagreement rate: {rate_text}.',
         ])
+
+    lines.extend(markdown_preflight_lines(result))
 
     review_counts = {}
     for item in p["reviews"].values():
