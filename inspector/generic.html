@@ -62,7 +62,19 @@
 <option value="Excluded from further review">Excluded from further review</option>
 <option value="Decision recorded">Decision recorded</option>
 </select>
-<input type="search" id="find" placeholder="Find a case" aria-label="Find a case"></div>
+<input type="search" id="find" placeholder="Find a case" aria-label="Find a case">
+<div id="pager" class="pager" hidden><span id="pageInfo"></span><button id="prevPage" type="button">← Prev</button><button id="nextPage" type="button">Next →</button></div></div>
+<div id="listNotice" class="list-notice" hidden><span id="listNoticeText"></span><button id="clearAndLocate" type="button">Clear filters &amp; locate in list</button></div>
 <div id="list"></div></div></article>
 <aside id="side"><h2>Research evidence</h2><p>Select two layers, then explore their fields. No mapping is confirmed automatically.</p></aside>
-</main></body></html>
+</main>
+<dialog id="unsavedDialog" aria-labelledby="unsavedTitle">
+<h3 id="unsavedTitle">Unsaved review notes</h3>
+<p id="unsavedMessage"></p>
+<p id="unsavedHint" class="hint" hidden></p>
+<div class="dialog-actions">
+<button id="unsavedSave" class="primary" type="button">Save project first</button>
+<button id="unsavedContinue" type="button">Continue without saving</button>
+<button id="unsavedCancel" type="button">Cancel</button>
+</div>
+</dialog></body></html>

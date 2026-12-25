@@ -4,11 +4,54 @@ const roles = ["primary","comparison"], slots = ["alkis","osm"];
 const defaults = {min_area_m2:4, iou:0.5, larger_fraction:0.65, smaller_fraction:0.1};
 const terms = ["definition","statistical_object","aggregation","temporal_basis","conditions","uncertainty"];
 let prior;
-let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listLimit = 200;
+let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listOffset = 0;
+let savedReviewsDigest = "{}", historicalReviews = [];
+const PAGE_SIZE = 200;
 const loaded = new Set(), rows = [], scopes = {};
 const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
 function pct(value) {
   return value === null || value === undefined ? "N/A" : (value * 100).toFixed(1) + "%";
+}
+function canonicalReviews(reviews) {
+  const entries = Object.entries(reviews || {}).sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(entries);
+}
+function hasUnsavedReviews() {
+  const rev = view?.project?.reviews;
+  return Boolean(rev && Object.keys(rev).length > 0 && canonicalReviews(rev) !== savedReviewsDigest);
+}
+function promptUnsaved(reasonText) {
+  if (!hasUnsavedReviews()) return Promise.resolve("proceed");
+  const dlg = $("unsavedDialog");
+  const count = Object.keys(view.project.reviews).length;
+  $("unsavedMessage").textContent = "You have " + count + " unsaved review" + (count > 1 ? "s" : "") + ". " + reasonText;
+  const canSave = Boolean(view?.project && !stale);
+  $("unsavedSave").hidden = !canSave;
+  $("unsavedHint").hidden = canSave;
+  $("unsavedHint").textContent = canSave ? "" : "Current snapshot is historical/stale and cannot be exported. Cancel to keep reviewing or continue to archive prior reviews as read-only history.";
+  return new Promise(resolve => {
+    const finish = outcome => {
+      dlg.oncancel = null;
+      $("unsavedSave").onclick = null;
+      $("unsavedContinue").onclick = null;
+      $("unsavedCancel").onclick = null;
+      if (dlg.open) dlg.close();
+      resolve(outcome);
+    };
+    dlg.oncancel = e => { e.preventDefault(); finish("cancel"); };
+    $("unsavedCancel").onclick = () => finish("cancel");
+    $("unsavedContinue").onclick = () => finish("proceed");
+    $("unsavedSave").onclick = async () => {
+      try {
+        await download("project");
+        finish("proceed");
+      } catch (e) {
+        message(e.message, true);
+        finish("cancel");
+      }
+    };
+    dlg.showModal();
+  });
 }
 function node(parent, tag, text) {
   const x = document.createElement(tag);
@@ -93,31 +136,37 @@ function importBox(slot,i) {
   const file = input(box,"Choose file","","file");
   file.accept = ".geojson,.json,.gpkg";
   const config = node(box,"div"), status = node(box,"p");
-  file.onchange = () => run(async()=>{
+  file.onchange = async () => {
     if (!file.files.length) return;
-    invalidate("Source changed");
-    loaded.delete(slot);
-    config.replaceChildren();
-    status.replaceChildren();
-    $("demo")?.remove();
-    const f = file.files[0];
-    const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
-    const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
-    if (!layers.length) throw Error("No supported polygon layer");
-    const layer = input(config,"Layer",layers[0],layers);
-    const crs = input(config,"CRS override if required");
-    crs.placeholder = "Use source CRS";
-    node(config,"button","Open layer").onclick = () => run(async()=>{
-      const result = await api("open",{role:slot,token:staged.token,layer:layer.value,crs:crs.value.trim()});
-      loaded.add(slot);
+    if ((await promptUnsaved("Replacing a source layer will start a new snapshot; prior reviews will stay historical only.")) === "cancel") {
+      file.value = "";
+      return;
+    }
+    run(async()=>{
+      invalidate("Source changed");
+      loaded.delete(slot);
       config.replaceChildren();
-      status.textContent = [result.source.layer,result.source.source_crs,result.source.count+" imported",
-        ...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
-      dump(status,"Source identity",result.source);
-      message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
+      status.replaceChildren();
+      $("demo")?.remove();
+      const f = file.files[0];
+      const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
+      const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
+      if (!layers.length) throw Error("No supported polygon layer");
+      const layer = input(config,"Layer",layers[0],layers);
+      const crs = input(config,"CRS override if required");
+      crs.placeholder = "Use source CRS";
+      node(config,"button","Open layer").onclick = () => run(async()=>{
+        const result = await api("open",{role:slot,token:staged.token,layer:layer.value,crs:crs.value.trim()});
+        loaded.add(slot);
+        config.replaceChildren();
+        status.textContent = [result.source.layer,result.source.source_crs,result.source.count+" imported",
+          ...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
+        dump(status,"Source identity",result.source);
+        message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
+      });
+      message("Check the layer and CRS, then open it");
     });
-    message("Check the layer and CRS, then open it");
-  });
+  };
 }
 function names(role) { return view.explore.profiles[role].map(p=>p.identity.field); }
 function settings(config) {
@@ -300,17 +349,43 @@ function renderQualitySummary(parent, summary) {
   node(box, "p", attrLine);
   node(box, "small", "Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
 }
+function filteredCases() {
+  return view?.project ? view.project.snapshot.result.cases.filter(matchesFilter) : [];
+}
+function syncListNotice(filtered) {
+  if (!selected) {
+    $("listNotice").hidden = true;
+    return;
+  }
+  const inFiltered = filtered.some(c => c.id === selected);
+  $("listNotice").hidden = inFiltered;
+  if (!inFiltered) {
+    $("listNoticeText").textContent = "Selected case " + selected + " is excluded by the current filter.";
+  }
+}
 function choose(id, {pan=false}={}) {
   selected=id;
   view.project.selected=id;
   page("compare"); evidence();
-  let foundBtn = null;
-  for (const b of $("list").children) {
-    const active = b.dataset.id===id;
-    b.setAttribute("aria-current",active);
-    if (active) foundBtn = b;
+  const filtered = filteredCases();
+  const idx = filtered.findIndex(c => c.id === id);
+  if (idx === -1) {
+    syncListNotice(filtered);
+    for (const b of $("list").children) b.setAttribute("aria-current", false);
+  } else {
+    $("listNotice").hidden = true;
+    if (idx < listOffset || idx >= listOffset + PAGE_SIZE) {
+      listOffset = Math.floor(idx / PAGE_SIZE) * PAGE_SIZE;
+      cases(false);
+    }
+    let foundBtn = null;
+    for (const b of $("list").children) {
+      const active = b.dataset.id===id;
+      b.setAttribute("aria-current",active);
+      if (active) foundBtn = b;
+    }
+    if (foundBtn && !pan) foundBtn.scrollIntoView({block:"nearest",inline:"nearest"});
   }
-  if (foundBtn && !pan) foundBtn.scrollIntoView({block:"nearest",inline:"nearest"});
   if (pan) locateCase(false);
 }
 function matchesFilter(c) {
@@ -337,16 +412,26 @@ function matchesFilter(c) {
   }
   return true;
 }
-function cases(resetLimit=false) {
-  if (resetLimit) listLimit = 200;
+function cases(resetPage=false) {
+  if (resetPage) listOffset = 0;
   const all=view.project.snapshot.result.cases;
   const filtered=all.filter(matchesFilter);
+  const maxOffset = Math.floor(Math.max(0, filtered.length - 1) / PAGE_SIZE) * PAGE_SIZE;
+  listOffset = Math.max(0, Math.min(listOffset, maxOffset));
   const sp=view.project.snapshot.result.summary.spatial_summary;
   $("count").textContent = filtered.length===all.length
     ? (sp ? all.length+" cases ("+sp.components.total_with_candidates+" candidates · "+sp.cases.no_candidate_records+" no candidate)" : all.length+" cases")
     : filtered.length+" of "+all.length+" cases";
+  const visible = filtered.slice(listOffset, listOffset + PAGE_SIZE);
+  const paginated = filtered.length > PAGE_SIZE;
+  $("pager").hidden = !paginated;
+  if (paginated) {
+    const start = listOffset + 1, end = listOffset + visible.length;
+    $("pageInfo").textContent = start + "–" + end + " of " + filtered.length;
+    $("prevPage").disabled = listOffset === 0;
+    $("nextPage").disabled = end >= filtered.length;
+  }
   $("list").replaceChildren();
-  const visible = filtered.slice(0, listLimit);
   for (const c of visible) {
     const b=node($("list"),"button");
     b.dataset.id=c.id;
@@ -361,10 +446,7 @@ function cases(resetLimit=false) {
     }
     b.onclick=()=>choose(c.id,{pan:true});
   }
-  if (filtered.length > visible.length) {
-    const more = node($("list"),"button","Show more (+"+Math.min(200,filtered.length-visible.length)+")");
-    more.onclick=()=>{listLimit+=200;cases(false);};
-  }
+  syncListNotice(filtered);
 }
 function evidence() {
   const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
@@ -433,18 +515,38 @@ function evidence() {
   state.onchange=record;
   note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
   node(panel,"small","Review does not establish scientific correctness.");
+  if (historicalReviews.length) {
+    dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
+  }
 }
-function accept(data,restore=false) {
-  if (!restore && data.project.snapshot.sha256===prior?.snapshot.sha256) {
-    data.project.reviews=prior.reviews;
-    data.project.selected=prior.selected;
+function accept(data, opts=false) {
+  const restore = typeof opts === "boolean" ? opts : Boolean(opts.restore);
+  const syncSettings = typeof opts === "boolean" ? opts : Boolean(opts.syncSettings);
+  const nextSha = data.project?.snapshot?.sha256;
+  const prevSha = prior?.snapshot?.sha256;
+  const preservedSame = !restore && Boolean(nextSha && prevSha && nextSha === prevSha);
+  if (preservedSame) {
+    data.project.reviews = prior.reviews;
+    const validIds = new Set(data.project.snapshot.result.cases.map(c => c.id));
+    if (prior.selected && validIds.has(prior.selected)) {
+      data.project.selected = prior.selected;
+    }
+  } else if (!restore && prior && Object.keys(prior.reviews || {}).length > 0 && nextSha !== prevSha) {
+    historicalReviews.push({
+      snapshot: prevSha,
+      objective: prior.snapshot.objective,
+      reviews: JSON.parse(JSON.stringify(prior.reviews)),
+    });
+    savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+  } else {
+    savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
   }
   prior=data.project;
   view=data;
   stale=data.status==="current"?"":data.status;
   const p=data.project;
   selected=p?.selected;
-  if (restore) {
+  if (restore || syncSettings) {
     $("objective").value=p.snapshot.objective;
     if (!stale) settings(p.snapshot.result.metadata.configuration);
   }
@@ -454,7 +556,13 @@ function accept(data,restore=false) {
   $("find").value="";
   $("filterRelation").value="all";
   $("filterReview").value="all";
-  cases(true); evidence(); draw();
+  if (selected) {
+    const idx = p.snapshot.result.cases.findIndex(c => c.id === selected);
+    listOffset = idx >= 0 ? Math.floor(idx / PAGE_SIZE) * PAGE_SIZE : 0;
+  } else {
+    listOffset = 0;
+  }
+  cases(false); evidence(); draw();
   const sum=p.snapshot.result.summary, sp=sum.spatial_summary;
   const geomText = sp
     ? sp.pairs.threshold_candidates+" candidate pairs · "+sp.components.total_with_candidates+" candidate components · "+sp.cases.no_candidate_records+" no candidate"
@@ -463,7 +571,7 @@ function accept(data,restore=false) {
     ? "geometry-only (0 attribute evaluations)"
     : sum.overall.comparable+" comparable / "+sum.overall.evaluations+" evaluations";
   message(stale?"Historical only · "+stale+" · Import both original layers and rebind":
-    geomText+" · "+attrText+" · save project under Deliver",!!stale);
+    geomText+" · "+attrText+(preservedSame && Object.keys(p.reviews).length ? " · "+Object.keys(p.reviews).length+" review(s) preserved" : "")+" · save project under Deliver",!!stale);
 }
 async function explore(reset) {
   if (loaded.size!==2) throw Error("Open both layers first");
@@ -488,17 +596,28 @@ async function download(kind) {
   link.download="generic-"+kind+(kind==="markdown"?".md":".json");
   link.href=URL.createObjectURL(new Blob([result.text],{type:result.mime+";charset=utf-8"}));
   link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  if (kind==="project") savedReviewsDigest = canonicalReviews(p.reviews);
   message("Local "+kind+" downloaded · full evidence");
 }
 $("import").onclick=()=>page("import");
-$("checkSpatial").onclick=()=>run(async()=>{
-  if (loaded.size!==2) throw Error("Open both layers first");
+$("checkSpatial").onclick=async()=>{
+  if (loaded.size!==2) return run(async()=>{ throw Error("Open both layers first"); });
   const objective = $("objective").value.trim() || DEFAULT_GEOM_OBJECTIVE;
-  $("objective").value = objective;
-  const data = await api("compare", {objective, rows:[], rule:defaults,
-    scopes:{primary:{mode:"all"},comparison:{mode:"all"}}});
-  accept(data, true);
-});
+  const cfg = prior?.snapshot?.result?.metadata?.configuration;
+  const sameRule = Boolean(cfg && Object.keys(defaults).every(k => cfg.rule?.[k] === defaults[k]));
+  const sameScopes = Boolean(cfg && roles.every(r => cfg.scopes?.[r]?.mode === "all"));
+  const sameGeomDefaults = Boolean(!stale && cfg && cfg.mapping.mappings.length===0 &&
+    sameRule && sameScopes && prior.snapshot.objective===objective);
+  if (!sameGeomDefaults && (await promptUnsaved("Running geometry-first correspondence with changed settings or sources will create a new snapshot.")) === "cancel") {
+    return;
+  }
+  run(async()=>{
+    $("objective").value = objective;
+    const data = await api("compare", {objective, rows:[], rule:defaults,
+      scopes:{primary:{mode:"all"},comparison:{mode:"all"}}});
+    accept(data, {restore: false, syncSettings: true});
+  });
+};
 $("inspect").onclick=()=>run(()=>explore(true));
 $("refresh").onclick=()=>run(()=>explore(false));
 $("explore").onclick=()=>{
@@ -508,7 +627,12 @@ $("explore").onclick=()=>{
 };
 $("settings").oninput=()=>invalidate("Configuration changed");
 $("add").onclick=()=>{pair();invalidate("New mapping");};
-$("run").onclick=()=>run(async()=>accept(await api("compare",request())));
+$("run").onclick=async()=>{
+  if (stale && (await promptUnsaved("Recomputing with modified settings will create a new snapshot; prior reviews will not transfer.")) === "cancel") {
+    return;
+  }
+  run(async()=>accept(await api("compare",request())));
+};
 $("compare").onclick=()=>{
   if (!view?.project) return message("Check spatial correspondence or explore fields first",true);
   page("compare");evidence();
@@ -523,16 +647,33 @@ $("deliver").onclick=()=>{
 };
 for (const kind of ["project","markdown","evidence"])
   $(kind==="project"?"save":kind).onclick=()=>run(()=>download(kind));
-$("project").onchange=()=>run(async()=>{
-  const text=await $("project").files[0].text();
-  $("project").value="";
-  const result=await api("reopen",{text});
-  savedText=text;accept(result,true);
-});
+$("project").onchange=async()=>{
+  if (!$("project").files.length) return;
+  if ((await promptUnsaved("Opening another project will replace the active workspace.")) === "cancel") {
+    $("project").value="";
+    return;
+  }
+  run(async()=>{
+    const text=await $("project").files[0].text();
+    $("project").value="";
+    const result=await api("reopen",{text});
+    savedText=text;accept(result,true);
+  });
+};
 $("rebind").onclick=()=>run(async()=>accept(await api("reopen",{text:savedText}),true));
 $("find").oninput=()=>cases(true);
 $("filterRelation").onchange=()=>cases(true);
 $("filterReview").onchange=()=>cases(true);
+$("prevPage").onclick=()=>{ listOffset = Math.max(0, listOffset - PAGE_SIZE); cases(false); };
+$("nextPage").onclick=()=>{ listOffset += PAGE_SIZE; cases(false); };
+$("clearAndLocate").onclick=()=>{
+  $("filterRelation").value="all";
+  $("filterReview").value="all";
+  $("find").value="";
+  listOffset = 0;
+  cases(false);
+  if (selected) choose(selected);
+};
 for (const s of slots) $(s).onchange=()=>map?.drawSoon();
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
 $("plus").onclick=()=>map.zoom(1.5);

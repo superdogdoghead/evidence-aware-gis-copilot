@@ -4,6 +4,7 @@ import argparse
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import socket
@@ -34,6 +35,48 @@ HASHES = {
     "provenance/manifests/offline-benchmark.csv": "d63f2a479212a0e9734cf0dcc78a723ea26498ac3c49d1f0553979cad6f06fd6",
     "evaluation/frozen/OFFLINE_EVALUATION_DATASET.json": "5d50c843f5551429cdc1ed958a20edd42f02ad0f984042ca75bc49f883c99b26",
 }
+
+
+GEOMETRY_FLOAT_FIELDS = frozenset({
+    "iou", "intersection_m2", "alkis_overlap_ratio", "osm_overlap_ratio", "area_difference_m2"
+})
+
+
+def assert_evidence_packet_equivalent(actual, expected, *, rel_tol=1e-9, abs_tol=1e-9, path="$", in_strongest_pair=False):
+    """Compare live evidence packet against frozen baseline.
+
+    All structure, identifiers, classifications, booleans, strings, integers, and non-geometry
+    numeric values must match exactly. Only the five GEOS/PROJ-derived scalar overlap metrics
+    inside strongest_pair allow tight cross-platform floating-point tolerance.
+    """
+    if type(actual) is not type(expected):
+        raise AssertionError(f"Type mismatch at {path}: {type(actual).__name__} != {type(expected).__name__}")
+    if isinstance(expected, dict):
+        if set(actual) != set(expected):
+            raise AssertionError(f"Key mismatch at {path}: {set(actual) ^ set(expected)}")
+        for key in expected:
+            assert_evidence_packet_equivalent(
+                actual[key], expected[key], rel_tol=rel_tol, abs_tol=abs_tol,
+                path=f"{path}.{key}", in_strongest_pair=(in_strongest_pair or key == "strongest_pair"),
+            )
+    elif isinstance(expected, list):
+        if len(actual) != len(expected):
+            raise AssertionError(f"Length mismatch at {path}: {len(actual)} != {len(expected)}")
+        for idx, (a, b) in enumerate(zip(actual, expected)):
+            assert_evidence_packet_equivalent(
+                a, b, rel_tol=rel_tol, abs_tol=abs_tol,
+                path=f"{path}[{idx}]", in_strongest_pair=in_strongest_pair,
+            )
+    elif isinstance(expected, float):
+        field = path.rsplit(".", 1)[-1]
+        if in_strongest_pair and field in GEOMETRY_FLOAT_FIELDS:
+            if not (math.isfinite(actual) and math.isfinite(expected)
+                    and math.isclose(actual, expected, rel_tol=rel_tol, abs_tol=abs_tol)):
+                raise AssertionError(f"Geometry metric drift at {path}: {actual!r} vs {expected!r}")
+        elif actual != expected:
+            raise AssertionError(f"Exact float mismatch at {path}: {actual!r} != {expected!r}")
+    elif actual != expected:
+        raise AssertionError(f"Value mismatch at {path}: {actual!r} != {expected!r}")
 
 
 def read(path):
@@ -195,7 +238,10 @@ def focused():
         rejected(lambda: session.submit(approve(old)), "expired, changed, or already used")
         with patch("inspector_bridge.mock_proposal", return_value=actual):
             current = session.preview(inputs)
-            assert json.loads(json.loads(current["body"])["input"][0]["content"]) == evidence
+            assert_evidence_packet_equivalent(
+                json.loads(json.loads(current["body"])["input"][0]["content"]),
+                evidence,
+            )
             assert session.submit(approve(current))["explanation"]["case"] == "C0001"
             rejected(lambda: session.submit(approve(current)), "expired, changed, or already used")
         assert Session(0, False, workspace).info()["mode"] == "offline"
