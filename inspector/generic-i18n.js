@@ -495,7 +495,7 @@ Export filter references unknown case IDs.|导出筛选包含未知案例 ID。
     return str;
   }
   let locale="en";
-  try { if(localStorage.getItem("gis-copilot-language")==="zh-CN") locale="zh-CN"; } catch (_) {}
+  try { if((localStorage.getItem("gis-copilot-language")||localStorage.getItem("gis-point-language")||localStorage.getItem("gis-area-language"))==="zh-CN") locale="zh-CN";localStorage.setItem("gis-copilot-language",locale); } catch (_) {}
   const textBindings=new WeakMap(), attributeBindings=new WeakMap();
   function pair(en, zh) { return {en:String(en),zh:String(zh)}; }
   function record(value) { return value && typeof value==="object" && "en" in value ? value : pair(value,translate(value)); }
