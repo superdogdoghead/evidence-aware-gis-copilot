@@ -1,0 +1,330 @@
+{
+  "inputs_sha256": {
+    "osm-tagged-points.geojson": "7d8aa8aa9e83d71262b0cc32fe119363470140bca740a34bf1b4ea31f78a0335",
+    "nyc-primary.geojson": "cbf786379f42efd2143c4cbb0d11bcb4c270a6808ff68b3ef3517b4ddb11e7c6"
+  },
+  "runs": [
+    {
+      "mode": "expert",
+      "trial": 1,
+      "setup_to_current_seconds": 0.4017924409999978,
+      "setup_intents": [
+        "select_point_file",
+        "select_polygon_file",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    },
+    {
+      "mode": "guided",
+      "trial": 1,
+      "setup_to_current_seconds": 0.461461436000036,
+      "setup_intents": [
+        "select_two_files_once",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    },
+    {
+      "mode": "guided",
+      "trial": 2,
+      "setup_to_current_seconds": 0.3376786879999827,
+      "setup_intents": [
+        "select_two_files_once",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    },
+    {
+      "mode": "expert",
+      "trial": 2,
+      "setup_to_current_seconds": 0.2846175569999332,
+      "setup_intents": [
+        "select_point_file",
+        "select_polygon_file",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    },
+    {
+      "mode": "expert",
+      "trial": 3,
+      "setup_to_current_seconds": 0.3013953739999806,
+      "setup_intents": [
+        "select_point_file",
+        "select_polygon_file",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    },
+    {
+      "mode": "guided",
+      "trial": 3,
+      "setup_to_current_seconds": 0.36327373999995416,
+      "setup_intents": [
+        "select_two_files_once",
+        "declare_representative",
+        "run_exact_relation"
+      ],
+      "default_radius_m": 0,
+      "audit_sha256": "f44af6f28f529e2e529b3a1005828b97b9a791bf7350413b6091593a4fe32203",
+      "counts": {
+        "boundary_unique": 0,
+        "candidate_edges": 47,
+        "interior_unique": 47,
+        "invalid": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "nearest_competing_points": 0,
+        "no_candidate": 55,
+        "point_duplicate_geometry_rows": 0,
+        "point_duplicate_id_rows": 0,
+        "points_invalid": 0,
+        "points_total": 102,
+        "points_valid": 102,
+        "polygon_duplicate_geometry_rows": 0,
+        "polygon_duplicate_id_rows": 0,
+        "polygons_invalid": 0,
+        "polygons_multiple_unique_interior_points": 13,
+        "polygons_total": 39,
+        "polygons_valid": 39,
+        "polygons_zero_direct_covering_points": 20,
+        "polygons_zero_unique_interior_points": 20,
+        "precision_notice_rows": 0
+      },
+      "delivery_intents": [
+        "note",
+        "select_polygon",
+        "set_filter",
+        "download_json",
+        "download_csv",
+        "download_gpkg",
+        "save_project"
+      ]
+    }
+  ],
+  "median_seconds": {
+    "expert": 0.3013953739999806,
+    "guided": 0.36327373999995416
+  },
+  "common_audit_and_deliverables": true,
+  "historical_lock_and_grid_block": true,
+  "verified_reopen_json_csv": true,
+  "mobile_390px_zh": true,
+  "generic_task_entry": true,
+  "bom_and_invalid_utf8_blocked": true,
+  "external_requests": [],
+  "browser_errors": [],
+  "timing_scope": "Automated browser setup through current audit; server/browser start, user thinking, review and delivery excluded. Not a human-efficiency measure.",
+  "baseline_commit": "b51b1cf2fe7a846a216cd8bc520b9a8b88faec19",
+  "runtime": {
+    "python": "3.12.16",
+    "chromium": "156.0.8078.159",
+    "shapely": "2.2.0",
+    "pyproj": "3.8.0",
+    "platform": "Linux cloud isolated"
+  },
+  "regressions": {
+    "baseline_tests": 107,
+    "baseline_passed": 106,
+    "candidate_tests": 114,
+    "candidate_passed": 113,
+    "new_focused_passed": 7,
+    "unchanged_failure": "test_target_overlap_outside_source_warns_without_blocking: hard equality 100.00000000000003 != 100 (same on both baseline and candidate)",
+    "focused_suite": "blocked by same pre-existing hard equality; no test/algorithm edit",
+    "passed_browser": [
+      "generic_browser",
+      "g41_browser",
+      "g42_browser",
+      "g51_browser",
+      "g52_browser",
+      "zh_review_browser",
+      "owner_ux_browser",
+      "shared_language_browser",
+      "point_project_browser",
+      "area_project_browser",
+      "result_binding_browser (synthetic display-only context, genuine analytical samples)",
+      "review_gpkg_browser"
+    ],
+    "map_node": "PASS",
+    "not_rerun": [
+      "original licensed context dependent point/reference/drilldown browser fixtures (not available on cloud)",
+      "transfer_browser real same-source dataset (not available on cloud)"
+    ]
+  }
+}

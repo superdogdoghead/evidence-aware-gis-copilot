@@ -28,7 +28,7 @@ FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/h
          }}
 FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
               "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript")})
-FILES.update({"/point-review": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
+FILES.update({"/point-review": ("point.html", "text/html"), "/point-review?guided=1": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
               "/point.js": ("point.js", "text/javascript")})
 FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("area.css", "text/css"),
               "/area.js": ("area.js", "text/javascript")})
@@ -308,6 +308,9 @@ class Handler(BaseHTTPRequestHandler):
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)
             return {"result": result, "csv": export_area_csv(result)}
+        if path == "/api/guided-point-preflight":
+            from generic_guided_preflight import guided_point_preflight
+            return guided_point_preflight(value)
         if path == "/api/point-review":
             from generic_point_review import analyze_points, export_point_csv
             result = analyze_points(**value)
