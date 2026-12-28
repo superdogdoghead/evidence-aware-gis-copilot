@@ -1,0 +1,588 @@
+{
+  "baseline_remote": "b51b1cf2fe7a846a216cd8bc520b9a8b88faec19",
+  "local_test_tree": "9fd306da2a755f51b2675d05e9bb959711e8cc78",
+  "source_sha256": {
+    "osm-tagged-points.geojson": "7d8aa8aa9e83d71262b0cc32fe119363470140bca740a34bf1b4ea31f78a0335",
+    "nyc-primary.geojson": "cbf786379f42efd2143c4cbb0d11bcb4c270a6808ff68b3ef3517b4ddb11e7c6",
+    "census-tracts.geojson": "eeeec8cb2cc4929571221d09f93836a480665ae8aab33dd23a0dec3ff826cc40",
+    "voting-districts.geojson": "ecf5640102983ebeafdf32f34e8abd4768b6c7b41395b131d844960a32473539"
+  },
+  "python": {
+    "runs": [
+      {
+        "compute_seconds": 0.009495999998762272,
+        "worker_io_compute_export_seconds": 0.24097279999841703,
+        "fresh_process_end_to_end_seconds": 0.7028071000022464
+      },
+      {
+        "compute_seconds": 0.010207300001638941,
+        "worker_io_compute_export_seconds": 0.24692890000005718,
+        "fresh_process_end_to_end_seconds": 0.6876376000000164
+      },
+      {
+        "compute_seconds": 0.009609699998691212,
+        "worker_io_compute_export_seconds": 0.2389199000026565,
+        "fresh_process_end_to_end_seconds": 0.6843240000016522
+      }
+    ],
+    "median": {
+      "compute_seconds": 0.009609699998691212,
+      "worker_io_compute_export_seconds": 0.24097279999841703,
+      "fresh_process_end_to_end_seconds": 0.6876376000000164
+    },
+    "versions": {
+      "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "shapely": "2.2.0",
+      "pyproj": "3.8.0",
+      "pyogrio": "0.13.0",
+      "gdal": "3.12.4"
+    },
+    "result_summary": {
+      "point0": {
+        "interior_unique": 47,
+        "boundary_unique": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 0,
+        "no_candidate": 55,
+        "edges": 47
+      },
+      "point25": {
+        "interior_unique": 47,
+        "boundary_unique": 0,
+        "multiple_candidates": 0,
+        "nearest_candidate": 14,
+        "no_candidate": 41,
+        "edges": 80
+      },
+      "area": {
+        "source_total": 8415.0,
+        "allocated_total": 5683.724014271155,
+        "residual_total": 2731.2759857288447,
+        "conservation_error": 0.0,
+        "edges": 7
+      }
+    },
+    "scope": "three fresh processes, combined tasks; includes local artifact write, not setup or human time"
+  },
+  "copilot": {
+    "conditions": {
+      "commit": "06fbb407ae0614b620eabf8410778e6b75a370ae",
+      "tree": "9fd306da2a755f51b2675d05e9bb959711e8cc78",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.10",
+      "condition": "Headless local Chromium; fresh context and ephemeral loopback server per repetition; shared browser process; automated actions via Playwright. Stages include task action/wait/output I/O; no browser startup, screenshot, independent validation or human cognitive/time claim. Negative checks separately timed. Warm OS cache possible; no outlier exclusion.",
+      "browser": "159.0.8154.113"
+    },
+    "results": {
+      "point": {
+        "task_ms": {
+          "median": 1533.494,
+          "range": [
+            1444.742,
+            2412.834
+          ],
+          "all": [
+            2412.834,
+            1444.742,
+            1533.494
+          ]
+        },
+        "stages_ms": {
+          "open_configure_run": {
+            "median": 316.802,
+            "range": [
+              297.348,
+              609.93
+            ],
+            "all": [
+              609.93,
+              297.348,
+              316.802
+            ]
+          },
+          "radius_25_rerun": {
+            "median": 169.963,
+            "range": [
+              165.216,
+              196.217
+            ],
+            "all": [
+              196.217,
+              169.963,
+              165.216
+            ]
+          },
+          "case_review": {
+            "median": 60.458,
+            "range": [
+              58.301,
+              60.622
+            ],
+            "all": [
+              60.622,
+              60.458,
+              58.301
+            ]
+          },
+          "save_and_download": {
+            "median": 476.606,
+            "range": [
+              405.347,
+              716.778
+            ],
+            "all": [
+              716.778,
+              405.347,
+              476.606
+            ]
+          },
+          "reload_rebind_reexport": {
+            "median": 516.569,
+            "range": [
+              511.626,
+              829.287
+            ],
+            "all": [
+              829.287,
+              511.626,
+              516.569
+            ]
+          },
+          "negative_checks": {
+            "median": 266.627,
+            "range": [
+              245.106,
+              304.188
+            ],
+            "all": [
+              304.188,
+              266.627,
+              245.106
+            ]
+          }
+        },
+        "successful_semantic_intents": [
+          24,
+          24,
+          24
+        ],
+        "negative_semantic_intents": [
+          8,
+          8,
+          8
+        ],
+        "independent": {
+          "radius_0": {
+            "counts": {
+              "interior_unique": 47,
+              "boundary_unique": 0,
+              "multiple_candidates": 0,
+              "nearest_candidate": 0,
+              "no_candidate": 55
+            },
+            "edges": 47,
+            "points": 102,
+            "polygons": 39,
+            "distance_crs": "+proj=aeqd +lat_0=40.677510200000 +lon_0=-74.006999584730 +datum=WGS84 +units=m +no_defs +type=crs"
+          },
+          "radius_25": {
+            "counts": {
+              "interior_unique": 47,
+              "boundary_unique": 0,
+              "multiple_candidates": 0,
+              "nearest_candidate": 14,
+              "no_candidate": 41
+            },
+            "edges": 80,
+            "points": 102,
+            "polygons": 39,
+            "distance_crs": "+proj=aeqd +lat_0=40.677510200000 +lon_0=-74.006999584730 +datum=WGS84 +units=m +no_defs +type=crs"
+          }
+        },
+        "source_hashes": {
+          "osm-tagged-points.geojson": "7d8aa8aa9e83d71262b0cc32fe119363470140bca740a34bf1b4ea31f78a0335",
+          "nyc-primary.geojson": "cbf786379f42efd2143c4cbb0d11bcb4c270a6808ff68b3ef3517b4ddb11e7c6"
+        },
+        "exact_current_shas": [
+          "6197ad508a2ae6c88e544311b1a936f20907d764e69c4fbc9bdfeb753fd2e756",
+          "6197ad508a2ae6c88e544311b1a936f20907d764e69c4fbc9bdfeb753fd2e756",
+          "6197ad508a2ae6c88e544311b1a936f20907d764e69c4fbc9bdfeb753fd2e756"
+        ]
+      },
+      "area": {
+        "task_ms": {
+          "median": 1262.13,
+          "range": [
+            1220.783,
+            1456.172
+          ],
+          "all": [
+            1456.172,
+            1220.783,
+            1262.13
+          ]
+        },
+        "stages_ms": {
+          "open_configure_run": {
+            "median": 311.936,
+            "range": [
+              310.824,
+              326.095
+            ],
+            "all": [
+              326.095,
+              311.936,
+              310.824
+            ]
+          },
+          "case_review": {
+            "median": 74.558,
+            "range": [
+              65.553,
+              75.833
+            ],
+            "all": [
+              75.833,
+              65.553,
+              74.558
+            ]
+          },
+          "save_and_download": {
+            "median": 359.484,
+            "range": [
+              349.587,
+              418.46
+            ],
+            "all": [
+              418.46,
+              349.587,
+              359.484
+            ]
+          },
+          "reload_rebind_reexport": {
+            "median": 517.264,
+            "range": [
+              493.707,
+              635.784
+            ],
+            "all": [
+              635.784,
+              493.707,
+              517.264
+            ]
+          },
+          "negative_checks": {
+            "median": 283.155,
+            "range": [
+              279.278,
+              302.563
+            ],
+            "all": [
+              302.563,
+              279.278,
+              283.155
+            ]
+          }
+        },
+        "successful_semantic_intents": [
+          24,
+          24,
+          24
+        ],
+        "negative_semantic_intents": [
+          9,
+          9,
+          9
+        ],
+        "independent": {
+          "source_total": 8415,
+          "allocated": 5683.724014271155,
+          "residual": 2731.2759857288447,
+          "edges": 7,
+          "area_crs": "+proj=laea +lat_0=40.677708000195 +lon_0=-74.007276999670 +datum=WGS84 +units=m +no_defs +type=crs"
+        },
+        "source_hashes": {
+          "census-tracts.geojson": "eeeec8cb2cc4929571221d09f93836a480665ae8aab33dd23a0dec3ff826cc40",
+          "voting-districts.geojson": "ecf5640102983ebeafdf32f34e8abd4768b6c7b41395b131d844960a32473539"
+        },
+        "exact_current_shas": [
+          "0dd019ad205e92b5ef8f44d2eab3eb0c5b2eaef28279355abf10e67757d368e6",
+          "0dd019ad205e92b5ef8f44d2eab3eb0c5b2eaef28279355abf10e67757d368e6",
+          "0dd019ad205e92b5ef8f44d2eab3eb0c5b2eaef28279355abf10e67757d368e6"
+        ]
+      }
+    },
+    "successful_intents": 24,
+    "negative_intents": {
+      "point": 8,
+      "area": 9
+    },
+    "zero_external_requests": true,
+    "scope": "headless UI successful task incl save/reopen/download; not startup or human time"
+  },
+  "qgis": {
+    "qgis": "3.40.6-Bratislava",
+    "source_sha256": {
+      "osm-tagged-points.geojson": "7d8aa8aa9e83d71262b0cc32fe119363470140bca740a34bf1b4ea31f78a0335",
+      "nyc-primary.geojson": "cbf786379f42efd2143c4cbb0d11bcb4c270a6808ff68b3ef3517b4ddb11e7c6",
+      "census-tracts.geojson": "eeeec8cb2cc4929571221d09f93836a480665ae8aab33dd23a0dec3ff826cc40",
+      "voting-districts.geojson": "ecf5640102983ebeafdf32f34e8abd4768b6c7b41395b131d844960a32473539"
+    },
+    "runs": [
+      {
+        "point": {
+          "points": 102,
+          "polygons": 39,
+          "states": {
+            "no_candidate": 55,
+            "interior_unique": 47
+          },
+          "edges": 47,
+          "radius25_edges": 80,
+          "radius25_points": 14,
+          "aeqd": "+proj=aeqd +lat_0=40.677510200000 +lon_0=-74.006999584730 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "point_review": 102,
+            "polygon_review": 39,
+            "candidate_edges": 47
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.26627392700004293
+        },
+        "area": {
+          "sources": 2,
+          "targets": 4,
+          "edges": 7,
+          "source_total": 8415.0,
+          "allocated_estimate": 5683.724014266438,
+          "residual_total": 2731.2759857335623,
+          "conservation_error": 0.0,
+          "laea": "+proj=laea +lat_0=40.677708000195 +lon_0=-74.007276999670 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "source_allocation": 2,
+            "target_allocation": 4,
+            "allocation_edges": 7
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.2110807189999946
+        }
+      },
+      {
+        "point": {
+          "points": 102,
+          "polygons": 39,
+          "states": {
+            "no_candidate": 55,
+            "interior_unique": 47
+          },
+          "edges": 47,
+          "radius25_edges": 80,
+          "radius25_points": 14,
+          "aeqd": "+proj=aeqd +lat_0=40.677510200000 +lon_0=-74.006999584730 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "point_review": 102,
+            "polygon_review": 39,
+            "candidate_edges": 47
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.13765311799994606
+        },
+        "area": {
+          "sources": 2,
+          "targets": 4,
+          "edges": 7,
+          "source_total": 8415.0,
+          "allocated_estimate": 5683.724014266438,
+          "residual_total": 2731.2759857335623,
+          "conservation_error": 0.0,
+          "laea": "+proj=laea +lat_0=40.677708000195 +lon_0=-74.007276999670 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "source_allocation": 2,
+            "target_allocation": 4,
+            "allocation_edges": 7
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.12031778400000803
+        }
+      },
+      {
+        "point": {
+          "points": 102,
+          "polygons": 39,
+          "states": {
+            "no_candidate": 55,
+            "interior_unique": 47
+          },
+          "edges": 47,
+          "radius25_edges": 80,
+          "radius25_points": 14,
+          "aeqd": "+proj=aeqd +lat_0=40.677510200000 +lon_0=-74.006999584730 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "point_review": 102,
+            "polygon_review": 39,
+            "candidate_edges": 47
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.1508655030000341
+        },
+        "area": {
+          "sources": 2,
+          "targets": 4,
+          "edges": 7,
+          "source_total": 8415.0,
+          "allocated_estimate": 5683.724014266438,
+          "residual_total": 2731.2759857335623,
+          "conservation_error": 0.0,
+          "laea": "+proj=laea +lat_0=40.677708000195 +lon_0=-74.007276999670 +datum=WGS84 +units=m +no_defs +type=crs",
+          "delivery": {
+            "source_allocation": 2,
+            "target_allocation": 4,
+            "allocation_edges": 7
+          },
+          "project_reopen_note_verified": true,
+          "elapsed_seconds": 0.11424418400002878
+        }
+      }
+    ],
+    "scope": "Actual QGIS native Processing engine with scripted steps, not GUI human timing; cloud hardware different. No ground truth claim."
+  },
+  "cross_route": {
+    "run1": {
+      "point0": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 47,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "point25": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 80,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "area": {
+        "source_rows": 2,
+        "target_rows": 4,
+        "edge_rows": 7,
+        "all_ids_and_values_match": true,
+        "max_abs_field_delta": {
+          "source.source_value": 0,
+          "source.area_m2": 0.0,
+          "source.allocated_estimate": 0.0,
+          "source.residual_total": 0.0,
+          "source.coverage_fraction": 0.0,
+          "target.allocated_estimate": 0.0,
+          "target.coverage_fraction": 0.0,
+          "edges.intersection_area_m2": 0.0,
+          "edges.weight": 0.0,
+          "edges.allocation_estimate": 0.0
+        }
+      }
+    },
+    "run2": {
+      "point0": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 47,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "point25": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 80,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "area": {
+        "source_rows": 2,
+        "target_rows": 4,
+        "edge_rows": 7,
+        "all_ids_and_values_match": true,
+        "max_abs_field_delta": {
+          "source.source_value": 0,
+          "source.area_m2": 0.0,
+          "source.allocated_estimate": 0.0,
+          "source.residual_total": 0.0,
+          "source.coverage_fraction": 0.0,
+          "target.allocated_estimate": 0.0,
+          "target.coverage_fraction": 0.0,
+          "edges.intersection_area_m2": 0.0,
+          "edges.weight": 0.0,
+          "edges.allocation_estimate": 0.0
+        }
+      }
+    },
+    "run3": {
+      "point0": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 47,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "point25": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 80,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "area": {
+        "source_rows": 2,
+        "target_rows": 4,
+        "edge_rows": 7,
+        "all_ids_and_values_match": true,
+        "max_abs_field_delta": {
+          "source.source_value": 0,
+          "source.area_m2": 0.0,
+          "source.allocated_estimate": 0.0,
+          "source.residual_total": 0.0,
+          "source.coverage_fraction": 0.0,
+          "target.allocated_estimate": 0.0,
+          "target.coverage_fraction": 0.0,
+          "edges.intersection_area_m2": 0.0,
+          "edges.weight": 0.0,
+          "edges.allocation_estimate": 0.0
+        }
+      }
+    },
+    "qgis": {
+      "point0": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 47,
+        "max_abs_distance_delta_m": 0.0,
+        "all_status_id_and_edges_match": true
+      },
+      "point25": {
+        "point_rows": 102,
+        "polygon_rows": 39,
+        "edge_rows": 80,
+        "max_abs_distance_delta_m": 2.189796788343301e-09,
+        "all_status_id_and_edges_match": true
+      },
+      "area": {
+        "source_rows": 2,
+        "target_rows": 4,
+        "edge_rows": 7,
+        "all_ids_and_values_match": true,
+        "max_abs_field_delta": {
+          "source.source_value": 0.0,
+          "source.area_m2": 1.5002733562141657e-06,
+          "source.allocated_estimate": 8.65020410856232e-09,
+          "source.residual_total": 8.65020410856232e-09,
+          "source.coverage_fraction": 2.2575274982727933e-12,
+          "target.allocated_estimate": 1.2180748854007106e-08,
+          "target.coverage_fraction": 2.652766895039349e-12,
+          "edges.intersection_area_m2": 6.867194315418601e-07,
+          "edges.weight": 1.825373185937451e-12,
+          "edges.allocation_estimate": 1.2180748854007106e-08
+        }
+      }
+    }
+  },
+  "scope": "Small public fixed dataset verification, no human efficiency or accuracy/generalization claim"
+}
