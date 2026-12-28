@@ -81,6 +81,14 @@ class LocalResearch:
             crs, _ = engine.projectors(bundles, berlin=False)
             aoi = bbox_aoi_from_analysis(data.get("bounds"), crs)
             return dict(mode=MODE, aoi=aoi)
+        if action in ("context", "context_location"):
+            # Presentation-only: no file writes, evidence mutation or network calls.
+            from generic_reference import project_reference, map_location
+            require(set(bundles) == set(ROLES.values()), "Open both layers first")
+            crs, _ = engine.projectors(bundles, berlin=False)
+            if action == "context":
+                return dict(mode=MODE, reference=project_reference(data.get("geojson"), crs))
+            return dict(mode=MODE, location=map_location(data.get("centre"), data.get("bounds"), crs))
         if action == "preflight":
             require(self.current and data.get("snapshot") == self.current["sha256"], "Stale snapshot")
             require(set(bundles) == set(ROLES.values()), "Open both layers first")

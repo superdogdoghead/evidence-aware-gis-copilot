@@ -3,6 +3,24 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Point-to-polygon review|点与面对应审核
+Locating map centre locally...|正在本地计算地图中心……
+Open location in OpenStreetMap ↗|在 OpenStreetMap 中查看位置 ↗
+External site · location and IP shared|外部网站 · 将提供位置及 IP
+Offline reference map|离线参考底图
+Load local WGS84 GeoJSON roads and named places (lines / points). Context only; no online tiles, no effect on analysis or saved evidence.|载入本地 WGS84 GeoJSON 道路和地名（线／点）。仅用于定位，不请求在线瓦片，不影响分析或保存的证据。
+Local reference GeoJSON|本地参考 GeoJSON
+Show reference|显示参考图层
+Remove reference|移除参考图层
+No reference loaded|尚未载入参考图层
+Opening the OSM link leaves this local app and shares map location and your IP with OpenStreetMap. No requests are made unless you open it.|打开 OSM 链接将离开本地应用，并向 OpenStreetMap 提供地图位置与您的 IP。只有主动打开才会访问。
+Local context ·|本地参考 ·
+Choose local reference file|选择本地参考文件
+Map location unavailable for this view|当前视图无法获得地图位置
+Open both layers first|请先打开两个图层
+Reference must be a WGS84 GeoJSON FeatureCollection|参考图层必须是 WGS84 GeoJSON FeatureCollection
+Reference must be WGS84 GeoJSON (longitude / latitude)|参考图层必须为 WGS84 GeoJSON（经度／纬度）
+Reference supports only LineString / MultiLineString / Point|参考图层仅支持线、多线或点
 Generic Spatial Research · Spatial Data Inspector|通用空间研究 · 空间数据检查器
 Spatial Data Inspector|空间数据检查器
 Building Research|建筑研究（英文）

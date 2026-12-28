@@ -28,6 +28,8 @@ FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/h
          }}
 FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
               "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript")})
+FILES.update({"/point-review": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
+              "/point.js": ("point.js", "text/javascript")})
 PREVIEW_SECONDS = 180
 
 
@@ -248,6 +250,10 @@ class Handler(BaseHTTPRequestHandler):
     def workspace_action(self, path, value):
         session = self.server.session
         workspace = session.workspace
+        if path == "/api/point-review":
+            from generic_point_review import analyze_points, export_point_csv
+            result = analyze_points(**value)
+            return {"result": result, "csv": export_point_csv(result)}
         if path == "/api/open":
             session.invalidate()
             return {"layers": workspace.open(value)}

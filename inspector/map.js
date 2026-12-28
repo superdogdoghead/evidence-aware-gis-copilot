@@ -12,7 +12,7 @@ function geometryBounds(geometry) {
 }
 
 class FootprintMap {
-  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors, baseStyles}) {
+  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors, baseStyles, drawReference}) {
     this.data = data;
     this.stage = stage;
     this.canvas = canvas;
@@ -26,6 +26,7 @@ class FootprintMap {
     this.onMove = onMove;
     this.colors = colors;
     this.baseStyles = baseStyles;
+    this.drawReference = drawReference;
     this.setData(data);
     this.drag = null;
     this.pending = null;
@@ -247,6 +248,7 @@ class FootprintMap {
     ctx.lineJoin = "round";
     this.stroke(this.window, "#829387", 1.15, [5, 3], "#fafbf6");
     this.stroke(this.roads, "#dce3d8", 1.4);
+    if (this.drawReference) this.drawReference(this);
     for (const source of this.sources) {
       let drawn = 0;
       if (this.enabled(source)) {

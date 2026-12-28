@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/generic.css">
 <script defer src="/map.js"></script><script defer src="/generic-i18n.js"></script><script defer src="/generic.js"></script>
 </head><body>
-<header><strong>Spatial Data Inspector</strong><a href="/">Building Research</a><b>Generic Spatial Research</b>
+<header><strong>Spatial Data Inspector</strong><a href="/">Building Research</a><b>Generic Spatial Research</b><a href="/point-review" target="_blank" rel="noopener">Point-to-polygon review</a>
 <label class="language-picker"><span>Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label>
 <label class="project-picker"><input id="project" type="file" accept=".json" class="file"></label></header>
 <nav><button id="import">1 &nbsp; Import</button><button id="explore">2 &nbsp; Explore</button>
@@ -69,6 +69,14 @@
 <div id="workflowGuide" class="workflow-guide" hidden aria-label="Next steps for evidence review">
 <div class="workflow-guide-text"><strong id="guideHeadline">What to do next</strong><p id="guideNote"></p></div>
 <div class="workflow-actions"><button id="guideSpatial" type="button">Review spatial cues</button><button id="guideAttributes" type="button">Check attributes</button><button id="guideDeliver" type="button">Save / export evidence</button></div></div>
+<div class="geo-context" id="geoContext" hidden>
+<div class="geo-location"><span id="mapLocation">Locating map centre locally...</span><a id="openOsmLocation" target="_blank" rel="noopener noreferrer" hidden>Open location in OpenStreetMap ↗</a><small id="externalPrivacy" hidden>External site · location and IP shared</small></div>
+<details id="referencePanel"><summary>Offline reference map</summary>
+<p>Load local WGS84 GeoJSON roads and named places (lines / points). Context only; no online tiles, no effect on analysis or saved evidence.</p>
+<label>Local reference GeoJSON<input id="referenceFile" type="file" accept=".geojson,.json"></label>
+<div class="reference-controls"><label><input id="referenceVisible" type="checkbox" disabled> Show reference</label><button id="referenceClear" type="button" disabled>Remove reference</button><span id="referenceStatus">No reference loaded</span></div>
+<p class="reference-privacy">Opening the OSM link leaves this local app and shares map location and your IP with OpenStreetMap. No requests are made unless you open it.</p>
+</details></div>
 <div id="stage"><canvas id="canvas" aria-label="Local footprints. Select candidates from the list below."></canvas>
 <div id="empty"><div id="welcome" class="welcome-content">
 <p class="welcome-eyebrow">Evidence-aware GIS Copilot · Spatial data QA</p>
@@ -78,7 +86,7 @@
 <div class="welcome-actions"><button id="startImport" type="button" class="primary">Import my two datasets →</button><button id="demo" type="button">Try synthetic example (no files) →</button></div>
 <small>Polygon / MultiPolygon inputs only. No automatic entity identity or verified missing-data claim.</small>
 </div><div id="mapEmptyStatus" hidden></div></div>
-<div class="tools" hidden id="tools"><span id="scale"></span><label id="reviewOverlayLabel" hidden><input type="checkbox" id="reviewOverlay" checked> Highlight filtered review cases</label><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
+<div id="referenceCredit" class="reference-credit" hidden><span>Local context · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> · ODbL 1.0</span></div><div class="tools" hidden id="tools"><span id="scale"></span><label id="reviewOverlayLabel" hidden><input type="checkbox" id="reviewOverlay" checked> Highlight filtered review cases</label><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
 <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div id="candidates" hidden><div class="bar filters"><strong id="count"></strong>
 <select id="filterRelation" aria-label="Filter by relation">

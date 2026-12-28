@@ -4,3 +4,7 @@ __pycache__/
 *.gis-project.json
 !demo/fictional-research.gis-project.json
 data/
+
+# Local-only owner review inputs, logs and browser captures
+/local-public-nyc-review/
+/local-runtime/

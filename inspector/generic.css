@@ -194,3 +194,19 @@ html[lang="zh-CN"]{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK
   .workflow-guide{margin:0 6px 5px;padding:6px}.workflow-actions{gap:3px}.workflow-actions button{font-size:10px;padding:5px}
   article{height:86vh;min-height:570px}
 }
+
+/* Optional orientation context. The analytical map stays in its original CRS. */
+.geo-context {padding:0 12px 6px;border-bottom:1px solid #d5e0e4;color:#45616d;font-size:11px}
+.geo-location {display:flex;align-items:flex-start;justify-content:space-between;gap:7px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.geo-location a {color:#086756;font-weight:650;white-space:normal}
+.geo-context details {margin:2px 0 0;padding:4px 0 0;border:0}
+.geo-context summary {font-size:11px;display:list-item}
+.geo-context p,.geo-context label {font-size:11px;margin:3px 0;line-height:1.35}
+.reference-controls {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.reference-controls button {font-size:11px;padding:4px 7px}
+.reference-privacy {color:#6b5630!important}
+.reference-credit {position:absolute;bottom:2px;left:2px;max-width:95%;padding:2px 5px;background:#fffe;font-size:10px;color:#29434d;z-index:1;pointer-events:auto;border-radius:3px}
+.reference-credit a {color:#285c70}
+#stage:has(.reference-credit:not([hidden])) .tools {bottom:23px}
+@media (max-width:720px) {.geo-context{padding:0 6px 4px}.geo-location{gap:2px}.reference-credit{font-size:9px}}
+.geo-location #externalPrivacy {color:#75562d;font-size:10px}

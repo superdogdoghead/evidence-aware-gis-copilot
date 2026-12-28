@@ -8,3 +8,6 @@ evaluation/frozen/** -text whitespace=blank-at-eol,space-before-tab,cr-at-eol
 provenance/manifests/** -text whitespace=blank-at-eol,space-before-tab,cr-at-eol
 fixtures/controlled-primary.geojson -text
 fixtures/controlled-comparison.gpkg -text
+
+# Provenance hash binds the original context fixture bytes across platforms.
+demo/fictional-map-context.geojson -text

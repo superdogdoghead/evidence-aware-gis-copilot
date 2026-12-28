@@ -350,17 +350,106 @@ function members() {
   const c=view.project.snapshot.result.cases.find(x=>x.id===selected);
   return slots.flatMap(source=>c.members[source].map(uid=>({source,uid,focused:true})));
 }
+// Presentation-only orientation, kept outside the analytical snapshot and exports.
+let localReference=null, locationTimer=null, locationKey="", locationGeneration=0;
+function clearReference() {
+  localReference=null;delete $("canvas").dataset.referenceFeatures;
+  $("referenceFile").value="";syncFileChooser($("referenceFile"));
+  $("referenceVisible").checked=false;$("referenceVisible").disabled=true;
+  $("referenceClear").disabled=true;$("referenceCredit").hidden=true;
+  I18N.set($("referenceStatus"),"No reference loaded");map?.drawSoon();
+}
+function referenceOverlap(reference, bounds) {
+  if(!bounds)return false;
+  const [x0,y0,x1,y1]=bounds;
+  const inBox=([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1;
+  return reference.points.some(p=>inBox(p.xy))||reference.lines.some(l=>l.xy.some(inBox)||l.xy.slice(1).some((p,i)=>{
+    const q=l.xy[i];return Math.min(p[0],q[0])<=x1&&Math.max(p[0],q[0])>=x0&&Math.min(p[1],q[1])<=y1&&Math.max(p[1],q[1])>=y0;
+  }));
+}
+function referenceStatus() {
+  const r=localReference;
+  if(!r)return;
+  const inside=referenceOverlap(r,view?.map?.bounds);
+  I18N.set($("referenceStatus"),I18N.pair(r.feature_count+" features · "+(inside?"context only":"outside current study extent (check area)"),
+    r.feature_count+" 个要素 · "+(inside?"仅供定位":"当前研究范围外（请核对区域）")));
+  $("referenceCredit").hidden=!$("referenceVisible").checked;
+}
+function drawReference(m) {
+  if(!localReference||!$("referenceVisible").checked||localReference.analysis_crs!==m.data.analysis_crs)return;
+  const {ctx}=m,{width,height}=m.size(),scale=m.camera.scale;
+  ctx.save();
+  // Projected world coordinates; the source polygons and reference share the exact same LAEA.
+  const roads=new Path2D();
+  for(const l of localReference.lines)m.trace(roads,l.xy,false);
+  m.stroke(roads,"#baa89a",5.5);m.stroke(roads,"#fff8e9",3.6);
+  const dots=new Path2D();
+  for(const p of localReference.points){dots.moveTo(p.xy[0]+3/scale,p.xy[1]);dots.arc(p.xy[0],p.xy[1],3/scale,0,Math.PI*2);}
+  m.stroke(dots,"#8b6d42",1.1,[],"#fff8e9");
+  ctx.restore();ctx.save();ctx.resetTransform();
+  const density=m.canvas.width/width;ctx.scale(density,density);
+  ctx.font="11px Segoe UI, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  const occupied=[], names=new Set();
+  function label(name,x,y){
+    if(!name||names.has(name)||x<20||y<13||x>width-20||y>height-13)return;
+    const w=ctx.measureText(name).width+8, b=[x-w/2,y-8,x+w/2,y+8];
+    if(b[0]<2||b[2]>width-2||occupied.some(a=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]))return;
+    occupied.push(b);names.add(name);ctx.lineWidth=3.5;ctx.strokeStyle="#fffef8";ctx.strokeText(name,x,y);ctx.fillStyle="#655446";ctx.fillText(name,x,y);
+  }
+  // Prefer one readable label per road name and avoid labels drawn on top of others.
+  for(const line of localReference.lines){
+    if(!line.name||names.has(line.name))continue;
+    let best=null, length=0;
+    for(let i=1;i<line.xy.length;i++){
+      const a=m.pixelAt(...line.xy[i-1]),b=m.pixelAt(...line.xy[i]);
+      const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(x>15&&x<width-15&&y>12&&y<height-12&&d>length){best=[x,y];length=d;}
+    }
+    if(best&&length>20)label(line.name,...best);
+  }
+  for(const p of localReference.points){const [x,y]=m.pixelAt(...p.xy);label(p.name,x,y-10);}
+  ctx.restore();
+  m.canvas.dataset.referenceFeatures=localReference.feature_count;
+}
+function scheduleMapLocation(){
+  if(!map?.camera||!view?.map?.bounds||!view.map.analysis_crs)return;
+  const {x,y,scale}=map.camera,{width,height}=map.size();
+  const key=[view.map.analysis_crs,x.toFixed(2),y.toFixed(2),scale.toFixed(4),Math.round(width),Math.round(height)].join("|");
+  if(key===locationKey)return;
+  locationKey=key;const generation=++locationGeneration;
+  clearTimeout(locationTimer);$("openOsmLocation").hidden=$("externalPrivacy").hidden=true;
+  locationTimer=setTimeout(async()=>{
+    try{
+      const b=[x-width/(2*scale),y-height/(2*scale),x+width/(2*scale),y+height/(2*scale)];
+      const {location:l}=await api("context_location",{centre:[x,y],bounds:b});
+      if(generation!==locationGeneration)return;
+      if(l.analysis_crs!==view?.map?.analysis_crs)return;
+      const lon=l.centre[0],lat=l.centre[1],ext=l.bounds.map(v=>v.toFixed(5));
+      const zoom=Math.max(2,Math.min(19,Math.round(Math.log2(156543.03392*Math.cos(lat*Math.PI/180)*scale))));
+      const msg="("+lon.toFixed(5)+", "+lat.toFixed(5)+")";
+      I18N.set($("mapLocation"),I18N.pair("Centre lon, lat "+msg+" · view W,S,E,N "+ext.join(", "),"中心经度、纬度 "+msg+" · 视域（西、南、东、北） "+ext.join(", ")));
+      I18N.attr($("openOsmLocation"),"title",I18N.pair("External site: shares selected map location and your IP", "外部网站：将提供所选地图位置与您的 IP"));
+      $("openOsmLocation").href="https://www.openstreetmap.org/?mlat="+lat.toFixed(5)+"&mlon="+lon.toFixed(5)+"#map="+zoom+"/"+lat.toFixed(5)+"/"+lon.toFixed(5);
+      $("openOsmLocation").hidden=$("externalPrivacy").hidden=false;
+    }catch(_){if(generation===locationGeneration){I18N.set($("mapLocation"),"Map location unavailable for this view");$("openOsmLocation").hidden=$("externalPrivacy").hidden=true;}}
+  },125);
+}
 function draw() {
   I18N.set($("mapTitle"),view.map?"Spatial review map":"Rebind sources");
-  $("canvas").hidden=$("tools").hidden=!view.map?.bounds;
+  $("canvas").hidden=$("tools").hidden=$("geoContext").hidden=!view.map?.bounds;
   $("empty").hidden=!!view.map?.bounds;
   if (!view.map?.bounds) {
+    locationKey="";locationGeneration++;clearTimeout(locationTimer);$("openOsmLocation").hidden=$("externalPrivacy").hidden=true;clearReference();
     showMapEmptyStatus(stale?"Historical evidence · rebind original files to restore map":"No eligible footprints");
     return;
   }
+  if(localReference && localReference.analysis_crs!==view.map.analysis_crs)clearReference();
+  if(localReference)referenceStatus();
+  locationKey="";locationGeneration++;clearTimeout(locationTimer);
+  I18N.set($("mapLocation"),"Locating map centre locally...");$("openOsmLocation").hidden=$("externalPrivacy").hidden=true;
   if (map) map.setData(view.map);
   else map=new FootprintMap({data:view.map,stage:$("stage"),canvas:$("canvas"),
-    renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";},
+    renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";scheduleMapLocation();},drawReference,
     enabled:s=>$(s).checked,active:reviewOverlay,inspected:members,onMove:()=>{},
     colors:{review:{color:"#986600"}},
     baseStyles:{alkis:{color:"#658174",fill:"#86a39822"},osm:{color:"#4d789d"}},
@@ -772,6 +861,14 @@ function evidence() {
     if(aoi) node(brief,"p",I18N.pair("Common study area (AOI): "+aoi.source_name,"共同研究区域（AOI）："+aoi.source_name));
     node(brief,"small","Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
   }
+  const analysis=node(panel,"section");analysis.className="analysis-capabilities quality-brief";
+  node(analysis,"strong",I18N.pair("What you can analyse now","当前可以分析什么"));
+  const dataStats=r.summary.spatial_summary;
+  if(dataStats) node(analysis,"p",I18N.pair("Spatial structure · "+dataStats.pairs.threshold_candidates+" threshold candidate pairs; review overlap, area differences and 1:1 / 1:N / N:M relations.", "空间结构 · "+dataStats.pairs.threshold_candidates+" 个阈值候选对，可复核重叠、面积差及一对一／一对多／多对多关系。"));
+  const mappings=r.summary.attribute_comparison?.mapping_count||0;
+  node(analysis,"p",mappings?I18N.pair("Attribute readiness · "+mappings+" mapped field pair(s); check semantic declarations, missing values, units and tolerance. Only comparable evaluations enter disagreement rates.", "属性可比性 · 已配对 "+mappings+" 组字段，可检查语义、缺失值、单位和容差，仅可比评估进入差异率。"):
+    I18N.pair("Attribute analysis not run · Pair comparable fields in Explore and declare their meanings / units before comparing.","尚未进行属性分析 · 在探索中配对字段并声明含义／单位后再比较。"));
+  node(analysis,"p",I18N.pair("Next: filter review cues, record a decision, then export a source-bound project or GIS review layers.","下一步：筛选复核线索，记录判断，再导出与数据源绑定的项目或 GIS 复核图层。"));
   const sumDetails = details(panel,"Quality summary · "+(r.summary.spatial_summary
     ? r.summary.spatial_summary.components.total_with_candidates+" candidate components · "+r.summary.spatial_summary.cases.no_candidate_records+" no candidate"
     : r.summary.case_count+" cases"));
@@ -1134,6 +1231,19 @@ $("clearAndLocate").onclick=()=>{
 };
 for (const s of slots) $(s).onchange=()=>map?.drawSoon();
 $("reviewOverlay").onchange=()=>map?.drawSoon();
+$("referenceVisible").onchange=()=>{referenceStatus();if(!$("referenceVisible").checked)delete $("canvas").dataset.referenceFeatures;map?.drawSoon();};
+$("referenceClear").onclick=()=>{clearReference();delete $("canvas").dataset.referenceFeatures;};
+$("referenceFile").onchange=async()=>{
+  const file=$("referenceFile").files[0];if(!file||!view?.map?.bounds)return;
+  try{
+    if(file.size>8*1024*1024)throw Error("Reference file exceeds 8 MiB");
+    const geojson=JSON.parse(await file.text());
+    const {reference:r}=await api("context",{geojson});
+    if(r.analysis_crs!==view?.map?.analysis_crs)throw Error("Map projection changed; select reference again");
+    localReference=r;$("referenceVisible").disabled=false;$("referenceVisible").checked=true;$("referenceClear").disabled=false;
+    referenceStatus();map.drawSoon();
+  } catch(e){clearReference();message(e.message,true);}
+};
 $("focusMap").onclick=()=>{setMapFocus($("focusMap").getAttribute("aria-pressed")!=="true"); if(view?.map?.bounds) map.fit(view.map.bounds,40);};
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
 $("plus").onclick=()=>map.zoom(1.5);
@@ -1162,5 +1272,6 @@ $("demo").onclick=()=>run(async()=>{
 slots.forEach(importBox);
 enhanceFileChooser($("project"),"Open project","Choose saved project file");
 enhanceFileChooser($("aoiFile"),"Choose file…","Choose AOI file");
+enhanceFileChooser($("referenceFile"),"Choose file…","Choose local reference file");
 page("import");
 run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});

@@ -65,7 +65,7 @@ def geometry(bundles, config, cases=None):
             require(set(links) == set(group) and len(group) == sum(len(c["members"][slot]) for c in cases))
         features[slot] = {uid: dict(shape=engine.drawing(g), case=links.get(uid)) for uid, g in group.items()}
     all_shapes = [g for group in groups.values() for g in group.values()] + aoi_shapes
-    return dict(mode=MODE, features=features, window=aoi_window, context=[],
+    return dict(mode=MODE, features=features, window=aoi_window, context=[], analysis_crs=crs,
                 bounds=engine.union_bounds(all_shapes))
 
 
