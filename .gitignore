@@ -8,3 +8,5 @@ data/
 # Local-only owner review inputs, logs and browser captures
 /local-public-nyc-review/
 /local-runtime/
+
+/local-public-area-review/

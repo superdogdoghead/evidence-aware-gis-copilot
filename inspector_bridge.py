@@ -30,6 +30,8 @@ FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generi
               "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript")})
 FILES.update({"/point-review": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
               "/point.js": ("point.js", "text/javascript")})
+FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("area.css", "text/css"),
+              "/area.js": ("area.js", "text/javascript")})
 PREVIEW_SECONDS = 180
 
 
@@ -250,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
     def workspace_action(self, path, value):
         session = self.server.session
         workspace = session.workspace
+        if path == "/api/area-allocation":
+            from generic_area_allocation import allocate_area, export_area_csv
+            result = allocate_area(**value)
+            return {"result": result, "csv": export_area_csv(result)}
         if path == "/api/point-review":
             from generic_point_review import analyze_points, export_point_csv
             result = analyze_points(**value)

@@ -4,6 +4,7 @@
 const I18N = (() => {
   const pairs = `
 Point-to-polygon review|点与面对应审核
+Area total allocation|区域总量分配
 Locating map centre locally...|正在本地计算地图中心……
 Open location in OpenStreetMap ↗|在 OpenStreetMap 中查看位置 ↗
 External site · location and IP shared|外部网站 · 将提供位置及 IP
