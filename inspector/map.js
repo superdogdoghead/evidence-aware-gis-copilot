@@ -12,7 +12,7 @@ function geometryBounds(geometry) {
 }
 
 class FootprintMap {
-  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors}) {
+  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors, baseStyles}) {
     this.data = data;
     this.stage = stage;
     this.canvas = canvas;
@@ -25,6 +25,7 @@ class FootprintMap {
     this.onHits = onHits;
     this.onMove = onMove;
     this.colors = colors;
+    this.baseStyles = baseStyles;
     this.setData(data);
     this.drag = null;
     this.pending = null;
@@ -251,8 +252,11 @@ class FootprintMap {
       if (this.enabled(source)) {
         const isAlkis = source === "alkis";
         for (const {path} of this.shapes[source].values()) {
-          this.stroke(path, isAlkis ? "#9ba9a0" : "#6f8da28a",
-            scale < 1 ? 0.68 : 0.95, isAlkis || scale < 0.9 ? [] : [3, 2], isAlkis ? "#a5b4a317" : undefined);
+          const custom=this.baseStyles?.[source];
+          this.stroke(path, custom?.color ?? (isAlkis ? "#9ba9a0" : "#6f8da28a"),
+            custom ? (scale < 1 ? 0.85 : 1.15) : (scale < 1 ? 0.68 : 0.95),
+            isAlkis || (!custom && scale < 0.9) ? [] : [3, 2],
+            custom?.fill ?? (isAlkis ? "#a5b4a317" : undefined));
           drawn++;
         }
       }

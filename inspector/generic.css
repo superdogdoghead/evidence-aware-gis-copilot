@@ -106,3 +106,23 @@ main {height:calc(100dvh - 156px)}
 #list [aria-current=true] {border-color:#08725f}
 @media(max-width:1000px){main{height:auto}}
 @media(max-width:720px){header{gap:6px;padding:8px}#empty{inset:12% 5% auto}}
+
+/* Current-snapshot review navigation. The numbers are case counts, not accuracy. */
+.review-overview {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 12px 7px;background:#fff}
+.review-overview-card {text-align:left;min-width:0;padding:7px 8px;border-color:#d5e0e4;background:#f4f8f9;line-height:1.2}
+.review-overview-card span {display:block;font-size:11px;color:#486473;overflow-wrap:anywhere;margin-top:3px}
+.review-overview-card b {font-size:20px;display:block;color:#173044}
+.review-overview-card[aria-pressed=true] {border-color:#08725f;box-shadow:inset 0 -3px #08725f;background:#e6f4ee}
+.review-overview-note {grid-column:1/-1;margin:0;font-size:11px}
+.case-summary {border:1px solid #d5e0e4;border-radius:8px;padding:10px;background:#f3f8f8;margin:8px 0}
+.case-metrics {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.case-metrics div {background:white;border-radius:6px;padding:5px 8px}
+.case-metrics b {display:block;font-size:16px}
+#reviewOverlayLabel {background:#fffaf0;color:#805600;padding:4px 7px;border-radius:5px;font-size:11px;margin:0}
+@media(max-width:720px){.review-overview {grid-template-columns:repeat(2,minmax(0,1fr))}.review-overview-card b{font-size:15px}.review-overview-note{display:none}#reviewOverlayLabel{max-width:100%;font-size:10px}article{height:75vh;min-height:510px}}
+
+@media(min-width:1001px){main.map-focused{grid-template-columns:minmax(0,1fr) clamp(315px,26vw,420px)}main.map-focused>aside:first-child{display:none}}
+@media(max-width:1000px){#focusMap{display:none}}
+#focusMap{font-size:12px;padding:5px 8px}
+
+.bar label:first-of-type{color:#547164}.bar label:last-of-type{color:#3f6b92}

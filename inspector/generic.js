@@ -105,6 +105,10 @@ function page(name) {
   $("delivery").hidden = name!=="deliver";
   $("candidates").hidden = !view?.project || name==="explore";
   $("locate").hidden = !selected || name==="explore";
+  $("reviewOverview").hidden = !view?.project || name!=="compare";
+  $("reviewOverlayLabel").hidden = !view?.project || name==="explore";
+  $("focusMap").hidden = !view?.project || name!=="compare";
+  if (name!=="compare") setMapFocus(false);
   $("rebind").hidden = !savedText;
   if (name==="import" && !view?.project) {
     $("side").replaceChildren();
@@ -128,6 +132,8 @@ function invalidate(reason) {
   if (reason!=="Source changed") api("dirty").catch(()=>{});
   message("Historical only · "+reason+" · recompute before review or export",true);
   if (screen!=="explore") evidence();
+  renderReviewOverview(view.project.snapshot.result.cases);
+  map?.drawSoon();
 }
 function importBox(slot,i) {
   const box = node($("uploads"),"div");
@@ -302,7 +308,7 @@ function members() {
   return slots.flatMap(source=>c.members[source].map(uid=>({source,uid,focused:true})));
 }
 function draw() {
-  $("mapTitle").textContent=view.map?"Study area":"Rebind sources";
+  $("mapTitle").textContent=view.map?"Spatial review map":"Rebind sources";
   $("canvas").hidden=$("tools").hidden=!view.map?.bounds;
   $("empty").hidden=!!view.map?.bounds;
   if (!view.map?.bounds) {
@@ -312,7 +318,9 @@ function draw() {
   if (map) map.setData(view.map);
   else map=new FootprintMap({data:view.map,stage:$("stage"),canvas:$("canvas"),
     renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";},
-    enabled:s=>$(s).checked,active:()=>[],inspected:members,onMove:()=>{},
+    enabled:s=>$(s).checked,active:reviewOverlay,inspected:members,onMove:()=>{},
+    colors:{review:{color:"#986600"}},
+    baseStyles:{alkis:{color:"#658174",fill:"#86a39822"},osm:{color:"#4d789d"}},
     onHits:hits=>{
       const ids=[...new Set(hits.map(h=>view.map.features[h.source][h.id].case))].filter(Boolean);
       if (ids.length) choose(ids[(ids.indexOf(selected)+1)%ids.length]);
@@ -410,10 +418,52 @@ function choose(id, {pan=false}={}) {
   }
   if (pan) locateCase(false);
 }
+function isSpatialReviewCue(c) {
+  return c.relation !== "one_to_one" || c.warnings.includes("weak_overlap") || c.warnings.includes("competing_below_threshold");
+}
+function reviewOverlay() {
+  // Highlight only an explicitly selected subset of current case records; never imply an error classification.
+  if (!view?.project || stale || screen==="explore" || !$("reviewOverlay").checked ||
+      ($("filterRelation").value==="all" && $("filterReview").value==="all" && !$("find").value.trim())) return [];
+  return filteredCases().map(c=>({members:c.members,status:"review"}));
+}
+function renderReviewOverview(all) {
+  const box=$("reviewOverview");
+  box.replaceChildren();
+  const rev=view.project.reviews;
+  const cards=[
+    ["All cases",all.length,"all","all"],
+    ["Spatial review cues",all.filter(isSpatialReviewCue).length,"anomalies","all"],
+    ["No threshold candidate",all.filter(c=>c.relation==="no_candidate").length,"no_candidate","all"],
+    ["Review recorded",all.filter(c=>Boolean(rev[c.id])).length,"all","reviewed"],
+  ];
+  for (const [label,count,relation,review] of cards) {
+    const btn=node(box,"button"); btn.type="button"; btn.className="review-overview-card";
+    btn.disabled=stale!=="";
+    btn.setAttribute("aria-pressed",$("filterRelation").value===relation && $("filterReview").value===review && !$("find").value.trim());
+    node(btn,"b",String(count)); node(btn,"span",label);
+    btn.onclick=()=>{
+      $("filterRelation").value=relation; $("filterReview").value=review; $("find").value="";
+      cases(true);
+      const first=filteredCases()[0];
+      if (first && !filteredCases().some(c=>c.id===selected)) choose(first.id,{pan:true});
+      else if(first) locateCase(false);
+    };
+  }
+  const note=node(box,"p",stale?"Historical results · recompute to resume review":"Review cues are not confirmed errors. Filter → select a case → record a note → Deliver.");
+  note.className="review-overview-note";
+}
+function setMapFocus(focus) {
+  const main=document.querySelector("main");
+  main.classList.toggle("map-focused",focus);
+  $("focusMap").setAttribute("aria-pressed",focus);
+  $("focusMap").textContent=focus?"Show settings":"Focus map";
+  map?.drawSoon();
+}
 function matchesFilter(c) {
   const rel = $("filterRelation").value;
   if (rel === "anomalies") {
-    if (c.relation === "one_to_one" && !c.warnings.includes("weak_overlap") && !c.warnings.includes("competing_below_threshold")) return false;
+    if (!isSpatialReviewCue(c)) return false;
   } else if (rel === "candidates") {
     if (c.relation === "no_candidate") return false;
   } else if (rel === "weak_overlap" || rel === "competing_below_threshold" || rel === "crosses_aoi_boundary") {
@@ -469,6 +519,8 @@ function cases(resetPage=false) {
     b.onclick=()=>choose(c.id,{pan:true});
   }
   syncListNotice(filtered);
+  renderReviewOverview(all);
+  map?.drawSoon();
   if (screen === "deliver") updateExportCount();
 }
 function renderPreflightPanel(parent, pf) {
@@ -588,11 +640,61 @@ function renderPreflightPanel(parent, pf) {
   }
   node(box, "small", pf.summary.guardrails.join(" "));
 }
+function renderSelectedReview(panel, p, s, r) {
+  if (!selected) return;
+  const c=r.cases.find(x=>x.id===selected);
+  node(panel,"h2",selected+" · "+c.relation.replaceAll("_"," "));
+  node(panel,"p",c.relation==="no_candidate"
+    ? "No spatial candidate · does not prove missing data"
+    : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
+  if (c.warnings.length) node(panel,"strong",c.warnings.map(x=>x.replaceAll("_"," ")).join(" · "));
+  const edges=r.intersections.filter(edge=>slots.some(slot=>c.members[slot].includes(edge[slot])));
+  const inside=edges.filter(edge=>edge.accepted && slots.every(slot=>c.members[slot].includes(edge[slot])));
+  const summary=node(panel,"div"); summary.className="case-summary";
+  node(summary,"strong",`${c.members.alkis.length} primary · ${c.members.osm.length} comparison`);
+  if (c.relation === "one_to_one" && inside.length===1) {
+    const pair=inside[0];
+    const grid=node(summary,"div"); grid.className="case-metrics";
+    for (const [label,value] of [["IoU",pct(pair.iou)],["Overlap",pair.intersection_m2.toFixed(1)+" m²"],
+      ["Primary area",pair.alkis_m2.toFixed(1)+" m²"],["Comparison area",pair.osm_m2.toFixed(1)+" m²"]]) {
+      const cell=node(grid,"div");node(cell,"small",label);node(cell,"b",value);
+    }
+  } else {
+    node(summary,"p",inside.length+" accepted internal pair(s) · no single-pair IoU for this case.");
+  }
+  node(summary,"small","Compare original footprints; geometric overlap does not establish entity identity.");
+  dump(panel,"Overlap & members",{members:c.members,intersections:edges});
+  node(panel,"h3",stale?"Historical review":"Review · save under Deliver");
+  const previous=p.reviews[selected];
+  if (stale) {
+    node(panel,"p",previous?.state||"Not reviewed");
+    node(panel,"pre",previous?.note||"");
+    if (historicalReviews.length) {
+      dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
+    }
+    return;
+  }
+  const state=input(panel,"Workflow status",previous?.state||"Not reviewed",["Not reviewed",...view.states]);
+  const note=input(panel,"Research notes",previous?.note||"","textarea");
+  note.rows=3;
+  function record() {
+    if (state.value==="Not reviewed") delete p.reviews[selected];
+    else p.reviews[selected]={snapshot:s.sha256,case:selected,state:state.value,note:note.value};
+    cases(false);
+  }
+  state.onchange=record;
+  note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
+  node(panel,"small","Review does not establish scientific correctness.");
+  if (historicalReviews.length) {
+    dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
+  }
+}
 function evidence() {
   const panel=$("side"), p=view.project, s=p.snapshot, r=s.result;
   panel.replaceChildren();
   panel.scrollTop=0;
   if (stale) node(panel,"h3","Historical · "+stale);
+  renderSelectedReview(panel,p,s,r);
   const sumDetails = details(panel,"Quality summary · "+(r.summary.spatial_summary
     ? r.summary.spatial_summary.components.total_with_candidates+" candidate components · "+r.summary.spatial_summary.cases.no_candidate_records+" no candidate"
     : r.summary.case_count+" cases"));
@@ -602,14 +704,6 @@ function evidence() {
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
     configuration:r.metadata.configuration});
   if (!selected) return node(panel,"p","No review cases");
-  const c=r.cases.find(x=>x.id===selected);
-  node(panel,"h2",selected+" · "+c.relation.replaceAll("_"," "));
-  node(panel,"p",c.relation==="no_candidate"
-    ? "No spatial candidate · does not prove missing data"
-    : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
-  if (c.warnings.length) node(panel,"strong",c.warnings.join(" · "));
-  dump(panel,"Overlap & members",{members:c.members,intersections:r.intersections.filter(edge=>
-    slots.some(slot=>c.members[slot].includes(edge[slot])))});
   const caseFacts = r.facts.filter(x=>x.case_id===selected);
   if (!caseFacts.length) {
     node(panel,"p","Geometry-only mode · 0 attribute evaluations. Open Explore to optionally pair fields.");
@@ -639,30 +733,7 @@ function evidence() {
     if (f.observations) node(details(card,"Raw observations"),"pre",view.raw[f.evidence_id]);
     dump(card,"Exact facts & citation",f);
   }
-  node(panel,"h3",stale?"Historical review":"Review · save under Deliver");
-  const previous=p.reviews[selected];
-  if (stale) {
-    node(panel,"p",previous?.state||"Not reviewed");
-    node(panel,"pre",previous?.note||"");
-    if (historicalReviews.length) {
-      dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
-    }
-    return;
-  }
-  const state=input(panel,"Workflow status",previous?.state||"Not reviewed",["Not reviewed",...view.states]);
-  const note=input(panel,"Research notes",previous?.note||"","textarea");
-  note.rows=3;
-  function record() {
-    if (state.value==="Not reviewed") delete p.reviews[selected];
-    else p.reviews[selected]={snapshot:s.sha256,case:selected,state:state.value,note:note.value};
-    cases(false);
-  }
-  state.onchange=record;
-  note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
-  node(panel,"small","Review does not establish scientific correctness.");
-  if (historicalReviews.length) {
-    dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
-  }
+
 }
 function mergeSameSnapshotReviews(target, incoming, targetSha, validIds=null) {
   const conflicts = [];
@@ -980,6 +1051,8 @@ $("clearAndLocate").onclick=()=>{
   if (selected) choose(selected);
 };
 for (const s of slots) $(s).onchange=()=>map?.drawSoon();
+$("reviewOverlay").onchange=()=>map?.drawSoon();
+$("focusMap").onclick=()=>{setMapFocus($("focusMap").getAttribute("aria-pressed")!=="true"); if(view?.map?.bounds) map.fit(view.map.bounds,40);};
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
 $("plus").onclick=()=>map.zoom(1.5);
 $("minus").onclick=()=>map.zoom(1/1.5);
