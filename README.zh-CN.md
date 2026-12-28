@@ -10,7 +10,9 @@
 
 > **开发状态：** 下列四种复核模式已在独立开发候选（`b51b1cf`）实现并通过技术验收，尚未合并至稳定版 `main` 或作为新版本发布。当前不提供公网托管应用，真实专业用户人工验收仍待完成。
 
-<!-- SHOWCASE -->
+![真实点面审核：102 个公开纽约代表点、39 个建筑面，47 个内部候选与55个无候选](media/review-preview/point-review.png)
+
+*开发候选实际界面（非效果图）。来源：纽约市 OTI [建筑足迹](https://data.cityofnewyork.us/d/5zhs-2jue)；© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。绿色表示空间候选，不代表确认建筑身份。*
 
 ## 四种分析任务，一套复核流程
 
@@ -22,6 +24,40 @@
 | [经复核的属性迁移](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/b51b1cf2fe7a846a216cd8bc520b9a8b88faec19/docs/ATTRIBUTE_TRANSFER_V1.md) · `/attribute-transfer` | 在核对语义、空间归属和可选稳定 ID 后，哪些点观测可支持目标面属性？ | 人工决策、独立新增字段的 GeoJSON、CSV/JSON |
 
 **检查 → 地图复核 → 保存 → 验证原始输入重开 → 交付。** 改变输入或分析配置会使旧结果无法作为当前结果导出；重新计算后才能交付。项目绑定证据与原始输入以恢复备注和决策，GeoPackage 保留稳定关系键和审核元数据。各模式的导出格式有所不同。界面中英双语，已测试复核流程外部 API 调用为零。
+
+### 实际界面图集
+
+<details><summary>面面比较 · 合成森林样例</summary>
+
+![真实面面比较工作台，四个合成案例和选中重叠面](media/review-preview/polygon-review.png)
+
+*内置合成示例；先复核空间候选关系和异常，再比较属性。*
+
+</details>
+
+<details open><summary>面积分配 · 公开 Census 样例</summary>
+
+![真实面积分配图与源总量、分配估计、未覆盖余量、守恒检查](media/review-preview/area-review.png)
+
+*美国 Census Bureau Census 2020 TIGERweb。分配人口是均匀面积模型估计，不是目标区实测人口。*
+
+</details>
+
+<details><summary>属性迁移 · 合成冲突复核</summary>
+
+![真实属性迁移工作台，显示冲突与人工保留未决的记录](media/review-preview/attribute-transfer.png)
+
+*内置合成数据；冲突值明确保留未决，不自动任选。*
+
+</details>
+
+<details><summary>项目恢复和 GeoPackage 交付 · 实测公开数据</summary>
+
+![真实项目验证重开和原生 GIS 下载](media/review-preview/point-reopened.png)
+
+*纽约市 OTI 建筑足迹和 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。实际项目验证重开和 GeoPackage 交付绑定至原始输入。*
+
+</details>
 
 ## 实测证据
 

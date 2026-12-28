@@ -10,7 +10,9 @@ Bring two geospatial datasets, inspect their spatial relationships and attribute
 
 > **Development status:** The four review modes below are implemented and technically tested on the independent development preview (`b51b1cf`). They have not been merged into the stable `main` branch or published as a new release. No hosted public web service is provided. Professional human-user validation remains open.
 
-<!-- SHOWCASE -->
+![Actual point-to-polygon review showing 102 public NYC points, 39 building polygons, and the 47 interior / 55 no-candidate result](media/review-preview/point-review.png)
+
+*Actual development-preview interface, not a mockup. NYC OTI [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue); © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Green means a spatial candidate, not verified building identity.*
 
 ## Four workflows, one review loop
 
@@ -22,6 +24,40 @@ Bring two geospatial datasets, inspect their spatial relationships and attribute
 | [Reviewed attribute transfer](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/b51b1cf2fe7a846a216cd8bc520b9a8b88faec19/docs/ATTRIBUTE_TRANSFER_V1.md) · `/attribute-transfer` | Which source observations can support a target attribute, once semantics, spatial ownership and optional stable IDs have been checked? | Explicit decisions, independent derived GeoJSON field, CSV/JSON |
 
 **Inspect → review → save → verify original inputs → deliver.** The current result binds to the inputs and configuration. Changing sources or analysis settings disables current delivery until recalculation. Notes and decisions can be restored by verifying the saved evidence with the original inputs; GeoPackage outputs retain stable relationship keys and audit metadata. Export options differ by mode. The English and Chinese interfaces run locally with zero external API calls in the tested review workflows.
+
+### Workspace gallery
+
+<details><summary>Polygon comparison · synthetic forest study</summary>
+
+![Actual polygon comparison workspace with four synthetic cases and a selected overlap](media/review-preview/polygon-review.png)
+
+*Bundled synthetic example. Inspect candidate correspondence and review exceptions before comparing attributes.*
+
+</details>
+
+<details open><summary>Area allocation · public Census study</summary>
+
+![Actual area allocation map showing original total, estimate, residual and conservation check](media/review-preview/area-review.png)
+
+*U.S. Census Bureau Census 2020 TIGERweb. The visible allocated population is a uniform-area model estimate, not observed target population.*
+
+</details>
+
+<details><summary>Attribute transfer · synthetic conflict review</summary>
+
+![Actual attribute transfer workspace showing a blocked conflict and recorded unresolved decision](media/review-preview/attribute-transfer.png)
+
+*Bundled synthetic data. Conflicting source values are explicitly left unresolved, not automatically selected.*
+
+</details>
+
+<details><summary>Project recovery and GeoPackage delivery · verified public-data run</summary>
+
+![Actual verified project reopen and native GIS layer download](media/review-preview/point-reopened.png)
+
+*Public NYC OTI building footprints and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The actual reopened project and GeoPackage delivery use the original bound inputs.*
+
+</details>
 
 ## What the evidence shows
 
