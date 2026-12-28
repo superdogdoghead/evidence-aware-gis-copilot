@@ -33,6 +33,7 @@ FILES.update({"/point-review": ("point.html", "text/html"), "/point.css": ("poin
 FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("area.css", "text/css"),
               "/area.js": ("area.js", "text/javascript")})
 FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/point-drilldown.css": ("point-drilldown.css", "text/css")})
+FILES.update({"/compact.css": ("compact.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 PREVIEW_SECONDS = 180
 

@@ -108,7 +108,9 @@ function showWelcomeEvidence() {
     ["Why not QGIS or code?","QGIS, scripts and Codex can perform these calculations. This workbench packages the review steps, decisions and reproducible evidence in one place. It does not replace them."],
     ["Not for","General GIS editing, automatic entity matching or proving that a source is complete. Compare declared definitions; do not infer identity or accuracy from overlap."],
   ]) {
-    const area=node(panel,"section");area.className="welcome-side-item";node(area,"h3",heading);node(area,"p",body);
+    const important=heading==="Not for";
+    const area=node(panel,important?"section":"details");area.className="welcome-side-item";
+    node(area,important?"h3":"summary",heading);node(area,"p",body);
   }
 }
 function showMapEmptyStatus(text) {

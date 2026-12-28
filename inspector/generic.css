@@ -210,3 +210,18 @@ html[lang="zh-CN"]{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK
 #stage:has(.reference-credit:not([hidden])) .tools {bottom:23px}
 @media (max-width:720px) {.geo-context{padding:0 6px 4px}.geo-location{gap:2px}.reference-credit{font-size:9px}}
 .geo-location #externalPrivacy {color:#75562d;font-size:10px}
+
+/* Compact entry retains the full explanation behind keyboard-accessible headings. */
+.welcome-side-item>summary{cursor:pointer;font-weight:650;font-size:13px;color:#234957;padding:6px 0}
+.welcome-side-item:not([open])>summary:hover{color:#087b6d}
+.welcome-side-item[open] p{margin:4px 0 7px}
+.welcome-side-item h3{margin:4px 0}
+.welcome-side-item:last-child{background:#fff8e9;border:1px solid #e8d7b6;border-radius:6px;padding:8px;margin-top:12px}
+.welcome-side-item:last-child p{font-size:12px;line-height:1.4;margin:4px 0}
+#empty #welcome{padding:22px 26px}
+#empty .welcome-steps{margin:8px 0}
+@media(max-width:720px){#empty #welcome{padding:10px 12px}}
+/* Reserve the location-link row while async location is recomputed. Without a stable row,
+   the link appearing can resize the canvas, reschedule location and hide the link again. */
+.geo-location #mapLocation{flex:1 1 100%;min-width:0}
+.geo-location #openOsmLocation[hidden],.geo-location #externalPrivacy[hidden]{display:block!important;visibility:hidden;pointer-events:none}

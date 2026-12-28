@@ -50,7 +50,11 @@ def main():
         try:
             page.goto(server.origin+'/generic');page.get_by_text('Choose two local polygon sources',exact=False).wait_for()
             assert 'Can these two spatial datasets support the same analysis?' in loc('#welcome').inner_text()
+            explanation=loc('#side details').nth(2)
+            assert not explanation.evaluate('(el)=>el.open')
+            explanation.locator('summary').focus();page.keyboard.press('Enter')
             assert 'QGIS, scripts and Codex can perform these calculations' in loc('#side').inner_text()
+            page.keyboard.press('Enter');assert not explanation.evaluate('(el)=>el.open')
             assert 'synthetic example (no files)' in loc('#demo').inner_text()
             assert loc('#uploads .file-button').all_inner_texts()==['Choose file…','Choose file…']
             assert loc('#uploads .file-name').all_inner_texts()==['No file selected','No file selected']
