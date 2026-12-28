@@ -11,26 +11,42 @@ Object.assign(words,{
  mapHint:["Click to inspect; drag to pan; wheel to zoom.","点击复核 · 拖动平移 · 滚轮缩放"],contextHelp:["Offline reference only; not used in allocation.","仅作离线定位参考，不参与分配。"],contextMore:["Reference map details","参考图说明"],contextDetails:["Load WGS84 roads or place labels locally. No online tiles; context is excluded from evidence exports.","本地导入 WGS84 道路或地名；不加载在线瓦片，参考图不进入证据导出。"],
  privacy:["Opening OSM shares view location / IP.","打开 OSM 将共享视域位置 / IP。"],assumption:["Uniform area-weighting assumption; no renormalization or measured target values.","均匀面积加权假设；不重新归一化，不代表目标实测值。"],targetHint:["Select a target to inspect contributing sources.","点击目标面查看贡献来源。"],exportHelp:["JSON: full evidence + notes. CSV: allocation edges and uncovered rows.","JSON：完整证据及备注。CSV：分配关系与未覆盖记录。"],why:["Allocation method and limitations","分配方法与限制"]
 });
+Object.assign(words,{
+ projectTitle:["Save / reopen a project","保存 / 重开项目"],
+ projectHelp:["A project stores settings, evidence fingerprints and notes, not source data. Re-select the original files and verify before restoring results.","项目仅保存设置、证据指纹和备注，不保存源数据。重新选择原文件，验证后才能恢复结果。"],
+ openProject:["Choose project JSON","选择项目 JSON"],verifyProject:["Verify and reopen","验证并重开"],cancelProject:["Cancel reopening","取消重开"],saveProject:["Save review project","保存复核项目"],
+ projectLoaded:["Project selected. Re-select both original GeoJSON files and confirm the additive field.","已选项目。重新选择原始两份 GeoJSON 并确认可加总量字段。"],
+ projectSynthetic:["Synthetic project selected. Confirm the additive field, then verify.","已选合成项目。确认可加总量字段后验证。"],
+ projectVerify:["Recomputing and verifying the saved evidence…","重新计算并验证已保存证据…"],
+ projectSaved:["Review project saved locally.","复核项目已保存至本地。"],
+ projectReopened:["Verified project reopened; evidence and review notes restored.","项目验证通过，证据和复核备注已恢复。"],
+ projectFailed:["Project blocked: ","项目已阻止："],
+ projectConfirm:["Open another project? Unsaved review notes will remain historical until verification succeeds. Continue?","是否重开另一个项目？未保存备注将在验证通过前保留为历史。继续吗？"],
+ projectCancelled:["Project reopening cancelled. Run analysis again before delivering evidence.","已取消重开。交付证据前请重新运行分析。"],
+ projectFieldMissing:["Saved additive field is missing from this source. Choose the original source.","该源文件缺少已保存可加字段，请选择原始源文件。"],
+ projectExpected:["Original file names (hints only): ","原文件名仅作提示："]
+});
+let activePayload=null,projectDraft=null,projectRaw=null,projectPhase="";
 let lang=(localStorage.getItem("gis-copilot-language")||localStorage.getItem("gis-point-language")||localStorage.getItem("gis-area-language"))==="zh-CN"?"zh-CN":"en",src=null,tgt=null,result=null,csv="",notes={},selected=null,selectedTarget=null,returnTarget=null,returnSource=null,dirty=false,mode="",sourceFile=null,targetFile=null,stale=false,busy=false,bound=null,pending=0;
 localStorage.setItem("gis-copilot-language",lang);
 const tr=k=>(words[k]||[k,k])[lang==="zh-CN"?1:0],num=x=>Number(x).toLocaleString(lang==="zh-CN"?"zh-CN":"en-US",{maximumFractionDigits:6}),pct=x=>(100*Number(x)).toFixed(2)+"%";
 function n(tag,t){const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e}
-function localize(){document.documentElement.lang=lang;$("lang").value=lang;document.querySelectorAll("[data-t]").forEach(e=>{if(e.id.endsWith("Name")&&e.dataset.name)return;e.textContent=tr(e.dataset.t)});if(stale&&$("status").className!=="error")$("status").textContent=tr("historyStatus");else if(!result&&!busy)$("status").textContent=tr("ready");else if(result&&!busy&&$("status").className!=="error")$("status").textContent=tr("done");render()}
+function localize(){document.documentElement.lang=lang;$("lang").value=lang;document.querySelectorAll("[data-t]").forEach(e=>{if(e.id.endsWith("Name")&&e.dataset.name)return;e.textContent=tr(e.dataset.t)});if(projectDraft){projectUI()}else if(stale&&$("status").className!=="error")$("status").textContent=tr("historyStatus");else if(!result&&!busy)$("status").textContent=tr("ready");else if(result&&!busy&&$("status").className!=="error")$("status").textContent=tr("done");render()}
 $("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);localize()};
-function lockInputs(on){busy=on;for(const id of ["source","target","sourceCrs","targetCrs","field","confirm","analyze","demo"])$(id).disabled=on||pending>0;bindingUI()}
-function invalidate(){if(!result)return;stale=true;$("status").className="";$("status").textContent=tr("historyStatus");bindingUI();draw()}
-function bindingUI(){const locked=!result||stale||busy||pending>0;$("jsonExport").disabled=$("csvExport").disabled=locked;$("results").hidden=!result||stale||busy||pending>0;$("binding").hidden=!result;$("bindingTitle").textContent=tr(stale||busy||pending>0?"historical":"currentBinding");$("binding").classList.toggle("history",stale||busy||pending>0);if(stale||busy||pending>0)$("binding").open=true;if(result&&bound){const m=result.metadata;$("bindingText").textContent=(lang==="zh-CN"?"绑定：":"Bound: ")+JSON.stringify({input:bound,source_crs:m.source_crs,target_crs:m.target_crs,field:m.field,semantics:m.semantics,source_sha256:m.source_sha256,target_sha256:m.target_sha256,sha256:result.sha256},null,2);$("bindingNote").textContent=stale||busy||pending>0?tr(dirty?"historyUnsaved":"historySaved"):""}else{$("bindingText").textContent="";$("bindingNote").textContent=""}if(stale||busy||pending>0){$("headline").hidden=true;$("warning").hidden=true;$("mapSelection").hidden=true;$("focusSelection").disabled=true}}
+function lockInputs(on){busy=on;for(const id of ["source","target","sourceCrs","targetCrs","field","confirm","analyze","demo","project"])$(id).disabled=on||pending>0;projectUI();bindingUI()}
+function invalidate(){projectUI();if(!result)return;stale=true;$("status").className="";$("status").textContent=tr("historyStatus");bindingUI();draw()}
+function bindingUI(){const locked=!result||stale||busy||pending>0;$("jsonExport").disabled=$("csvExport").disabled=$("saveProject").disabled=locked;$("results").hidden=!result||stale||busy||pending>0;$("binding").hidden=!result;$("bindingTitle").textContent=tr(stale||busy||pending>0?"historical":"currentBinding");$("binding").classList.toggle("history",stale||busy||pending>0);if(stale||busy||pending>0)$("binding").open=true;if(result&&bound){const m=result.metadata;$("bindingText").textContent=(lang==="zh-CN"?"绑定：":"Bound: ")+JSON.stringify({input:bound,source_crs:m.source_crs,target_crs:m.target_crs,field:m.field,semantics:m.semantics,source_sha256:m.source_sha256,target_sha256:m.target_sha256,sha256:result.sha256},null,2);$("bindingNote").textContent=stale||busy||pending>0?tr(dirty?"historyUnsaved":"historySaved"):""}else{$("bindingText").textContent="";$("bindingNote").textContent=""}if(stale||busy||pending>0){$("headline").hidden=true;$("warning").hidden=true;$("mapSelection").hidden=true;$("focusSelection").disabled=true}}
 for(const id of ["sourceCrs","targetCrs","confirm"]){$(id).addEventListener("input",invalidate);$(id).addEventListener("change",invalidate)}
 async function load(f){if(f.size>16*1024*1024)throw Error("Each file must be ≤16 MiB");let v=JSON.parse(await f.text());if(v.type!=="FeatureCollection"||!Array.isArray(v.features))throw Error("Expected FeatureCollection");return v}
-for(const id of ["source","target"]){$(id).onchange=async e=>{let f=e.target.files[0];if(!f)return;if(busy||pending)return;invalidate();pending++;lockInputs(false);if(id==="source"){src=null;sourceFile=f.name;$("field").replaceChildren(n("option",tr("selectField")));$("field").firstChild.value="";$("confirm").checked=false}else{tgt=null;targetFile=f.name}$(id+"Name").dataset.name=f.name;$(id+"Name").textContent=f.name;try{let v=await load(f);if(id==="source"){src=v;sourceFile=f.name;let fields=new Set();for(const f of v.features)for(const key of Object.keys(f.properties||{}))fields.add(key);$("field").replaceChildren(n("option",tr("selectField")),...Array.from(fields).sort().map(key=>{let o=n("option",key);o.value=key;return o}));$("field").firstChild.value="";$("field").firstChild.dataset.t="selectField";$("confirm").checked=false}else tgt=v;$(id+"Name").dataset.name=f.name;$(id+"Name").textContent=f.name;$("status").textContent=tr(stale?"historyStatus":"ready");$("status").className=""}catch(error){$("status").textContent=tr("failed")+error.message;$("status").className="error"}finally{pending--;lockInputs(false);render()}}}
+for(const id of ["source","target"]){$(id).onchange=async e=>{let f=e.target.files[0];if(!f)return;if(busy||pending)return;invalidate();pending++;lockInputs(false);if(id==="source"){src=null;sourceFile=f.name;$("field").replaceChildren(n("option",tr("selectField")));$("field").firstChild.value="";$("confirm").checked=false}else{tgt=null;targetFile=f.name}$(id+"Name").dataset.name=f.name;$(id+"Name").textContent=f.name;try{let v=await load(f);if(projectDraft){projectPhase=projectDraft.source_mode==="synthetic"?"projectSynthetic":"projectLoaded";$("projectStatus").className=""}if(id==="source"){src=v;sourceFile=f.name;let fields=new Set();for(const f of v.features)for(const key of Object.keys(f.properties||{}))fields.add(key);$("field").replaceChildren(n("option",tr("selectField")),...Array.from(fields).sort().map(key=>{let o=n("option",key);o.value=key;return o}));$("field").firstChild.value="";$("field").firstChild.dataset.t="selectField";$("confirm").checked=false;if(projectDraft&&Array.from($("field").options).some(o=>o.value===projectDraft.config.field))$("field").value=projectDraft.config.field}else tgt=v;$(id+"Name").dataset.name=f.name;$(id+"Name").textContent=f.name;$("status").textContent=tr(stale?"historyStatus":"ready");$("status").className=""}catch(error){$("status").textContent=tr("failed")+error.message;$("status").className="error"}finally{pending--;lockInputs(false);render()}}}
 $("field").onchange=()=>{$("confirm").checked=false;invalidate()};
 function rect(id,x,y,w,h,properties={}){return {type:"Feature",id,geometry:{type:"Polygon",coordinates:[[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]]},properties}}
 function demo(){return [{type:"FeatureCollection",features:[rect("S1",0,0,100,100,{population:100}),rect("S2",100,0,100,100,{population:60}),rect("S3",300,0,100,100,{population:0})]},{type:"FeatureCollection",features:[rect("T1",0,0,50,100),rect("T2",50,0,100,100)]}]}
-async function run(synthetic=false){if(busy||pending)return;if(result)stale=true;lockInputs(true);$("status").textContent=tr("working");$("status").className="";
-try{if(!synthetic&&(!src||!tgt||!$("field").value||!$("confirm").checked))throw Error(tr("chooseBoth"));let [source_collection,target_collection]=synthetic?demo():[src,tgt];let payload={source_collection,target_collection,source_crs:synthetic?"EPSG:6933":$("sourceCrs").value.trim()||null,target_crs:synthetic?"EPSG:6933":$("targetCrs").value.trim()||null,field:synthetic?"population":$("field").value,semantics:"additive_total"};let res=await fetch("/api/area-allocation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}),body=await res.json();if(!res.ok)throw Error(body.error);const same=result?.sha256===body.result.sha256;if(!same&&result&&dirty&&Object.values(notes).some(v=>v.trim())&&!confirm(tr("replaceNotes"))){$("status").textContent=tr("historyStatus");return}if(!same){notes={};selected=body.result.sources[0]?.source_key||null;selectedTarget=null;returnTarget=null;returnSource=null;$("filter").value="all"}result=body.result;csv=body.csv;mode=synthetic?"synthetic":"imported";bound={mode,source:synthetic?"synthetic":sourceFile,target:synthetic?"synthetic":targetFile,confirmed_additive_total:true};stale=false;dirty=true;$("status").textContent=tr("done");render()}catch(error){$("status").textContent=tr("failed")+error.message;$("status").className="error"}finally{lockInputs(false);if(result&&!stale)$("binding").open=false;render()}}
+async function run(synthetic=false){if(busy||pending||projectDraft)return;if(result)stale=true;lockInputs(true);$("status").textContent=tr("working");$("status").className="";
+try{if(!synthetic&&(!src||!tgt||!$("field").value||!$("confirm").checked))throw Error(tr("chooseBoth"));let [source_collection,target_collection]=synthetic?demo():[src,tgt];let payload={source_collection,target_collection,source_crs:synthetic?"EPSG:6933":$("sourceCrs").value.trim()||null,target_crs:synthetic?"EPSG:6933":$("targetCrs").value.trim()||null,field:synthetic?"population":$("field").value,semantics:"additive_total"};let res=await fetch("/api/area-allocation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}),body=await res.json();if(!res.ok)throw Error(body.error);const same=result?.sha256===body.result.sha256;if(!same&&result&&dirty&&Object.values(notes).some(v=>v.trim())&&!confirm(tr("replaceNotes"))){$("status").textContent=tr("historyStatus");return}if(!same){notes={};selected=body.result.sources[0]?.source_key||null;selectedTarget=null;returnTarget=null;returnSource=null;$("filter").value="all"}result=body.result;csv=body.csv;activePayload=payload;mode=synthetic?"synthetic":"imported";bound={mode,source:synthetic?"synthetic":sourceFile,target:synthetic?"synthetic":targetFile,confirmed_additive_total:true};stale=false;dirty=true;$("status").textContent=tr("done");render()}catch(error){$("status").textContent=tr("failed")+error.message;$("status").className="error"}finally{lockInputs(false);if(result&&!stale)$("binding").open=false;render()}}
 $("analyze").onclick=()=>run();$("demo").onclick=()=>run(true);
 function fraction(s){return Number(s.coverage_fraction)};function list(){return result?.sources.filter(s=>$("filter").value==="all"||($("filter").value==="residual"?fraction(s)<1-1e-8:fraction(s)>=1-1e-8))||[]}
-function render(){bindingUI();if(!result){draw();return}let t=result.totals;let values=[["sourceTotal",t.source_total],["allocated",t.allocated_total],["residual",t.residual_total],["error",t.conservation_error]];$("cards").replaceChildren(...values.map(([k,v])=>{let c=n("div");c.className="card";c.append(n("strong",num(v)),n("span",tr(k)));return c}));let count=result.sources.length,partial=result.sources.filter(s=>fraction(s)<1-1e-8).length;$("headline").hidden=stale||busy;$("headline").textContent=lang==="zh-CN"?`${mode==="synthetic"?"合成示例":"导入数据"} · ${count} 源面 / ${result.targets.length} 目标面 · ${partial} 源面未完全覆盖`:`${mode==="synthetic"?"Synthetic example":"Imported data"} · ${count} source regions / ${result.targets.length} target polygons · ${partial} partially/uncovered source regions`;let outside=result.counts.outside_source_target_overlap_pairs||0;$("warning").hidden=!outside||stale||busy;$("warning").textContent=lang==="zh-CN"?`警告：${outside} 对目标面仅在源区域之外重叠；没有在源区域内重复分配。见诊断。`:`Warning: ${outside} target overlap pair(s) occur only outside source areas; no duplicate source allocation. See diagnostics.`;$("sum").textContent=(lang==="zh-CN"?"字段 / 守恒容差：":"Field / conservation tolerance: ")+result.metadata.field+" / "+String(t.tolerance);
+function render(){projectUI();bindingUI();if(!result){draw();return}let t=result.totals;let values=[["sourceTotal",t.source_total],["allocated",t.allocated_total],["residual",t.residual_total],["error",t.conservation_error]];$("cards").replaceChildren(...values.map(([k,v])=>{let c=n("div");c.className="card";c.append(n("strong",num(v)),n("span",tr(k)));return c}));let count=result.sources.length,partial=result.sources.filter(s=>fraction(s)<1-1e-8).length;$("headline").hidden=stale||busy;$("headline").textContent=lang==="zh-CN"?`${mode==="synthetic"?"合成示例":"导入数据"} · ${count} 源面 / ${result.targets.length} 目标面 · ${partial} 源面未完全覆盖`:`${mode==="synthetic"?"Synthetic example":"Imported data"} · ${count} source regions / ${result.targets.length} target polygons · ${partial} partially/uncovered source regions`;let outside=result.counts.outside_source_target_overlap_pairs||0;$("warning").hidden=!outside||stale||busy;$("warning").textContent=lang==="zh-CN"?`警告：${outside} 对目标面仅在源区域之外重叠；没有在源区域内重复分配。见诊断。`:`Warning: ${outside} target overlap pair(s) occur only outside source areas; no duplicate source allocation. See diagnostics.`;$("sum").textContent=(lang==="zh-CN"?"字段 / 守恒容差：":"Field / conservation tolerance: ")+result.metadata.field+" / "+String(t.tolerance);
 let cases=list();$("caseList").replaceChildren(...(cases.length?cases.map(s=>{let b=n("button",`${s.source_id??s.source_key} · ${pct(s.coverage_fraction)} · ${num(s.residual)}`);b.dataset.sourceKey=s.source_key;b.classList.toggle("active",!selectedTarget&&s.source_key===selected);b.setAttribute("aria-pressed",String(!selectedTarget&&s.source_key===selected));b.onclick=()=>chooseSource(s.source_key);return b}):[n("p",tr("empty"))]));
 let detail=$("detail");detail.replaceChildren();let s=cases.find(v=>v.source_key===selected),targetCase=result.targets.find(v=>v.target_key===selectedTarget);if(targetCase){
   detail.append(n("h3",`${tr("targetDetail")} · ${targetCase.source_id??targetCase.target_key}`),n("p",`${tr("allocated")}: ${num(targetCase.allocated)} · ${tr("coverage")}: ${pct(targetCase.coverage_fraction)} · ${tr("edges")}: ${targetCase.edge_count}`));
@@ -69,4 +85,99 @@ $("zoomIn").onclick=()=>viewport.zoomBy(1.25);$("zoomOut").onclick=()=>viewport.
 $("context").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>8*1024*1024)throw Error("Reference must be ≤8 MiB.");let doc=JSON.parse(await f.text());if(doc.type!=="FeatureCollection"||!Array.isArray(doc.features)||doc.crs||!doc.features.length||doc.features.length>10000)throw Error("Use RFC 7946 WGS84 GeoJSON FeatureCollection (1–10000 features)." );let vertices=0;function coord(c){if(!Array.isArray(c)||c.length<2||c.length>3||!c.every(Number.isFinite)||Math.abs(c[0])>180||Math.abs(c[1])>85||++vertices>100000)throw Error("Invalid WGS84 coordinates or more than 100000 vertices.")};function line(g){if(!Array.isArray(g)||g.length<2)throw Error("Invalid line.");g.forEach(coord)};for(let item of doc.features){let g=item.geometry;if(item.type!=="Feature"||!g||!["Point","LineString","MultiLineString"].includes(g.type))throw Error("Context supports Point / LineString / MultiLineString only.");if(g.type==="Point")coord(g.coordinates);else if(g.type==="LineString")line(g.coordinates);else{if(!Array.isArray(g.coordinates)||!g.coordinates.length)throw Error("Invalid multiline.");g.coordinates.forEach(line)}};reference={features:doc.features,osm:typeof doc.attribution==="string"&&/OpenStreetMap/i.test(doc.attribution)};$("contextName").dataset.name=f.name;$("contextName").textContent=f.name;draw()}catch(error){$("context").value="";$("contextStatus").hidden=false;$("contextStatus").textContent=tr("contextInvalid")+error.message}};
 $("clearContext").onclick=()=>{reference=null;$("context").value="";delete $("contextName").dataset.name;$("contextName").textContent=tr("none");draw()};
 function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=n("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-$("jsonExport").onclick=()=>{if(stale||busy||pending||!result)return;download("area-allocation-evidence.json",JSON.stringify({result,review_notes:notes},null,2),"application/json");dirty=false};$("csvExport").onclick=()=>{if(stale||busy||pending||!result)return;download("area-allocation.csv",csv,"text/csv;charset=utf-8")};window.addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});localize();
+$("jsonExport").onclick=()=>{if(stale||busy||pending||!result)return;download("area-allocation-evidence.json",JSON.stringify({result,review_notes:notes},null,2),"application/json");dirty=false};$("csvExport").onclick=()=>{if(stale||busy||pending||!result)return;download("area-allocation.csv",csv,"text/csv;charset=utf-8")};
+function projectUI(){
+ const opening=!!projectDraft,locked=busy||pending>0;
+ $("projectActions").hidden=!opening;
+ $("projectStatus").hidden=!opening&&!projectPhase;
+ $("cancelProject").disabled=locked;
+ $("project").disabled=locked;
+ if(opening){
+  $("projectPanel").open=true;
+  const synthetic=projectDraft.source_mode==="synthetic";
+  for(const id of ["source","target"])$(id).disabled=locked||synthetic;
+  for(const id of ["sourceCrs","targetCrs","field","analyze","demo"])$(id).disabled=true;
+  $("confirm").disabled=locked;
+  $("verifyProject").disabled=locked||(!synthetic&&(!src||!tgt))||!$("confirm").checked||$("field").value!==projectDraft.config.field;
+  if(!projectPhase||projectPhase==="projectLoaded"||projectPhase==="projectSynthetic"){
+   const missing=!synthetic&&src&&$("field").value!==projectDraft.config.field;
+   $("projectStatus").textContent=tr(missing?"projectFieldMissing":synthetic?"projectSynthetic":"projectLoaded")+
+      (synthetic?"":" "+tr("projectExpected")+projectDraft.names.primary+" / "+projectDraft.names.comparison);
+  }else if(projectPhase==="projectVerify")$("projectStatus").textContent=tr(projectPhase);
+ }else{
+  $("verifyProject").disabled=true;
+  if(["projectSaved","projectReopened","projectCancelled"].includes(projectPhase))$("projectStatus").textContent=tr(projectPhase);
+ }
+}
+function clearProjectFile(){
+ $("project").value="";delete $("projectName").dataset.name;$("projectName").textContent=tr("none");
+}
+function resetSourceInputs(){
+ for(const id of ["source","target"]){$(id).value="";delete $(id+"Name").dataset.name;$(id+"Name").textContent=tr("none")}
+ sourceFile=targetFile=null;src=tgt=null;
+ $("field").replaceChildren(n("option",tr("selectField")));$("field").firstChild.value="";$("field").firstChild.dataset.t="selectField";
+}
+async function projectRequest(endpoint,data){
+ const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+ const body=await response.json();if(!response.ok)throw Error(body.error||"Project request failed");return body;
+}
+$("project").onchange=async e=>{
+ const file=e.target.files[0];if(!file||busy||pending)return;
+ if(result&&dirty&&!confirm(tr("projectConfirm"))){$("project").value="";return}
+ if(result)stale=true;
+ if(projectDraft){resetSourceInputs();$("confirm").checked=false}projectDraft=projectRaw=null;projectPhase="";
+ pending++;lockInputs(false);
+ try{
+  if(file.size>2*1024*1024)throw Error("Project JSON exceeds 2 MiB");
+  const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+  const doc=JSON.parse(raw);
+  if(!doc||doc.schema!=="gis-review-project/1"||doc.mode!=="area"||!["imported","synthetic"].includes(doc.source_mode)||!doc.config||typeof doc.config.field!=="string"||!doc.config.field||doc.config.semantics!=="additive_total"||!doc.names||typeof doc.names.primary!=="string"||typeof doc.names.comparison!=="string")throw Error("Expected an area review project manifest");
+  for(const key of ["source_crs","target_crs"]){if(doc.config[key]!=null&&typeof doc.config[key]!=="string")throw Error("Invalid CRS setting")}
+  // Untrusted document supplies only configuration and labels. The server verifies all evidence and notes.
+  projectDraft=doc;projectRaw=raw;projectPhase=doc.source_mode==="synthetic"?"projectSynthetic":"projectLoaded";
+  if(result)stale=true;
+  resetSourceInputs();$("sourceCrs").value=doc.config.source_crs||"";$("targetCrs").value=doc.config.target_crs||"";
+  if(doc.source_mode==="synthetic"){
+   [src,tgt]=demo();const field=n("option","population");field.value="population";$("field").append(field);$("field").value=doc.config.field;
+  }
+  $("confirm").checked=false;$("projectName").dataset.name=file.name;$("projectName").textContent=file.name;
+  $("status").className="";$("status").textContent=tr(result?"historyStatus":"ready");
+  $("projectStatus").className="";
+ }catch(error){projectPhase="projectError";$("projectStatus").hidden=false;$("projectStatus").className="error";$("projectStatus").textContent=tr("projectFailed")+error.message;clearProjectFile()}
+ finally{pending--;lockInputs(false);render()}
+};
+$("cancelProject").onclick=()=>{
+ if(!projectDraft||busy||pending)return;
+ if(projectDraft.source_mode==="synthetic"){resetSourceInputs();$("sourceCrs").value="";$("targetCrs").value=""}projectDraft=projectRaw=null;projectPhase="projectCancelled";clearProjectFile();$("confirm").checked=false;
+ $("projectStatus").className="";$("status").className="";$("status").textContent=tr(result?"historyStatus":"ready");lockInputs(false);render();
+};
+$("saveProject").onclick=async()=>{
+ if(!result||stale||busy||pending||!activePayload||projectDraft)return;
+ lockInputs(true);
+ try{
+  const body=await projectRequest("/api/review-project-save",{mode:"area",payload:activePayload,audit_sha256:result.sha256,review_notes:notes,source_mode:mode,names:{primary:bound.source,comparison:bound.target},ui:{filter:$("filter").value,selected,secondary:selectedTarget}});
+  if(typeof body.project_json!=="string")throw Error("Missing canonical project response");
+  download("area-review-project.json",body.project_json,"application/json");dirty=false;
+  projectPhase="projectSaved";$("projectPanel").open=true;$("projectStatus").className="";
+ }catch(error){projectPhase="projectError";$("projectPanel").open=true;$("projectStatus").className="error";$("projectStatus").textContent=tr("projectFailed")+error.message}
+ finally{lockInputs(false);render()}
+};
+$("verifyProject").onclick=async()=>{
+ if(!projectDraft||busy||pending||!src||!tgt||!$("confirm").checked||$("field").value!==projectDraft.config.field)return;
+ if(result)stale=true;
+ projectPhase="projectVerify";$("projectStatus").className="";lockInputs(true);render();
+ try{
+  const payload={source_collection:src,target_collection:tgt,source_crs:$("sourceCrs").value.trim()||null,target_crs:$("targetCrs").value.trim()||null,field:$("field").value,semantics:"additive_total"};
+  const body=await projectRequest("/api/review-project-reopen",{mode:"area",payload,project:projectRaw});
+  const verified=body.project;
+  if(!verified||verified.schema!=="gis-review-project/1"||verified.mode!=="area"||verified.sha256!==projectDraft.sha256||verified.audit_sha256!==body.result?.sha256||verified.source_mode!==projectDraft.source_mode||!verified.review_notes||!verified.ui||typeof body.csv!=="string")throw Error("Invalid verified project response");
+  // A verified backend response is the only source of reopened review state.
+  result=body.result;csv=body.csv;activePayload=payload;
+  notes=verified.review_notes;selected=verified.ui.selected;selectedTarget=verified.ui.secondary;returnTarget=returnSource=null;$("filter").value=verified.ui.filter;
+  mode=verified.source_mode;bound={mode,source:mode==="synthetic"?"synthetic":sourceFile,target:mode==="synthetic"?"synthetic":targetFile,confirmed_additive_total:true};
+  projectDraft=projectRaw=null;projectPhase="projectReopened";clearProjectFile();
+  dirty=false;stale=false;$("status").className="";$("status").textContent=tr("done");
+ }catch(error){projectPhase="projectError";$("projectStatus").className="error";$("projectStatus").textContent=tr("projectFailed")+error.message}
+ finally{lockInputs(false);if(result&&!stale)$("binding").open=false;render()}
+};
+window.addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});localize();

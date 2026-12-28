@@ -295,6 +295,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Saved evidence must be original UTF-8 JSON text up to 16 MiB")
             restored = reopen_attribute_transfer(audit, decode(raw.encode("utf8")))
             return restored
+        if path == "/api/review-project-save":
+            from generic_review_project import save_review_project
+            return save_review_project(value)
+        if path == "/api/review-project-reopen":
+            from generic_review_project import reopen_review_project
+            return reopen_review_project(value)
         if path == "/api/area-allocation":
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)
