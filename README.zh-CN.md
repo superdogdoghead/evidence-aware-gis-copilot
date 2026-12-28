@@ -10,9 +10,9 @@
 
 > **开发状态：** 下列四种复核模式已在独立开发候选（`b51b1cf`）实现并通过技术验收，尚未合并至稳定版 `main` 或作为新版本发布。当前不提供公网托管应用，真实专业用户人工验收仍待完成。
 
-![真实点面审核：102 个公开纽约代表点、39 个建筑面，47 个内部候选与55个无候选](media/review-preview/point-review.png)
+[![观看 68 秒真实 GIS Copilot 操作演示](media/review-preview/product-demo-cover.png)](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/main/media/review-preview/product-demo.mp4)
 
-*开发候选实际界面（非效果图）。来源：纽约市 OTI [建筑足迹](https://data.cityofnewyork.us/d/5zhs-2jue)；© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。绿色表示空间候选，不代表确认建筑身份。*
+**[观看 68 秒产品演示](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/main/media/review-preview/product-demo.mp4)** · [打开或下载 MP4](https://raw.githubusercontent.com/superdogdoghead/evidence-aware-gis-copilot/main/media/review-preview/product-demo.mp4)（1080p，3.29 MB，英文字幕，无音轨）。基于开发候选真实界面录制，使用内置合成和标明来源的公共数据，不是效果图或真人效率研究。
 
 ## 四种分析任务，一套复核流程
 
@@ -27,6 +27,14 @@
 
 ### 实际界面图集
 
+<details open><summary>点面匹配审核 · 公开纽约样例</summary>
+
+![真实点面审核：102 个公开纽约代表点、39 个建筑面，47 个内部候选与55个无候选](media/review-preview/point-review.png)
+
+*开发候选实际界面（非效果图）。来源：纽约市 OTI [建筑足迹](https://data.cityofnewyork.us/d/5zhs-2jue)；© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。绿色表示空间候选，不代表确认建筑身份。*
+
+</details>
+
 <details><summary>面面比较 · 合成森林样例</summary>
 
 ![真实面面比较工作台，四个合成案例和选中重叠面](media/review-preview/polygon-review.png)
@@ -35,7 +43,7 @@
 
 </details>
 
-<details open><summary>面积分配 · 公开 Census 样例</summary>
+<details><summary>面积分配 · 公开 Census 样例</summary>
 
 ![真实面积分配图与源总量、分配估计、未覆盖余量、守恒检查](media/review-preview/area-review.png)
 

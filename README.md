@@ -10,9 +10,9 @@ Bring two geospatial datasets, inspect their spatial relationships and attribute
 
 > **Development status:** The four review modes below are implemented and technically tested on the independent development preview (`b51b1cf`). They have not been merged into the stable `main` branch or published as a new release. No hosted public web service is provided. Professional human-user validation remains open.
 
-![Actual point-to-polygon review showing 102 public NYC points, 39 building polygons, and the 47 interior / 55 no-candidate result](media/review-preview/point-review.png)
+[![Watch the 68-second actual GIS Copilot demonstration](media/review-preview/product-demo-cover.png)](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/main/media/review-preview/product-demo.mp4)
 
-*Actual development-preview interface, not a mockup. NYC OTI [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue); © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Green means a spatial candidate, not verified building identity.*
+**[Watch the 68-second product walkthrough](https://github.com/superdogdoghead/evidence-aware-gis-copilot/blob/main/media/review-preview/product-demo.mp4)** · [Open or download MP4](https://raw.githubusercontent.com/superdogdoghead/evidence-aware-gis-copilot/main/media/review-preview/product-demo.mp4) (1080p, 3.29 MB, English captions, silent). Recorded from the actual development preview with synthetic and attributed public data, not a mockup or a professional human-user study.
 
 ## Four workflows, one review loop
 
@@ -27,6 +27,14 @@ Bring two geospatial datasets, inspect their spatial relationships and attribute
 
 ### Workspace gallery
 
+<details open><summary>Point-to-polygon review · public New York study</summary>
+
+![Actual point-to-polygon review showing 102 public NYC points, 39 building polygons, and the 47 interior / 55 no-candidate result](media/review-preview/point-review.png)
+
+*Actual development-preview interface, not a mockup. NYC OTI [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue); © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Green means a spatial candidate, not verified building identity.*
+
+</details>
+
 <details><summary>Polygon comparison · synthetic forest study</summary>
 
 ![Actual polygon comparison workspace with four synthetic cases and a selected overlap](media/review-preview/polygon-review.png)
@@ -35,7 +43,7 @@ Bring two geospatial datasets, inspect their spatial relationships and attribute
 
 </details>
 
-<details open><summary>Area allocation · public Census study</summary>
+<details><summary>Area allocation · public Census study</summary>
 
 ![Actual area allocation map showing original total, estimate, residual and conservation check](media/review-preview/area-review.png)
 
