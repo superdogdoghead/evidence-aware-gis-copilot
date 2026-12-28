@@ -295,6 +295,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Saved evidence must be original UTF-8 JSON text up to 16 MiB")
             restored = reopen_attribute_transfer(audit, decode(raw.encode("utf8")))
             return restored
+        if path == "/api/review-gpkg":
+            from generic_review_gpkg import export_review_gpkg
+            return export_review_gpkg(value)
         if path == "/api/review-project-save":
             from generic_review_project import save_review_project
             return save_review_project(value)
