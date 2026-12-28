@@ -81,6 +81,40 @@ function input(parent, title, value="", type="text") {
   if (type==="number") x.step = "any";
   return x;
 }
+// Real file input retains upload, keyboard and native dialog semantics; only its
+// browser-localized chrome is visually replaced. Filenames are raw source data.
+const fileChooserNames=new WeakMap();
+function syncFileChooser(file) {
+  const name=fileChooserNames.get(file); if(!name)return;
+  if(file.files?.length) {name.textContent=file.files[0].name;name.title=file.files[0].name;}
+  else {I18N.set(name,"No file selected");name.removeAttribute("title");}
+}
+function enhanceFileChooser(file,buttonText,accessibleLabel) {
+  const label=file.parentElement;
+  const wrapper=node(label,"span");wrapper.className="file-control";
+  file.classList.add("file-input-native");wrapper.append(file);
+  I18N.attr(file,"aria-label",accessibleLabel);
+  const button=node(wrapper,"span",buttonText);button.className="file-button";button.setAttribute("aria-hidden","true");
+  const name=node(wrapper,"span");name.className="file-name";name.setAttribute("aria-live","polite");
+  fileChooserNames.set(file,name);syncFileChooser(file);
+  file.addEventListener("change",()=>syncFileChooser(file));
+}
+function showWelcomeEvidence() {
+  const panel=$("side");panel.replaceChildren();
+  node(panel,"h2","When is this useful?");
+  for(const [heading,body] of [
+    ["Use it for","Comparing two polygon inventories in the same area, e.g. building footprints, before integrating or interpreting them."],
+    ["What it gives you","A recorded review of spatial candidates, field readiness and unresolved cases, with source-bound project and GIS exports."],
+    ["Why not QGIS or code?","QGIS, scripts and Codex can perform these calculations. This workbench packages the review steps, decisions and reproducible evidence in one place. It does not replace them."],
+    ["Not for","General GIS editing, automatic entity matching or proving that a source is complete. Compare declared definitions; do not infer identity or accuracy from overlap."],
+  ]) {
+    const area=node(panel,"section");area.className="welcome-side-item";node(area,"h3",heading);node(area,"p",body);
+  }
+}
+function showMapEmptyStatus(text) {
+  $("empty").hidden=false;$("welcome").hidden=true;$("mapEmptyStatus").hidden=false;
+  I18N.set($("mapEmptyStatus"),text);
+}
 function message(text,warning=false) {
   const translated=typeof text==="string"?I18N.translate(text):null;
   I18N.set($("message"),warning && typeof text==="string" && translated===text ? I18N.pair(text,"操作提示（原始诊断）："+text) : text);
@@ -111,14 +145,13 @@ function page(name) {
   $("candidates").hidden = !view?.project || name==="explore";
   $("locate").hidden = !selected || name==="explore";
   $("reviewOverview").hidden = !view?.project || name!=="compare";
+  $("workflowGuide").hidden = !view?.project || name!=="compare";
   $("reviewOverlayLabel").hidden = !view?.project || name==="explore";
   $("focusMap").hidden = !view?.project || name!=="compare";
   if (name!=="compare") setMapFocus(false);
   $("rebind").hidden = !savedText;
   if (name==="import" && !view?.project) {
-    $("side").replaceChildren();
-    node($("side"),"h2","Research evidence");
-    node($("side"),"p","Select two layers, then explore their fields. No mapping is confirmed automatically.");
+    showWelcomeEvidence();
   }
   if (map) map.drawSoon();
 }
@@ -146,11 +179,12 @@ function importBox(slot,i) {
   node(box,"h3",i?"Comparison":"Primary");
   const file = input(box,"Choose file","","file");
   file.accept = ".geojson,.json,.gpkg";
+  enhanceFileChooser(file,"Choose file…",i?"Choose comparison file":"Choose primary file");
   const config = node(box,"div"), status = node(box,"p");
   file.onchange = async () => {
     if (!file.files.length) return;
     if ((await promptUnsaved("Replacing a source layer will start a new snapshot; prior reviews will stay historical only.")) === "cancel") {
-      file.value = "";
+      file.value = "";syncFileChooser(file);
       return;
     }
     run(async()=>{
@@ -158,7 +192,8 @@ function importBox(slot,i) {
       loaded.delete(slot);
       config.replaceChildren();
       status.replaceChildren();
-      $("demo")?.remove();
+      $("demo").hidden=true;
+      if(!view?.map?.bounds) showMapEmptyStatus("Open both polygon layers, then click Check spatial correspondence.");
       const f = file.files[0];
       const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
       const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
@@ -320,7 +355,7 @@ function draw() {
   $("canvas").hidden=$("tools").hidden=!view.map?.bounds;
   $("empty").hidden=!!view.map?.bounds;
   if (!view.map?.bounds) {
-    I18N.set($("empty"),stale?"Historical evidence · rebind original files to restore map":"No eligible footprints");
+    showMapEmptyStatus(stale?"Historical evidence · rebind original files to restore map":"No eligible footprints");
     return;
   }
   if (map) map.setData(view.map);
@@ -429,6 +464,7 @@ function choose(id, {pan=false}={}) {
     if (foundBtn && !pan) foundBtn.scrollIntoView({block:"nearest",inline:"nearest"});
   }
   if (pan) locateCase(false);
+  renderReviewGuide();
 }
 function isSpatialReviewCue(c) {
   return c.relation !== "one_to_one" || c.warnings.includes("weak_overlap") || c.warnings.includes("competing_below_threshold");
@@ -462,8 +498,29 @@ function renderReviewOverview(all) {
       else if(first) locateCase(false);
     };
   }
-  const note=node(box,"p",stale?"Historical results · recompute to resume review":"Review cues are not confirmed errors. Filter → select a case → record a note → Deliver.");
+  const note=node(box,"p",stale?"Historical results · recompute to resume review":"Spatial cues include unresolved geometry relationships; no-candidate records are a subset, not known errors.");
   note.className="review-overview-note";
+  renderReviewGuide();
+}
+function renderReviewGuide() {
+  const p=view?.project;
+  if (!p) return;
+  const all=p.snapshot.result.cases, selectedCase=all.find(c=>c.id===selected), cues=all.filter(isSpatialReviewCue);
+  const recorded=Boolean(selectedCase && p.reviews[selectedCase.id]);
+  const inspectingCue=Boolean(selectedCase && isSpatialReviewCue(selectedCase) && $("filterRelation").value!=="all");
+  const mode=stale?"historic":!all.length?"empty":cues.length&&!inspectingCue&&!recorded?"cues":recorded?"next":inspectingCue?"record":"noCues";
+  const guidance={historic:"Historical evidence only. Rebind the original sources or recompute before reviewing.",empty:"No open case. Check the study area or scope.",cues:"Review unresolved geometry first. Then confirm field definitions before attribute comparison.",record:"Open candidate details and record what still needs investigation.",next:"Check attribute readiness, or save the review and export evidence for follow-up.",noCues:"Review a selected case, or check attribute readiness. No spatial cues does not prove equivalence."};
+  I18N.set($("guideNote"),guidance[mode]);
+  I18N.set($("guideSpatial"),mode==="cues"?"Open review cues":mode==="empty"?"Review setup":"Review current case");
+  $("guideSpatial").disabled=Boolean(stale);$("guideAttributes").disabled=Boolean(stale)||!view.preflight;$("guideDeliver").disabled=Boolean(stale);
+  $("guideSpatial").classList.toggle("guide-primary",["cues","record","noCues","empty"].includes(mode));
+  $("guideAttributes").classList.toggle("guide-primary",mode==="next");
+  $("guideSpatial").onclick=()=>{
+    if(stale)return;
+    if(mode==="cues") {const target=cues.find(c=>!p.reviews[c.id])||cues[0];$("filterRelation").value="anomalies";$("filterReview").value="all";$("find").value="";cases(true);choose(target.id,{pan:true});locateCase(true);}
+    else if(mode==="empty") {setMapFocus(false);$("settings").scrollIntoView({block:"nearest"});$("aoiMode").focus();}
+    else {const input=$("side").querySelector("select");if(input){input.scrollIntoView({block:"nearest"});input.focus();}}
+  };
 }
 function setMapFocus(focus) {
   const main=document.querySelector("main");
@@ -655,7 +712,8 @@ function renderPreflightPanel(parent, pf) {
 function renderSelectedReview(panel, p, s, r) {
   if (!selected) return;
   const c=r.cases.find(x=>x.id===selected);
-  node(panel,"h2",I18N.pair(selected+" · "+c.relation.replaceAll("_"," "),selected+" · "+I18N.code(c.relation.replaceAll("_"," "))));
+  node(panel,"h2",I18N.pair("Selected case · "+c.relation.replaceAll("_"," "),"选中案例 · "+I18N.code(c.relation.replaceAll("_"," "))));
+  const identity=node(panel,"small",selected,true);identity.className="case-id";
   node(panel,"p",c.relation==="no_candidate"
     ? "No spatial candidate · does not prove missing data"
     : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
@@ -707,10 +765,17 @@ function evidence() {
   panel.scrollTop=0;
   if (stale) node(panel,"h3","Historical · "+stale);
   renderSelectedReview(panel,p,s,r);
+  if(selected) {
+    const brief=node(panel,"div");brief.className="quality-brief";
+    if(r.summary.attribute_comparison?.mapping_count===0) node(brief,"strong","Geometry-only mode · Attributes not compared.");
+    const aoi=r.summary.spatial_summary?.aoi;
+    if(aoi) node(brief,"p",I18N.pair("Common study area (AOI): "+aoi.source_name,"共同研究区域（AOI）："+aoi.source_name));
+    node(brief,"small","Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
+  }
   const sumDetails = details(panel,"Quality summary · "+(r.summary.spatial_summary
     ? r.summary.spatial_summary.components.total_with_candidates+" candidate components · "+r.summary.spatial_summary.cases.no_candidate_records+" no candidate"
     : r.summary.case_count+" cases"));
-  sumDetails.open = !selected || r.facts.length===0;
+  sumDetails.open = !selected;
   renderQualitySummary(sumDetails, r.summary);
   renderPreflightPanel(panel, view.preflight);
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
@@ -989,7 +1054,7 @@ $("aoiFile").onchange=()=>run(async()=>{
   if (!$("aoiFile").files.length) return;
   const f = $("aoiFile").files[0];
   const text = await f.text();
-  $("aoiFile").value = "";
+  $("aoiFile").value = "";syncFileChooser($("aoiFile"));
   const res = await api("aoi_upload", {name: f.name, text, crs: $("aoiCrs").value.trim()});
   activeAoi = res.aoi;
   syncAoiUi();
@@ -1043,12 +1108,12 @@ $("exportCsvPairs").onclick=()=>run(()=>download("csv_pairs"));
 $("project").onchange=async()=>{
   if (!$("project").files.length) return;
   if ((await promptUnsaved("Opening another project will replace the active workspace.")) === "cancel") {
-    $("project").value="";
+    $("project").value="";syncFileChooser($("project"));
     return;
   }
   run(async()=>{
     const text=await $("project").files[0].text();
-    $("project").value="";
+    $("project").value="";syncFileChooser($("project"));
     const result=await api("reopen",{text});
     savedText=text;accept(result,true);
   });
@@ -1078,6 +1143,13 @@ $("locate").onclick=()=>locateCase(true);
 window.addEventListener("resize",()=>{
   if (view?.map?.bounds && map) map.fit(view.map.bounds,40);
 });
+$("startImport").onclick=()=>{
+  const file=$("uploads").querySelector("input[type=file]");if(file){file.focus();file.click();}
+};
+$("guideAttributes").onclick=()=>{
+  const detail=$("preflightPanel");if(!stale && detail){detail.open=true;detail.scrollIntoView({block:"start"});detail.querySelector("summary")?.focus();}
+};
+$("guideDeliver").onclick=()=>$("deliver").click();
 $("demo").onclick=()=>run(async()=>{
   const data=await api("demo");
   slots.forEach((s,i)=>{
@@ -1088,5 +1160,7 @@ $("demo").onclick=()=>run(async()=>{
   message("Forest example · synthetic data · select a plot to inspect its evidence");
 });
 slots.forEach(importBox);
+enhanceFileChooser($("project"),"Open project","Choose saved project file");
+enhanceFileChooser($("aoiFile"),"Choose file…","Choose AOI file");
 page("import");
 run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});

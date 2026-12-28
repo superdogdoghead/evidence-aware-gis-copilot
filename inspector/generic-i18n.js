@@ -281,6 +281,60 @@ Current comparison required · rebind or recompute|需要当前有效的比较�
 Population & exclusions (raw JSON)|样本总体与排除项（原始 JSON）
 Forest example · synthetic data · select a plot to inspect its evidence|森林示例 · 合成数据 · 选择地块检查证据
 Language|语言
+Your two source layers|你的两份源图层
+Choose and open each polygon file before starting the spatial check.|先选择并打开两份多边形文件，再开始空间检查。
+Choose primary file|选择主图层文件
+Choose comparison file|选择对比图层文件
+Choose AOI file|选择 AOI 文件
+Choose saved project file|选择已保存项目文件
+Choose file…|选择文件…
+No file selected|未选择文件
+Comparison setup|比较设置
+Spatial correspondence uses the current scope and thresholds. Change settings only when you need to.|空间对应采用当前范围与阈值。仅在需要时调整设置。
+Next steps for evidence review|证据复核下一步
+What to do next|下一步做什么
+Review spatial cues|复核空间线索
+Check attributes|检查属性可比性
+Save / export evidence|保存 / 导出证据
+Evidence-aware GIS Copilot · Spatial data QA|Evidence-aware GIS Copilot · 空间数据质量检查
+Can these two spatial datasets support the same analysis?|这两份空间数据，能否支撑同一项分析？
+Inspect geometric correspondence, decide which attributes are comparable, and deliver an evidence-backed review.|检查几何对应关系，判断哪些属性可比，并交付有证据依据的复核结果。
+Spatial check|空间检查
+Find overlap patterns and records that need review.|发现重叠关系和需要复核的记录。
+Attribute readiness|属性比较准备度
+Check fields, units and declared meanings.|检查字段、单位和声明含义。
+Evidence delivery|证据交付
+Record decisions, reopen a project, export review layers.|记录决定，重新打开项目，导出复核图层。
+Import my two datasets →|导入自己的两份数据 →
+Try synthetic example (no files) →|试用合成示例（无需数据） →
+Polygon / MultiPolygon inputs only. No automatic entity identity or verified missing-data claim.|仅支持多边形 / 多部件多边形。不自动认定实体身份，也不据此断言数据缺失。
+When is this useful?|什么情况下适合使用？
+Use it for|适用场景
+Comparing two polygon inventories in the same area, e.g. building footprints, before integrating or interpreting them.|合并或分析同一区域内两份多边形清单（如建筑轮廓）之前，先检查空间对应与可比性。
+What it gives you|获得什么
+A recorded review of spatial candidates, field readiness and unresolved cases, with source-bound project and GIS exports.|带源数据绑定的复核项目与 GIS 导出，记录空间候选、属性准备度及待调查案例。
+Why not QGIS or code?|为什么不用 QGIS 或代码？
+QGIS, scripts and Codex can perform these calculations. This workbench packages the review steps, decisions and reproducible evidence in one place. It does not replace them.|QGIS、脚本或 Codex 都能完成这些计算。本工具将检查步骤、人工决定和可复现证据集中整理，而非取代它们。
+Not for|不适用场景
+General GIS editing, automatic entity matching or proving that a source is complete. Compare declared definitions; do not infer identity or accuracy from overlap.|通用 GIS 编辑、自动实体匹配或证明数据源完整性。比较已声明的定义，不从重叠推断身份或准确率。
+Open both polygon layers, then click Check spatial correspondence.|打开两份多边形图层，再点击检查空间对应关系。
+0 review cues does not prove that the datasets are equivalent.|0 条复核线索不证明两份数据等价。
+Candidate groups are not confirmed matches.|候选分组不是已确认匹配。
+Spatial cues include unresolved geometry relationships; no-candidate records are a subset, not known errors.|空间线索包括需调查的几何关系；无候选记录是其子集，不是已确认错误。
+Review status is recorded manually and does not prove correctness.|复核状态由人工记录，不证明结果正确。
+Geometry-only mode · Attributes not compared.|仅几何模式 · 尚未比较属性。
+Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.|达到阈值的空间对应比例不等于实体匹配准确率。无候选记录不证明数据缺失。
+Review a selected case|复核选中案例
+No open case. Check the study area or scope.|没有可复核案例。请检查研究区域或筛选范围。
+Historical evidence only. Rebind the original sources or recompute before reviewing.|仅历史证据。复核前请重新绑定原始数据或重新计算。
+Inspect candidate coverage before comparing attribute values.|比较属性值前，先检查候选覆盖情况。
+Review unresolved geometry first. Then confirm field definitions before attribute comparison.|先复核未解决的几何关系，再确认字段定义后比较属性。
+Open candidate details and record what still needs investigation.|打开候选证据并记录仍需调查的问题。
+Check attribute readiness, or save the review and export evidence for follow-up.|检查属性准备度，或保存复核并导出证据以便后续调查。
+Review a selected case, or check attribute readiness. No spatial cues does not prove equivalence.|复核选中案例，或检查属性准备度。无空间线索不证明数据等价。
+Open review cues|打开空间复核线索
+Review current case|复核当前案例
+Review setup|查看复核设置
 All sources|所有数据源
 Missing field|字段缺失
 AOI CRS axis units could not be determined.|无法确定 AOI 坐标参考系的轴单位。

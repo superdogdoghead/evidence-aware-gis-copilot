@@ -133,3 +133,64 @@ main {height:calc(100dvh - 156px)}
 header .language-picker+label.button{margin-left:0}
 html[lang="zh-CN"]{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
 @media(max-width:720px){.language-picker{margin-left:0}}
+
+/* Owner feedback: native file chooser chrome cannot be localized by page language.
+   The genuine input remains in its label, focusable and keyboard accessible. */
+.file-control {display:flex;align-items:center;gap:8px;position:relative;min-width:0;margin-top:3px;border:1px solid #b9cbd2;border-radius:6px;padding:4px;background:white;cursor:pointer}
+.file-input-native {position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);opacity:0}
+.file-control:focus-within {outline:3px solid #e5972c;outline-offset:2px}
+.file-button {display:inline-flex;align-items:center;flex:none;padding:6px 9px;border-radius:4px;background:#e4f2ee;color:#075644;font-weight:650;font-size:12px;line-height:1.3}
+.file-control:hover .file-button {background:#d2ede4}
+.file-name {color:#45616d;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-picker {margin:0;min-width:0;max-width:250px;flex-shrink:1;cursor:pointer}
+.project-picker .file-control {margin:0;padding:4px 7px;gap:6px}
+.project-picker .file-name {max-width:118px}
+.format-hint {font-size:11.5px}
+
+/* One purpose, two clear entry paths. The illustrated map area is the review space. */
+#empty {inset:5% 5% auto;padding:18px 22px;max-height:90%;overflow:auto;text-align:left;background:#fff}
+#welcome {max-width:640px;margin:auto}
+.welcome-eyebrow {color:#086756;font-weight:700;font-size:12px;letter-spacing:.015em;margin:0 0 7px}
+#welcome h1 {font-size:clamp(20px,2.1vw,30px);line-height:1.2;color:#173044;margin:0 0 8px;letter-spacing:-.02em}
+.welcome-lead {font-size:14px;line-height:1.5;color:#45616d;margin-bottom:12px}
+.welcome-steps {list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.welcome-steps li {border-left:3px solid #5ca18d;background:#f2f7f5;border-radius:5px;padding:8px 9px;min-width:0}
+.welcome-steps b {display:block;color:#16475a;font-size:12px;line-height:1.25;margin-bottom:3px}
+.welcome-steps span {display:block;color:#486473;font-size:11.5px;line-height:1.4}
+.welcome-actions {display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.welcome-actions .primary,#demo {padding:9px 13px;width:auto;margin:0;line-height:1.25;font-size:13px;border:1px solid #086756}
+#demo {background:white;color:#086756}
+#demo:hover {background:#e5f5ee;color:#064a40}
+#welcome small {display:block;font-size:11.5px;line-height:1.4;color:#5a6471}
+#mapEmptyStatus {text-align:center;padding:18px;font-size:15px;font-weight:600}
+.welcome-side-item {border-top:1px solid var(--line);padding:10px 0}
+.welcome-side-item h3 {color:#16475a;font-size:14px;margin:0 0 4px}
+.welcome-side-item p {font-size:13px;line-height:1.55;margin:0}
+
+/* Keep decision steps and the map ahead of technical evidence details. */
+.setup-intro {padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.setup-intro p {font-size:12px;line-height:1.4;margin:0}
+.setup-heading {margin-top:10px;color:#16475a}
+.workflow-guide {display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 12px 8px;padding:7px 8px;border:1px solid #d5e0e4;background:#f2f7f5;border-radius:8px;min-width:0}
+.workflow-guide-text {flex:1;min-width:130px}
+.workflow-guide-text strong {font-size:12px;color:#086756;display:block;line-height:1.15}
+.workflow-guide-text p {font-size:11px;line-height:1.3;margin:3px 0 0}
+.workflow-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.workflow-actions button {font-size:11px;padding:5px 7px;line-height:1.3;white-space:normal}
+.workflow-actions .guide-primary {background:#086756;color:white;border-color:#086756}
+.workflow-actions .guide-primary:hover {background:#075644;color:white}
+.review-overview-card:nth-of-type(4) {background:#fff}
+.review-overview-card:nth-of-type(2) {border-top:3px solid #c18b26}
+.review-overview-card:nth-of-type(3) {border-top:3px solid #d18e36}
+.quality-brief {background:#f4f8f9;border-left:3px solid #92afa8;border-radius:5px;padding:8px 9px;margin:9px 0}
+.quality-brief strong,.quality-brief small {display:block;font-size:11.5px;line-height:1.4}
+.quality-brief p {font-size:11.5px;margin:4px 0}
+.case-id {display:block;overflow-wrap:anywhere;color:#61747c;font-size:11px;margin-top:-5px}
+@media(min-width:1001px){main{grid-template-columns:clamp(265px,20vw,325px) minmax(0,1fr) clamp(315px,24vw,390px)}main.map-focused{grid-template-columns:minmax(0,1fr) clamp(315px,24vw,390px)}}
+@media(max-width:1100px){.welcome-steps{grid-template-columns:1fr}.welcome-steps li{padding:5px 8px}.welcome-steps span{font-size:11px}.workflow-guide{align-items:flex-start;flex-direction:column}.workflow-actions{justify-content:flex-start}}
+@media(max-width:720px){
+  #empty {inset:3% 3% auto;padding:12px;max-height:94%}#welcome h1{font-size:20px}.welcome-steps{grid-template-columns:1fr;gap:3px}
+  .welcome-lead{font-size:12px}.welcome-actions button{width:100%;margin:0}.project-picker{max-width:200px}.file-name{max-width:100%}
+  .workflow-guide{margin:0 6px 5px;padding:6px}.workflow-actions{gap:3px}.workflow-actions button{font-size:10px;padding:5px}
+  article{height:86vh;min-height:570px}
+}
