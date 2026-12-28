@@ -126,3 +126,10 @@ main {height:calc(100dvh - 156px)}
 #focusMap{font-size:12px;padding:5px 8px}
 
 .bar label:first-of-type{color:#547164}.bar label:last-of-type{color:#3f6b92}
+
+/* Language choice changes only presentation; keep compact header at narrow widths. */
+.language-picker{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;color:white;white-space:nowrap}
+.language-picker select{width:auto;color:#173044;margin:0;padding:5px 8px}
+header .language-picker+label.button{margin-left:0}
+html[lang="zh-CN"]{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
+@media(max-width:720px){.language-picker{margin-left:0}}

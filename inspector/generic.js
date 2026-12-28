@@ -24,11 +24,11 @@ function promptUnsaved(reasonText) {
   if (!hasUnsavedReviews()) return Promise.resolve("proceed");
   const dlg = $("unsavedDialog");
   const count = Object.keys(view.project.reviews).length;
-  $("unsavedMessage").textContent = "You have " + count + " unsaved review" + (count > 1 ? "s" : "") + ". " + reasonText;
+  I18N.set($("unsavedMessage"),"You have " + count + " unsaved review" + (count > 1 ? "s" : "") + ". " + reasonText);
   const canSave = Boolean(view?.project && !stale);
   $("unsavedSave").hidden = !canSave;
   $("unsavedHint").hidden = canSave;
-  $("unsavedHint").textContent = canSave ? "" : "Current snapshot is historical/stale and cannot be exported. Cancel to keep reviewing or continue to archive prior reviews as read-only history.";
+  I18N.set($("unsavedHint"),canSave ? "" : "Current snapshot is historical/stale and cannot be exported. Cancel to keep reviewing or continue to archive prior reviews as read-only history.");
   return new Promise(resolve => {
     const finish = outcome => {
       dlg.oncancel = null;
@@ -53,15 +53,15 @@ function promptUnsaved(reasonText) {
     dlg.showModal();
   });
 }
-function node(parent, tag, text) {
+function node(parent, tag, text, raw=false) {
   const x = document.createElement(tag);
-  if (text !== undefined) x.textContent = text;
+  if (text !== undefined) { if (raw || tag==="pre") x.textContent = text; else I18N.set(x,text); }
   parent.append(x);
   return x;
 }
-function details(parent, text) {
+function details(parent, text, raw=false) {
   const x = node(parent,"details");
-  node(x,"summary",text);
+  node(x,"summary",text,raw);
   return x;
 }
 function dump(parent, title, data) {
@@ -70,7 +70,11 @@ function dump(parent, title, data) {
 function input(parent, title, value="", type="text") {
   const label = node(parent,"label",title+" ");
   const x = node(label,type==="textarea" ? type : Array.isArray(type) ? "select" : "input");
-  if (Array.isArray(type)) for (const v of type) x.add(new Option(v,v));
+  if (Array.isArray(type)) for (const v of type) {
+    const opt=new Option(v,v); x.add(opt);
+    // Layer and field pickers contain actual source values. Translate only UI enums.
+    if (["Declared type","Method","Parse numbers","Mapping","Workflow status"].includes(title)) I18N.set(opt,v);
+  }
   else if (type !== "textarea") x.type = type;
   if (type==="checkbox") x.checked = value;
   else x.value = value ?? "";
@@ -78,7 +82,8 @@ function input(parent, title, value="", type="text") {
   return x;
 }
 function message(text,warning=false) {
-  $("message").textContent = text;
+  const translated=typeof text==="string"?I18N.translate(text):null;
+  I18N.set($("message"),warning && typeof text==="string" && translated===text ? I18N.pair(text,"操作提示（原始诊断）："+text) : text);
   $("message").className = warning ? "warn" : "";
 }
 async function api(action, data={}) {
@@ -160,13 +165,14 @@ function importBox(slot,i) {
       if (!layers.length) throw Error("No supported polygon layer");
       const layer = input(config,"Layer",layers[0],layers);
       const crs = input(config,"CRS override if required");
-      crs.placeholder = "Use source CRS";
+      I18N.attr(crs,"placeholder","Use source CRS");
       node(config,"button","Open layer").onclick = () => run(async()=>{
         const result = await api("open",{role:slot,token:staged.token,layer:layer.value,crs:crs.value.trim()});
         loaded.add(slot);
         config.replaceChildren();
-        status.textContent = [result.source.layer,result.source.source_crs,result.source.count+" imported",
-          ...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
+        const en=[result.source.layer,result.source.source_crs,result.source.count+" imported",...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
+        const zh=[result.source.layer,result.source.source_crs,`已导入 ${result.source.count} 个`,...Object.entries(result.validity).map(([k,v])=>`${v} 个${I18N.code(k)}`)].join(" · ");
+        I18N.set(status,I18N.pair(en,zh));
         dump(status,"Source identity",result.source);
         message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
       });
@@ -179,10 +185,10 @@ function syncAoiUi() {
   const mode = activeAoi ? "explicit" : $("aoiMode").value;
   if (activeAoi) $("aoiMode").value = "explicit";
   $("aoiControls").hidden = mode !== "explicit";
-  $("aoiStatus").textContent = activeAoi
-    ? activeAoi.source_name + " (" + activeAoi.mode + ") · " + activeAoi.crs + " (" + activeAoi.crs_units + ") · " +
-      activeAoi.sha256.slice(0, 12) + " · positive-area full geometry"
-    : "No AOI loaded · All sources active";
+  I18N.set($("aoiStatus"),activeAoi
+    ? I18N.pair(activeAoi.source_name + " (" + activeAoi.mode + ") · " + activeAoi.crs + " (" + activeAoi.crs_units + ") · " +
+      activeAoi.sha256.slice(0, 12) + " · positive-area full geometry", `${activeAoi.source_name}（${I18N.code(activeAoi.mode)}）· ${activeAoi.crs} (${activeAoi.crs_units}) · ${activeAoi.sha256.slice(0,12)} · 正面积相交，保留完整几何`)
+    : "No AOI loaded · All sources active");
 }
 function settings(config) {
   rows.length=0;
@@ -231,7 +237,7 @@ function pair(m) {
   const declared = input(science,"I declare compatibility",!!m?.declaration,"checkbox");
   function sync() {
     numeric.hidden = method.value!=="numeric";
-    box.firstChild.textContent = (a.value||"Primary")+" ↔ "+(b.value||"Comparison")+" · "+confirm.value;
+    I18N.set(box.firstChild,I18N.pair((a.value||"Primary")+" ↔ "+(b.value||"Comparison")+" · "+confirm.value, (a.value||"主图层")+" ↔ "+(b.value||"对比图层")+" · "+I18N.code(confirm.value)));
   }
   box.addEventListener("input",e=>{
     if (e.target===type) method.value=["integer","continuous"].includes(type.value)?"numeric":"exact";
@@ -286,11 +292,13 @@ function profiles() {
       for (const field of view.explore.profiles[role]) {
         const name=field.identity.field;
         if (!name.toLowerCase().includes(search.value.toLowerCase())) continue;
-        const d=details(list,name+" · "+Object.keys(field.inferred.candidates).join(", "));
+        const types=Object.keys(field.inferred.candidates);
+        const d=details(list,I18N.pair(name+" · "+types.join(", "), name+" · "+types.map(I18N.code).join("、")));
         const c=field.scoped.counts;
         node(d,"p",c.present+" present · "+(c.null+c.absent+c.blank)+" missing · "+(c.invalid+c.nonfinite)+" invalid");
-        node(d,"p","Unit hints: "+(Object.keys(field.inferred.units).join(", ")||"none")+" · "+
-          (field.inferred.ambiguity.join(", ")||"No ambiguity flagged"));
+        const units=Object.keys(field.inferred.units), ambiguity=field.inferred.ambiguity;
+        node(d,"p",I18N.pair("Unit hints: "+(units.join(", ")||"none")+" · "+(ambiguity.join(", ")||"No ambiguity flagged"),
+          "单位提示："+(units.join("、")||"无")+" · "+(ambiguity.map(I18N.code).join("、")||"未标记歧义")));
         dump(d,"Scope distribution",field.scoped);
         dump(d,"Imported & geometry eligible",field.observed);
         dump(d,"Declared parsing by mapping",field.declared_states);
@@ -308,11 +316,11 @@ function members() {
   return slots.flatMap(source=>c.members[source].map(uid=>({source,uid,focused:true})));
 }
 function draw() {
-  $("mapTitle").textContent=view.map?"Spatial review map":"Rebind sources";
+  I18N.set($("mapTitle"),view.map?"Spatial review map":"Rebind sources");
   $("canvas").hidden=$("tools").hidden=!view.map?.bounds;
   $("empty").hidden=!!view.map?.bounds;
   if (!view.map?.bounds) {
-    $("empty").textContent=stale?"Historical evidence · rebind original files to restore map":"No eligible footprints";
+    I18N.set($("empty"),stale?"Historical evidence · rebind original files to restore map":"No eligible footprints");
     return;
   }
   if (map) map.setData(view.map);
@@ -360,15 +368,19 @@ function renderQualitySummary(parent, summary) {
       const ly = sp.layers[role];
       const excl = Object.entries(ly.exclusions).map(([k, v]) => k + ": " + v).join(", ");
       const aoiExtra = sp.aoi ? " · " + ly.crosses_aoi_boundary + " crossing AOI boundary" : "";
-      node(box, "p", label + ": " + ly.imported + " imported · " + ly.valid_geometry + " valid · " +
+      const en=label + ": " + ly.imported + " imported · " + ly.valid_geometry + " valid · " +
         ly.in_scope + " in scope" + (ly.excluded_total ? " (" + ly.excluded_total + " excluded: " + excl + ")" : "") +
         aoiExtra + " · " + ly.in_candidate_components + " in threshold candidates (" + pct(ly.threshold_correspondence_rate) + ") · " +
-        ly.in_one_to_one + " in 1:1 (" + pct(ly.one_to_one_rate) + ") · " + ly.no_candidate + " no candidate");
+        ly.in_one_to_one + " in 1:1 (" + pct(ly.one_to_one_rate) + ") · " + ly.no_candidate + " no candidate";
+      const exclusions=Object.entries(ly.exclusions).map(([k,v])=>I18N.code(k)+"："+v).join("、");
+      const zh=`${I18N.code(label)}：已导入 ${ly.imported} · 几何有效 ${ly.valid_geometry} · 范围内 ${ly.in_scope}${ly.excluded_total ? `（排除 ${ly.excluded_total}：${exclusions}）`:""}${sp.aoi?` · 跨 AOI 边界 ${ly.crosses_aoi_boundary}`:""} · 阈值候选要素 ${ly.in_candidate_components} (${pct(ly.threshold_correspondence_rate)}) · 一对一 ${ly.in_one_to_one} (${pct(ly.one_to_one_rate)}) · 无候选 ${ly.no_candidate}`;
+      node(box,"p",I18N.pair(en,zh));
     }
     if (sp.aoi) {
-      node(box, "p", "Common study area (AOI): " + sp.aoi.source_name + " (" + sp.aoi.mode + ") · " +
+      node(box, "p", I18N.pair("Common study area (AOI): " + sp.aoi.source_name + " (" + sp.aoi.mode + ") · " +
         sp.aoi.crs + " (" + sp.aoi.crs_units + ") · " + sp.aoi.area_m2 + " m² · " +
-        (sp.components.crosses_aoi_boundary || 0) + " boundary-crossing case(s) · full geometries preserved.");
+        (sp.components.crosses_aoi_boundary || 0) + " boundary-crossing case(s) · full geometries preserved.",
+        `共同研究区域（AOI）：${sp.aoi.source_name}（${I18N.code(sp.aoi.mode)}）· ${sp.aoi.crs} (${sp.aoi.crs_units}) · ${sp.aoi.area_m2} m² · ${sp.components.crosses_aoi_boundary||0} 个跨界案例 · 保留完整几何。`));
     }
   }
   const attrLine = attr && attr.mapping_count === 0
@@ -390,7 +402,7 @@ function syncListNotice(filtered) {
   const inFiltered = filtered.some(c => c.id === selected);
   $("listNotice").hidden = inFiltered;
   if (!inFiltered) {
-    $("listNoticeText").textContent = "Selected case " + selected + " is excluded by the current filter.";
+    I18N.set($("listNoticeText"),"Selected case " + selected + " is excluded by the current filter.");
   }
 }
 function choose(id, {pan=false}={}) {
@@ -457,7 +469,7 @@ function setMapFocus(focus) {
   const main=document.querySelector("main");
   main.classList.toggle("map-focused",focus);
   $("focusMap").setAttribute("aria-pressed",focus);
-  $("focusMap").textContent=focus?"Show settings":"Focus map";
+  I18N.set($("focusMap"),focus?"Show settings":"Focus map");
   map?.drawSoon();
 }
 function matchesFilter(c) {
@@ -491,15 +503,15 @@ function cases(resetPage=false) {
   const maxOffset = Math.floor(Math.max(0, filtered.length - 1) / PAGE_SIZE) * PAGE_SIZE;
   listOffset = Math.max(0, Math.min(listOffset, maxOffset));
   const sp=view.project.snapshot.result.summary.spatial_summary;
-  $("count").textContent = filtered.length===all.length
+  I18N.set($("count"),filtered.length===all.length
     ? (sp ? all.length+" cases ("+sp.components.total_with_candidates+" candidates · "+sp.cases.no_candidate_records+" no candidate)" : all.length+" cases")
-    : filtered.length+" of "+all.length+" cases";
+    : filtered.length+" of "+all.length+" cases");
   const visible = filtered.slice(listOffset, listOffset + PAGE_SIZE);
   const paginated = filtered.length > PAGE_SIZE;
   $("pager").hidden = !paginated;
   if (paginated) {
     const start = listOffset + 1, end = listOffset + visible.length;
-    $("pageInfo").textContent = start + "–" + end + " of " + filtered.length;
+    I18N.set($("pageInfo"),start + "–" + end + " of " + filtered.length);
     $("prevPage").disabled = listOffset === 0;
     $("nextPage").disabled = end >= filtered.length;
   }
@@ -508,7 +520,7 @@ function cases(resetPage=false) {
     const b=node($("list"),"button");
     b.dataset.id=c.id;
     b.setAttribute("aria-current",selected===c.id);
-    b.append(document.createTextNode(c.id+" · "+c.relation.replaceAll("_"," ")));
+    I18N.append(b,I18N.pair(c.id+" · "+c.relation.replaceAll("_"," "),c.id+" · "+I18N.code(c.relation.replaceAll("_"," "))));
     if (c.warnings.includes("weak_overlap")) {
       const t=node(b,"span","weak"); t.className="tag warn";
     }
@@ -558,7 +570,7 @@ function renderPreflightPanel(parent, pf) {
     for (const r of pf.readiness) {
       const card = node(box, "div");
       card.className = "preflight-card";
-      const head = node(card, "strong", r.primary_field + " ↔ " + r.comparison_field + " ");
+      const head = node(card, "strong", r.primary_field + " ↔ " + r.comparison_field + " ",true);
       const badge = node(head, "span", r.status_label);
       badge.className = "tag " + (r.status === "conditionally_comparable" ? "done"
         : (r.status === "incompatible" || r.status === "missing_field") ? "err" : "warn");
@@ -583,7 +595,7 @@ function renderPreflightPanel(parent, pf) {
     for (const s of pf.suggestions) {
       const card = node(suggBox, "div");
       card.className = "preflight-card";
-      node(card, "strong", s.primary_field + " ↔ " + s.comparison_field);
+      node(card, "strong", s.primary_field + " ↔ " + s.comparison_field,true);
       node(card, "p", "Basis: " + s.reasons.join(", ") + " · Status: pending / unverified");
       node(card, "small", s.warning);
       if (!stale) {
@@ -623,31 +635,31 @@ function renderPreflightPanel(parent, pf) {
     const tbody = node(tbl, "tbody");
     for (const f of pf.fields[role]) {
       const tr = node(tbody, "tr");
-      const nameTd = node(tr, "td", f.field);
+      const nameTd = node(tr, "td", f.field,true);
       if (f.unpaired_reason) {
         const t = node(nameTd, "span", "unpaired");
         t.className = "tag warn";
       }
-      node(tr, "td", f.inferred_types.join(", ") + (f.unit_hints.length ? " · hints: " + f.unit_hints.join(",") : ""));
+      node(tr, "td", I18N.pair(f.inferred_types.join(", ") + (f.unit_hints.length ? " · hints: " + f.unit_hints.join(",") : ""),f.inferred_types.map(I18N.code).join("、") + (f.unit_hints.length ? " · 单位提示：" + f.unit_hints.join(",") : "")));
       const d = f.denominators;
       node(tr, "td", [d.full_layer, d.in_scope, d.one_to_one_candidates].map(x => pct(x.non_null_rate)).join(" / ") +
         " (miss " + d.in_scope.missing + ")");
       const detail = f.range
         ? "[" + f.range.min + ", " + f.range.max + "] (med " + f.range.median + ")"
         : f.top_categories.slice(0, 3).map(([v, n]) => String(v) + " (" + n + ")").join(", ") || "—";
-      node(tr, "td", detail);
+      node(tr, "td",detail,!f.range);
     }
   }
-  node(box, "small", pf.summary.guardrails.join(" "));
+  node(box, "small", I18N.pair(pf.summary.guardrails.join(" "),pf.summary.guardrails.map(I18N.translate).join(" ")));
 }
 function renderSelectedReview(panel, p, s, r) {
   if (!selected) return;
   const c=r.cases.find(x=>x.id===selected);
-  node(panel,"h2",selected+" · "+c.relation.replaceAll("_"," "));
+  node(panel,"h2",I18N.pair(selected+" · "+c.relation.replaceAll("_"," "),selected+" · "+I18N.code(c.relation.replaceAll("_"," "))));
   node(panel,"p",c.relation==="no_candidate"
     ? "No spatial candidate · does not prove missing data"
     : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
-  if (c.warnings.length) node(panel,"strong",c.warnings.map(x=>x.replaceAll("_"," ")).join(" · "));
+  if (c.warnings.length) node(panel,"strong",I18N.pair(c.warnings.map(x=>x.replaceAll("_"," ")).join(" · "),c.warnings.map(x=>I18N.code(x.replaceAll("_"," "))).join(" · ")));
   const edges=r.intersections.filter(edge=>slots.some(slot=>c.members[slot].includes(edge[slot])));
   const inside=edges.filter(edge=>edge.accepted && slots.every(slot=>c.members[slot].includes(edge[slot])));
   const summary=node(panel,"div"); summary.className="case-summary";
@@ -711,7 +723,7 @@ function evidence() {
   for (const f of caseFacts) {
     const row=r.metadata.configuration.mapping.mappings.find(x=>x.id===f.mapping_id);
     const card=node(panel,"div"); card.className="fact";
-    node(card,"strong",row.primary.field+" → "+row.comparison.field);
+    node(card,"strong",row.primary.field+" → "+row.comparison.field,true);
     const m=f.metrics, d=view.display[f.evidence_id];
     if (m) {
       const pair=node(card,"div");
@@ -719,17 +731,17 @@ function evidence() {
       for (const role of roles) {
         const col=node(pair,"div");
         node(col,"small",role==="primary"?"Primary":"Comparison");
-        node(col,"b",String(f.observations[role].raw)+" "+row.units[role]);
+        node(col,"b",String(f.observations[role].raw)+" "+row.units[role],true);
       }
-      node(card,"output",d.signed+" "+m.unit+" · "+m.direction);
-      node(card,"p",d.primary+" → "+d.comparison+" "+m.unit+" · absolute "+d.absolute+" "+m.unit);
-      node(card,"p","Relative "+(m.relative_reason?"undefined · "+m.relative_reason:d.relative_percent+"%"));
+      node(card,"output",I18N.pair(d.signed+" "+m.unit+" · "+m.direction,d.signed+" "+m.unit+" · "+I18N.code(m.direction)));
+      node(card,"p",I18N.pair(d.primary+" → "+d.comparison+" "+m.unit+" · absolute "+d.absolute+" "+m.unit,d.primary+" → "+d.comparison+" "+m.unit+" · 绝对差 "+d.absolute+" "+m.unit));
+      node(card,"p",I18N.pair("Relative "+(m.relative_reason?"undefined · "+m.relative_reason:d.relative_percent+"%"),"相对差 "+(m.relative_reason?"未定义 · "+I18N.code(m.relative_reason):d.relative_percent+"%")));
       if ("within_absolute" in m) node(card,"b",(m.within_absolute?"Within":"Outside")+" ±"+d.absolute_limit+" "+m.unit);
       if ("within_relative" in m) node(card,"p",m.within_relative?"Within relative tolerance":"Outside relative tolerance");
       node(card,"small","Rounded · conditional on declared compatibility");
     }
     if ("literal_equal" in f) node(card,"h3",f.literal_equal?"Literal match":"Literal disagreement");
-    if (f.reasons.length) node(card,"p",f.reasons.join(" · ").replaceAll("_"," "));
+    if (f.reasons.length) node(card,"p",I18N.pair(f.reasons.join(" · ").replaceAll("_"," "),f.reasons.map(I18N.code).join(" · ")));
     if (f.observations) node(details(card,"Raw observations"),"pre",view.raw[f.evidence_id]);
     dump(card,"Exact facts & citation",f);
   }
@@ -856,8 +868,11 @@ function accept(data, opts=false) {
       : preservedSame && Object.keys(p.reviews).length
         ? " · " + Object.keys(p.reviews).length + " review(s) preserved"
         : "";
+  const geomZh=sp?`${sp.pairs.threshold_candidates} 个候选对 · ${sp.components.total_with_candidates} 个候选分组 · ${sp.cases.no_candidate_records} 个无候选`:`${sum.case_count} 个案例`;
+  const attrZh=sum.attribute_comparison?.mapping_count===0?"仅几何（0 次属性评估）":`${sum.overall.comparable} / ${sum.overall.evaluations} 项可比`;
+  const revZh=reviewConflicts.length?` · 已合并 ${reviewConflicts.length} 个同快照复核冲突（${reviewConflicts.join(", ")}）`:restoredFromHistory>0?` · 已恢复 ${restoredFromHistory} 项历史复核`:preservedSame&&Object.keys(p.reviews).length?` · 已保留 ${Object.keys(p.reviews).length} 项复核`:"";
   message(stale?"Historical only · "+stale+" · Import both original layers and rebind":
-    geomText+" · "+attrText+revNote+" · save project under Deliver",!!stale || reviewConflicts.length > 0);
+    I18N.pair(geomText+" · "+attrText+revNote+" · save project under Deliver",geomZh+" · "+attrZh+revZh+" · 请在交付页保存项目"),!!stale || reviewConflicts.length > 0);
 }
 async function explore(reset) {
   if (loaded.size!==2) throw Error("Open both layers first");
@@ -869,11 +884,13 @@ async function explore(reset) {
   view=data; stale=""; selected=null;
   if (reset) settings();
   page("explore"); profiles(); draw();
-  message(roles.map((r,i)=>{
+  const profileStatus=roles.map(r=>{
     const sample=view.explore.profiles[r][0];
     const total=d=>Object.values(d.counts).reduce((a,b)=>a+b,0);
-    return sample?r+" · "+[sample.observed.imported,sample.observed.eligible,sample.scoped].map(total).join(" / "):r+" · no fields";
-  }).join("     |     ")+"    · imported / eligible / in scope");
+    const counts=sample?[sample.observed.imported,sample.observed.eligible,sample.scoped].map(total).join(" / "):null;
+    return [r,counts];
+  });
+  message(I18N.pair(profileStatus.map(([r,c])=>r+" · "+(c??"no fields")).join("     |     ")+"    · imported / eligible / in scope",profileStatus.map(([r,c])=>I18N.code(r)+" · "+(c??"无字段")).join("     |     ")+"    · 已导入 / 合格 / 范围内"));
 }
 function updateExportCount() {
   if (!view?.project) return;
@@ -881,8 +898,8 @@ function updateExportCount() {
   const list = scope === "filtered" ? filteredCases() : view.project.snapshot.result.cases;
   const pCount = list.reduce((n, c) => n + c.members.alkis.length, 0);
   const cCount = list.reduce((n, c) => n + c.members.osm.length, 0);
-  $("exportCount").textContent = "Scope: " + (scope === "filtered" ? "Current filtered cases" : "All cases") +
-    " · " + list.length + " cases (" + pCount + " primary · " + cCount + " comparison features)";
+  I18N.set($("exportCount"),"Scope: " + (scope === "filtered" ? "Current filtered cases" : "All cases") +
+    " · " + list.length + " cases (" + pCount + " primary · " + cCount + " comparison features)");
 }
 async function download(kind) {
   if (stale) throw Error("Recompute before export");
@@ -1065,7 +1082,7 @@ $("demo").onclick=()=>run(async()=>{
   const data=await api("demo");
   slots.forEach((s,i)=>{
     loaded.add(s);
-    $("uploads").children[i].querySelector("p").textContent="Synthetic · canopy"+i+".geojson";
+    I18N.set($("uploads").children[i].querySelector("p"),"Synthetic · canopy"+i+".geojson");
   });
   accept(data,true);
   message("Forest example · synthetic data · select a plot to inspect its evidence");

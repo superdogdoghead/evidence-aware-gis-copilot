@@ -27,7 +27,7 @@ FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/h
              "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
          }}
 FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
-              "/generic.css": ("generic.css", "text/css")})
+              "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript")})
 PREVIEW_SECONDS = 180
 
 
