@@ -33,6 +33,7 @@ FILES.update({"/point-review": ("point.html", "text/html"), "/point.css": ("poin
 FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("area.css", "text/css"),
               "/area.js": ("area.js", "text/javascript")})
 FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/point-drilldown.css": ("point-drilldown.css", "text/css")})
+FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 
@@ -250,9 +251,49 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Invalid generic request size or type")
         return local.act(action, decode(self.rfile.read(size)))
 
+    @staticmethod
+    def transfer_payload(value):
+        # Browser submits source file text, not JavaScript-normalized numeric objects.
+        if not isinstance(value, dict):
+            raise ValueError("Transfer payload must be a JSON object")
+        result = dict(value)
+        for name in ("point_collection", "polygon_collection"):
+            raw = result.get(name)
+            if not isinstance(raw, str):
+                raise ValueError("Transfer sources must be original UTF-8 GeoJSON text")
+            if len(raw.encode("utf8")) > 16 * 1024 * 1024:
+                raise ValueError("Transfer source exceeds 16 MiB")
+            result[name] = decode(raw.encode("utf8"))
+        return result
+
     def workspace_action(self, path, value):
         session = self.server.session
         workspace = session.workspace
+        if path == "/api/attribute-transfer":
+            from generic_attribute_transfer import audit_attribute_transfer
+            return {"audit": audit_attribute_transfer(**self.transfer_payload(value))}
+        if path == "/api/attribute-transfer-deliver":
+            from generic_attribute_transfer import audit_attribute_transfer, review_attribute_transfer, deliver_attribute_transfer
+            if set(value) != {"payload", "audit_sha256", "decisions", "confirmed"} or value["confirmed"] is not True:
+                raise ValueError("Explicit current transfer delivery confirmation required")
+            audit = audit_attribute_transfer(**self.transfer_payload(value["payload"]))
+            review = review_attribute_transfer(audit, value["decisions"], value["audit_sha256"])
+            from generic_point_review import _json
+            delivery = deliver_attribute_transfer(audit, review, confirmed=True)
+            # Canonical seal uses Python JSON types, including 0.0 vs 0. Do not let
+            # browser JSON.parse/stringify change these tokens before download.
+            return {**{k: v for k, v in delivery.items() if k not in ("evidence", "geojson")},
+                    "evidence_json": _json(delivery["evidence"]), "geojson_json": _json(delivery["geojson"])}
+        if path == "/api/attribute-transfer-reopen":
+            from generic_attribute_transfer import audit_attribute_transfer, reopen_attribute_transfer
+            if set(value) != {"payload", "evidence"}:
+                raise ValueError("Reopen requires original inputs, exact configuration and saved evidence")
+            audit = audit_attribute_transfer(**self.transfer_payload(value["payload"]))
+            raw = value["evidence"]
+            if not isinstance(raw, str) or len(raw.encode("utf8")) > 16 * 1024 * 1024:
+                raise ValueError("Saved evidence must be original UTF-8 JSON text up to 16 MiB")
+            restored = reopen_attribute_transfer(audit, decode(raw.encode("utf8")))
+            return restored
         if path == "/api/area-allocation":
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)

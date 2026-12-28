@@ -3,6 +3,7 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Review point attributes|点属性迁入审核
 Point-to-polygon review|点与面对应审核
 Area total allocation|区域总量分配
 Locating map centre locally...|正在本地计算地图中心……
