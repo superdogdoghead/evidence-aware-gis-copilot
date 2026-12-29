@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Grid support</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><link rel="stylesheet" href="/grid-workflow.css"><script defer src="/grid.js"></script><script defer src="/observation-validation.js"></script><script defer src="/grid-workflow.js"></script><script defer src="/workstation.js"></script><link rel="stylesheet" href="/observation-validation.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Grid support</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><link rel="stylesheet" href="/grid-workflow.css"><script defer src="/grid.js"></script><script defer src="/observation-validation.js"></script><script defer src="/grid-workflow.js"></script><script defer src="/grid-cross-scale.js"></script><link rel="stylesheet" href="/grid-cross-scale.css"><script defer src="/workstation.js"></script><link rel="stylesheet" href="/observation-validation.css"></head>
 <body class="grid-workspace"><header><strong>Evidence-aware GIS Copilot</strong><a href="/generic" data-t="polygon"></a><a href="/point-review?guided=1" data-t="point"></a><a href="/area-allocation" data-t="area"></a><a href="/attribute-transfer" data-t="transfer"></a><a href="/grid-support" class="grid-nav" aria-current="page" data-t="grid"></a><a href="/ancillary-area" class="grid-nav" data-t="weighted"></a><a href="/raster-zonal" class="grid-nav" data-t="zonal"></a><label><span data-t="language"></span> <select id="lang"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label></header>
 <main><section class="intro"><p class="eyebrow" data-t="eyebrow"></p><h1 id="gridIntroTitle" data-t="title"></h1><p id="gridIntroPurpose" data-t="purpose"></p><p class="notice" data-t="limits"></p></section>
 <div class="layout"><aside>
@@ -57,7 +57,7 @@
 <p class="notice" data-t="resultLimit"></p><p id="fingerprint" class="muted"></p>
 <div id="gridOriginalDelivery"><h3 data-flow="continueTitle"></h3><button class="primary" id="flowStart" data-flow="start"></button><p class="muted" data-flow="startHint"></p><details class="compact-method" open><summary data-flow="expert"></summary><h3 data-t="delivery"></h3><button class="primary" id="support" data-t="support" disabled></button><button id="evidence" data-t="evidence" disabled></button>
 <p data-t="geoHelp"></p><a href="/area-allocation" data-t="next"></a><br><a href="/ancillary-area" data-t="weighted"></a><p class="muted" data-t="nextHelp"></p></details></div>
-<div id="flowOutcome" hidden>
+<button id="csOpen" data-cs="open" hidden></button><div id="flowOutcome" hidden>
 <h3 data-flow="outcome"></h3><p class="flow-bound" data-flow="verifiedChain"></p>
 <div class="cards"><div class="card"><span data-flow="sourceTotal"></span><strong id="flowSourceTotal"></strong></div><div class="card"><span data-flow="allocated"></span><strong id="flowAllocated"></strong></div><div class="card"><span data-flow="residual"></span><strong id="flowResidual"></strong></div><div class="card" id="flowUniformCard" hidden><span data-flow="uniform"></span><strong id="flowUniform"></strong></div></div>
 <p class="notice" data-flow="modelLimit"></p><p class="notice" id="flowAuxNotice" hidden></p><p class="muted" id="flowConservation"></p>
@@ -91,4 +91,33 @@
 <details class="compact-method"><summary data-flow="hashes"></summary><p class="flow-hash" id="flowHashes"></p></details>
 </div><details class="compact-method" id="gridInspect"><summary data-t="inspect"></summary><div class="tablewrap"><table><thead><tr><th data-t="row"></th><th>ID</th><th data-t="index"></th><th data-t="bounds"></th></tr></thead><tbody id="rows"></tbody></table></div><p data-t="sample"></p></details>
 </section>
-</div></div></main></body></html>
+</div></div><section class="panel" id="crossScalePanel" hidden>
+<div class="topline"><h2 data-cs="title"></h2><button id="csClose" data-cs="close"></button></div>
+<p class="notice" data-cs="notice"></p>
+<div class="cs-layout"><aside class="cs-form">
+<h3 data-cs="coarse"></h3><div class="cards"><label><span data-cs="size"></span><input id="csSize" type="number" step="any"></label><label><span data-cs="position"></span><select id="csPosition"><option value="center" data-cs="center"></option><option value="lower_left" data-cs="corner"></option></select></label></div>
+<div class="cards"><label><span data-cs="ox"></span><input id="csOX" type="number" step="any"></label><label><span data-cs="oy"></span><input id="csOY" type="number" step="any"></label></div>
+<label><span data-cs="coarseReference"></span><textarea id="csCoarseReference" maxlength="500" rows="2"></textarea></label>
+<label><span data-cs="fineCrs"></span><output id="csCRS"></output></label>
+<label><span data-cs="indicator"></span><input id="csIndicator" maxlength="500"></label>
+<div class="cards"><label><span data-cs="unit"></span><input id="csUnit" maxlength="120"></label><label><span data-cs="date"></span><input id="csDate" maxlength="120"></label></div>
+<label><span data-cs="ref"></span><textarea id="csReference" maxlength="500" rows="2"></textarea></label>
+<details id="csCoarseInput"><summary data-cs="coarseCSV"></summary>
+<input type="file" id="csCoarseFile" accept=".csv,text/csv"><p id="csCoarseName" class="muted"></p>
+<label><span data-cs="encoding"></span><select id="csEncoding"><option value="utf-8-sig">UTF-8/BOM</option><option value="cp1252">Windows-1252</option><option value="latin-1">ISO-8859-1</option></select></label>
+<div class="cards"><label><span data-cs="delimiter"></span><select id="csDelimiter"><option value=";">;</option><option value=",">,</option><option value="&#9;">TAB</option></select></label><label><span data-cs="decimal"></span><select id="csDecimal"><option value=".">.</option><option value=",">,</option></select></label></div>
+<label><span data-cs="id"></span><input id="csID"></label><div class="cards"><label>X<input id="csX"></label><label>Y<input id="csY"></label></div>
+<label><span data-cs="value"></span><input id="csValue"></label><label><span data-cs="missing"></span><input id="csMissing" value='[""]'></label><label><span data-cs="zero"></span><input id="csZero" value='[]'></label><button id="csPreset" data-cs="preset"></button>
+</details>
+<details id="csPairInput"><summary data-cs="pairUpload"></summary><label><span data-cs="pairEvidence"></span><input type="file" id="csPairFile" accept=".json"><small id="csPairName"></small></label><label><span data-cs="target"></span><input type="file" id="csTargetFile" accept=".geojson,.json"><small id="csTargetName"></small></label><p class="muted" data-cs="pairLimit"></p></details>
+<label><input id="csConfirm" type="checkbox"> <span data-cs="confirm"></span></label>
+<button id="csRun" class="primary" data-cs="run" disabled></button><span id="csStatus" role="status"></span>
+<details><summary data-cs="reopen"></summary><input type="file" id="csSavedFile" accept=".json"><button id="csVerify" data-cs="verify" disabled></button></details>
+</aside><div class="cs-outcome">
+<div class="topline"><h3 data-cs="map"></h3><select id="csMapMode" disabled><option value="publication" data-cs="publication"></option><option value="uniform" data-cs="uniform"></option><option value="auxiliary" data-cs="auxiliary"></option></select></div>
+<canvas id="csMap" width="1000" height="420" aria-label="Cross-scale publication and error map"></canvas>
+<p id="csLegend" class="muted"></p><div id="csTotals"></div><p id="csSelected" class="muted"></p>
+<div id="csTable" class="tablewrap"></div>
+<div id="csMetrics" class="tablewrap"></div>
+<button id="csJSON" data-cs="json" disabled></button><button id="csCSV" data-cs="csv" disabled></button><p id="csHash" class="flow-hash"></p>
+</div></div></section></main></body></html>

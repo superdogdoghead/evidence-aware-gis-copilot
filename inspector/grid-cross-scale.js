@@ -1,0 +1,150 @@
+"use strict";
+(()=>{
+const q=id=>document.getElementById(id);
+const words=Object.fromEntries(`open|Cross-scale publication check →|粗细尺度发布值核对 →
+title|Cross-scale reconciliation|粗细尺度发布核对
+close|Close|收起
+notice|Published sums are not independent truth. Missing cells are not zero and publication discrepancies are not model errors.|发布值并非独立真值；缺格不等于零，粗细发布差额不是模型误差。
+coarse|Aligned coarse grid definition|粗格网对齐定义
+size|Coarse side (m)|粗格边长（米）
+position|Coordinate convention|坐标约定
+center|Centre|中心
+corner|Lower left|左下角
+ox|Coarse origin E|粗格原点 E
+oy|Coarse origin N|粗格原点 N
+coarseReference|Coarse grid metadata source|粗格规范来源
+fineCrs|Same native CRS|相同原生 CRS
+indicator|Identical indicator|相同统计指标
+unit|Value unit|数值单位
+date|Same reference date|相同统计日期
+ref|Publication source and comparability|发布来源与可比性说明
+coarseCSV|Optional official coarse CSV|可选官方粗格 CSV
+encoding|Encoding|编码
+delimiter|Delimiter|分隔符
+decimal|Decimal|小数点
+id|Stable ID field|稳定 ID 字段
+value|Numeric field|数值字段
+missing|Missing codes (JSON array)|缺失标记（JSON 数组）
+zero|Published-zero codes (JSON array)|发布零值标记（JSON 数组）
+preset|Fill Zensus 1km mapping; verify|填入 Zensus 1km 映射，需核对
+pairUpload|Optional paired observation evidence|可选双方法观测证据
+pairEvidence|Saved paired JSON|已保存双方法 JSON
+target|Original published fine target GeoJSON|原始细格目标 GeoJSON
+pairLimit|Original native target geometry and ID must match checked fine support. Imported evidence is checked, not a rerun of its allocation.|原目标 ID 与原生几何必须匹配已核细格；核对导入证据，不重算原分配。
+confirm|I verified complete aligned coarse scope, metadata, units, date and identical indicator; absent rows are not zero.|已核对完整粗格范围、规范、单位、日期和相同统计指标；缺行不等于零。
+run|Reconcile publications|核对发布值
+reopen|Reopen saved reconciliation|重开已保存核对
+verify|Recompute and verify|重新计算并核验
+map|Publication / paired error map|发布状态 / 双方法误差图
+publication|Publication state|发布状态
+uniform|Uniform error|普通法误差
+auxiliary|Auxiliary error|辅助法误差
+json|Evidence JSON|证据 JSON
+csv|Coarse summary CSV|粗格汇总 CSV
+expected|Expected fine cells|应有细格
+published|Published numeric|发布数值
+unpublished|Unpublished|未发布
+reported_missing|Reported missing|报告缺失
+zeroCount|Published zero|发布零
+positive|Positive|正值
+fineTotal|Fine published sum|细格发布合计
+coarseTotal|Coarse published sum|粗格发布合计
+delta|Comparable difference|可比格差额
+group|Coarse group|粗格
+coarseState|Coarse publication|粗格发布状态
+model|Method|方法
+n|Paired n|配对 N
+relN|Relative n|相对 N
+mae|MAE|MAE
+rmse|RMSE|RMSE
+bias|Bias|Bias
+mare|MARE|平均绝对相对误差
+excluded|Excluded published targets|未计入误差的发布格
+all|Full sample|全集
+ready|Confirm definitions and run.|确认定义后运行。
+busy|Checking originals and evidence…|正在核对原文件与证据…
+done|Reconciled.|核对完成。
+verified|Saved reconciliation recomputed and matched.|重算与已保存证据一致。
+stale|Inputs changed. Run again.|输入已变化，请重新运行。
+blocked|Blocked: |已阻止：
+not_provided|Not provided|未提供
+not_in_uploaded_coarse_csv|Absent from uploaded coarse CSV|上传粗格 CSV 无该行
+published_value|Published value|发布数值
+published_zero_code|Published zero code|发布零标记
+no_pair_target|No paired target|无配对目标
+missing_observation|Missing observation|缺少观测
+no_source_support|No source support|无源支撑
+below_coverage|Below coverage|覆盖不足
+model_missing|Model missing|模型缺失
+scored|Scored|已评分
+noPair|Import paired evidence and original targets to stratify errors.|导入已保存双方法证据与原始目标后可分层分析。
+legendPub|Green = positive, pale = published zero; grey hatch = unpublished, orange hatch = reported missing; outlines = coarse support.|深绿=正值，浅绿=发布零；灰色斜线=未发布，橙色斜线=报告缺失；深蓝边框=粗格。
+legendErr|Red = overestimate, blue = underestimate, shared scale; grey solid = unscored published, hatch = unpublished/missing (not scored).|红=高估、蓝=低估，共用色标；实心灰=未评分发布格，斜线=未发布/缺失（不评分）。
+pairSeal|Imported pair seal checked; allocation not re-executed.|导入配对证据已核验封存指纹；未重算原分配。
+click|Click a coarse outline or row to highlight its scope.|点击粗格或表行可高亮其范围。`.split("\n").map(line=>{let [k,...a]=line.split("|");return [k,a]}));
+const t=k=>words[k]?.[document.documentElement.lang==="zh-CN"?1:0]??k;
+const ids=["csSize","csPosition","csOX","csOY","csCoarseReference","csIndicator","csUnit","csDate","csReference","csEncoding","csDelimiter","csDecimal","csID","csX","csY","csValue","csMissing","csZero"];
+let key=null,opened=false,current=null,busy=false,gen=0,phase="ready",err="",coarse=null,pair=null,target=null,saved=null,selected=null;
+let loadIndex={coarse:0,pair:0,target:0,saved:0};
+function fmt(v){return v==null?"—":Number.isFinite(v)?Number(v.toFixed(5)).toString():String(v)}
+function pct(v){return v==null?"—":(v*100).toFixed(2)+"%"}
+function invalidate(uncheck=true){gen++;if(current||busy)phase="stale";else phase="ready";current=null;busy=false;err="";selected=null;if(uncheck)q("csConfirm").checked=false}
+function localize(){document.querySelectorAll("[data-cs]").forEach(el=>el.textContent=t(el.dataset.cs));q("csStatus").textContent=t(phase)+err}
+function sync(){
+ const newKey=result?.evidence?.csv_conversion?.expected_cells!=null?result.evidence.sha256:null;
+ if(newKey!==key){key=newKey;invalidate();opened=false}
+ q("csOpen").hidden=!key;q("crossScalePanel").hidden=!key||!opened;
+ q("csCRS").textContent=result?.evidence?.native_crs??"";
+ const ok=!!key&&opened&&q("csConfirm").checked&&!busy&&[...ids.slice(0,9)].every(x=>q(x).value.trim())&&(!coarse||["csID","csX","csY","csValue","csMissing","csZero"].every(x=>q(x).value.trim()))&&((!pair&&!target)||(pair&&target));
+ q("csRun").disabled=!ok;q("csVerify").disabled=!ok||!saved;
+ q("csJSON").disabled=q("csCSV").disabled=!current||busy;q("csMapMode").disabled=!current?.result?.paired_import;
+ if(!current?.result?.paired_import)q("csMapMode").value="publication";
+ localize();
+ if(current)render();else{let c=q("csMap"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);["csTotals","csTable","csMetrics","csLegend","csHash","csSelected"].forEach(x=>q(x).replaceChildren())}
+}
+window.CrossScaleSync=sync;
+q("csOpen").onclick=()=>{opened=true;let c=result.evidence.config;if(!q("csSize").value){q("csSize").value=Number(c.size_m)*10;q("csOX").value=c.origin_x;q("csOY").value=c.origin_y;q("csPosition").value=c.position}sync();q("crossScalePanel").scrollIntoView({block:"start"})};
+q("csClose").onclick=()=>{opened=false;sync()};
+for(let id of ids){q(id).oninput=()=>{invalidate();sync()};q(id).onchange=()=>{invalidate();sync()}}
+q("csConfirm").onchange=()=>{invalidate(false);sync()};
+q("csPreset").onclick=()=>{for(const [id,v] of Object.entries({csSize:"1000",csOX:"0",csOY:"0",csPosition:"center",csEncoding:"utf-8-sig",csDelimiter:";",csDecimal:".",csID:"GITTER_ID_1km",csX:"x_mp_1km",csY:"y_mp_1km",csValue:result.evidence.csv_conversion.mapping.value_field,csMissing:'[""]',csZero:'["-","–","−"]',csCoarseReference:"Destatis Zensus 2022 grid specification; verify 1km, EPSG:3035 and publication codes."}))q(id).value=v;invalidate();sync()};
+async function load(kind,id,nameId){
+ const local=++loadIndex[kind],file=q(id).files[0];
+ if(kind==="coarse")coarse=null;else if(kind==="pair")pair=null;else if(kind==="target")target=null;else saved=null;
+ invalidate(kind!=="saved");sync();if(nameId)q(nameId).textContent="";if(!file)return;
+ try{let limit=kind==="coarse"?5:kind==="target"?8:20;if(file.size>limit*1024*1024)throw Error("File exceeds "+limit+" MiB");let bytes=new Uint8Array(await file.arrayBuffer());if(local!==loadIndex[kind])return;
+ let value;if(kind==="coarse"){let chunks=[];for(let i=0;i<bytes.length;i+=0x8000)chunks.push(String.fromCharCode(...bytes.subarray(i,i+0x8000)));value=btoa(chunks.join(""))}
+ else value=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
+ if(kind==="coarse")coarse=value;else if(kind==="pair")pair=value;else if(kind==="target")target=value;else saved=value;if(nameId)q(nameId).textContent=file.name;invalidate(kind!=="saved");sync();
+ }catch(e){if(local===loadIndex[kind]){phase="blocked";err=e.message;sync()}}
+}
+q("csCoarseFile").onchange=()=>load("coarse","csCoarseFile","csCoarseName");q("csPairFile").onchange=()=>load("pair","csPairFile","csPairName");q("csTargetFile").onchange=()=>load("target","csTargetFile","csTargetName");q("csSavedFile").onchange=()=>load("saved","csSavedFile");
+function payload(){let e=result.evidence,coarseConfig={crs:e.native_crs,size_m:q("csSize").value,origin_x:q("csOX").value,origin_y:q("csOY").value,position:q("csPosition").value,metadata_reference:q("csCoarseReference").value,confirmed:true};
+ return {fine_raw:raw,fine_config:e.config,fine_binding:{source_raw_sha256:e.source_raw_sha256,reconstruction_sha256:e.sha256,support_canonical_sha256:e.support_canonical_sha256},coarse_config:coarseConfig,coarse_raw:coarse?JSON.stringify({schema:"documented-grid-csv/1",csv_base64:coarse,mapping:{encoding:q("csEncoding").value,delimiter:q("csDelimiter").value,decimal:q("csDecimal").value,id_field:q("csID").value,x_field:q("csX").value,y_field:q("csY").value,value_field:q("csValue").value,missing_tokens:JSON.parse(q("csMissing").value),zero_tokens:JSON.parse(q("csZero").value),scope:null,confirmed:true}}):null,agreement:{indicator:q("csIndicator").value,unit:q("csUnit").value,date:q("csDate").value,reference:q("csReference").value,confirmed:q("csConfirm").checked},paired_evidence:pair,target_raw:target}
+}
+async function run(reopen){let token=++gen,oldKey=key;busy=true;current=null;phase="busy";err="";sync();try{let p=payload(),res=await fetch(reopen?"/api/grid-cross-scale-reopen":"/api/grid-cross-scale",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reopen?{payload:p,evidence:saved}:p)}),d=await res.json();if(token!==gen||key!==oldKey)return;if(!res.ok)throw Error(d.error??"Check failed");current=d;phase=reopen?"verified":"done"}catch(e){if(token===gen){phase="blocked";err=e.message}}finally{if(token===gen){busy=false;sync()}}}
+q("csRun").onclick=()=>run(false);q("csVerify").onclick=()=>run(true);
+function save(data,name,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+q("csJSON").onclick=()=>{if(current&&!busy)save(current.evidence_json,"grid-cross-scale-evidence.json","application/json")};
+q("csCSV").onclick=()=>{if(current&&!busy)save(current.csv,"grid-cross-scale-summary.csv","text/csv")};
+function table(host,cols,rows,keys){let tbl=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr");for(const h of cols){let th=document.createElement("th");th.textContent=t(h);tr.append(th)}head.append(tr);tbl.append(head);let body=document.createElement("tbody");rows.forEach((v,i)=>{let r=document.createElement("tr");if(keys?.[i]){r.dataset.coarseKey=keys[i];r.classList.toggle("selected",selected===keys[i]);r.tabIndex=0;r.onclick=()=>{selected=keys[i];render()};r.onkeydown=e=>{if(e.key==="Enter"){selected=keys[i];render()}}}for(let a of v){let td=document.createElement("td");td.textContent=a;td.title=String(a);r.append(td)}body.append(r)});tbl.append(body);host.replaceChildren(tbl)}
+let mapHits=[];
+function render(){
+ const r=current.result,tt=r.totals;q("csTotals").replaceChildren();for(const [k,v] of [["expected",tt.expected],["published",tt.published],["unpublished",tt.unpublished],["reported_missing",tt.reported_missing],["fineTotal",tt.fine_published_total],["coarseTotal",tt.official_coarse_total],["delta",tt.comparable_difference]]){let card=document.createElement("div");card.className="card";let x=document.createElement("span"),y=document.createElement("strong");x.textContent=t(k);y.textContent=fmt(v);card.append(x,y);q("csTotals").append(card)}
+ const chosen=r.groups.find(g=>g.coarse_key===selected);q("csSelected").textContent=chosen?chosen.coarse_key+" · "+chosen.native_bounds_xy.join(", ")+" · "+Object.entries(chosen.pair_status_counts).map(([k,v])=>t(k)+": "+v).join(" / "):t("click");
+ table(q("csTable"),["group","expected","published","reported_missing","unpublished","zeroCount","positive","fineTotal","coarseTotal","coarseState","delta"],r.groups.map(g=>[g.coarse_key,g.expected,g.published,g.reported_missing,g.unpublished,g.zero,g.positive,fmt(g.fine_published_total),fmt(g.official_coarse_value),t(g.coarse_publication_state),fmt(g.published_difference)]),r.groups.map(g=>g.coarse_key));
+ if(r.paired_import){const rows=[];for(const [k,mm,count] of [[t("all"),r.paired_import.full_metrics,r.totals.published],...r.groups.map(g=>[g.coarse_key,g.paired_metrics,g.published])])for(const v of ["uniform","auxiliary"]){const m=mm[v];rows.push([k,t(v),m.scored,m.relative_count,count-m.scored,fmt(m.mae),fmt(m.rmse),fmt(m.bias),pct(m.mean_absolute_relative_error)])}table(q("csMetrics"),["group","model","n","relN","excluded","mae","rmse","bias","mare"],rows)}
+ else q("csMetrics").textContent=t("noPair");
+ q("csHash").textContent=r.sha256+(r.paired_import?" · "+t("pairSeal"):"");
+ draw(r);
+}
+function draw(r){let c=q("csMap"),ctx=c.getContext("2d"),b=r.native_scope_bounds,s=Math.min((c.width-64)/(b[2]-b[0]),(c.height-64)/(b[3]-b[1])),px=x=>(x-(b[0]+b[2])/2)*s+c.width/2,py=y=>(-y+(b[1]+b[3])/2)*s+c.height/2,mode=q("csMapMode").value,max=Math.max(0,...r.cells.flatMap(a=>Object.values(a.model_errors??{}).map(Math.abs)));
+ ctx.fillStyle="#eff5f5";ctx.fillRect(0,0,c.width,c.height);for(const a of r.cells){let [x0,y0,x1,y1]=a.native_bounds_xy,x=px(x0),y=py(y1),w=(x1-x0)*s,h=(y1-y0)*s,hatch=a.publication_state==="unpublished"||a.publication_state==="reported_missing",v=a.model_errors?.[mode];
+ ctx.fillStyle=hatch?(a.publication_state==="unpublished"?"#dce2e7":"#f5d6b3"):mode==="publication"?(a.published_value===0?"#edf6f1":"#8ecac0"):v==null?"#bec9d0":v===0?"#edf6f1":v>0?"rgba(184,62,54,"+(.2+(max ? .75*Math.abs(v)/max : 0))+")":"rgba(39,102,173,"+(.2+(max ? .75*Math.abs(v)/max : 0))+")";
+ ctx.fillRect(x,y,w,h);ctx.strokeStyle="#8fa3b1";ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);if(hatch){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.beginPath();for(let z=-h;z<w;z+=8){ctx.moveTo(x+z,y+h);ctx.lineTo(x+z+h,y)}ctx.stroke();ctx.restore()}}
+ mapHits=[];for(const g of r.groups){let [x0,y0,x1,y1]=g.native_bounds_xy,x=px(x0),y=py(y1),w=(x1-x0)*s,h=(y1-y0)*s;ctx.strokeStyle=g.coarse_key===selected?"#e6952b":"#294e68";ctx.lineWidth=g.coarse_key===selected?5:3;ctx.strokeRect(x,y,w,h);mapHits.push({x,y,w,h,key:g.coarse_key})}
+ q("csLegend").textContent=t(mode==="publication"?"legendPub":"legendErr")+(mode==="publication"?"":" ±"+fmt(max)+" "+r.agreement.unit)
+}
+q("csMapMode").onchange=()=>{if(current)render()};q("csMap").onclick=e=>{if(!current)return;let c=q("csMap"),b=c.getBoundingClientRect(),x=(e.clientX-b.left)*c.width/b.width,y=(e.clientY-b.top)*c.height/b.height;let hit=mapHits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);if(hit){selected=hit.key;render()}};
+sync();
+})();

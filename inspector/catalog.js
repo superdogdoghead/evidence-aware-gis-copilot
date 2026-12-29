@@ -54,7 +54,7 @@ gridTitle|统计格网重建
 gridUse|从已发布的参考点恢复已知人口或统计网格的边界。
 gridMethod1|确认投影米制 CRS、方格尺寸、原点与点坐标约定。
 gridMethod2|阻止偏离格网或重复记录；保留原始编号和属性。
-gridMethod3|原生坐标格网图与准确支撑面绑定。
+gridMethod3|原生格网地图、证据绑定与对齐的粗细尺度核对。
 gridIn|点 GeoJSON / CSV + 已有格网定义
 gridOut|支撑面 GeoJSON · 证据 JSON
 openGrid|进入格网重建 →

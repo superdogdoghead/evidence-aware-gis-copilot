@@ -42,6 +42,7 @@ FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
+FILES.update({"/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
 FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
               "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
 PREVIEW_SECONDS = 180
@@ -354,6 +355,14 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"payload", "evidence"}:
                 raise ValueError("Original workflow payload and sealed evidence required")
             return reopen_workflow(value["payload"], value["evidence"])
+        if path == "/api/grid-cross-scale":
+            from generic_grid_cross_scale import reconcile
+            return reconcile(**value)
+        if path == "/api/grid-cross-scale-reopen":
+            from generic_grid_cross_scale import reopen
+            if set(value) != {"payload", "evidence"}:
+                raise ValueError("Original fine/coarse files, definitions and sealed evidence required")
+            return reopen(value["payload"], value["evidence"])
         if path == "/api/grid-support":
             from generic_grid_support import reconstruct_grid
             if set(value) != {"raw", "config"}:
