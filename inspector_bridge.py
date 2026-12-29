@@ -355,6 +355,14 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"payload", "evidence"}:
                 raise ValueError("Original workflow payload and sealed evidence required")
             return reopen_workflow(value["payload"], value["evidence"])
+        if path == "/api/grid-controlled-benchmark":
+            from generic_controlled_grid_benchmark import run_controlled
+            return run_controlled(**value)
+        if path == "/api/grid-controlled-benchmark-reopen":
+            from generic_controlled_grid_benchmark import reopen_controlled
+            if set(value) != {"payload","evidence"}:
+                raise ValueError("Original controlled inputs and saved evidence required")
+            return reopen_controlled(value["payload"],value["evidence"])
         if path == "/api/grid-cross-scale":
             from generic_grid_cross_scale import reconcile
             return reconcile(**value)

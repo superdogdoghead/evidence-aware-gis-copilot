@@ -1,0 +1,53 @@
+# Product workflow acceptance — connected Flensburg benchmark
+## Scope and finding
+
+Acceptance starts from the actual application feature catalog, not an isolated API. Seven existing modes and two links are preserved; no new workspace or externally hosted product. Original GeoJSON/expert/reopen workflows and public stable main are untouched. Independent baseline review confirmed catalog navigation, polygon/point audit, Flensburg cross-scale and raster three semantics. The main friction found in the prior public Flensburg workflow was generating and re-selecting intermediate files across two workspaces. This release candidate addresses that instead of adding another general-purpose function.
+
+## Reproduce the connected flow (English / 中文)
+
+1. **Home → Grid reference points → zone totals**. Select scoped original published 100m CSV. Confirm documented coordinate convention / CRS / origin / size, mapping, published-zero/missing tokens and declared complete fine scope. The existing Zensus preset is editable and not inferred.
+2. **Cross-scale publication check** in checked grid results. Confirm aligned coarse lattice and identical indicator, unit, reference date and source. Optionally select original 1km CSV and map it; official coarse values enter reconciliation ONLY.
+3. **Connected same-source experiment**. Explicitly enable it. Upload original native GeoTIFF (same projected metre CRS; existing strict admission up to 12 MiB and bounded pixels, valid coverage, supported band). Confirm density vs pixel total, weight unit, source/date/limitations and no tuning/fitting using observed fine counts. The application reconstructs published fine support, unions its polygons per complete coarse group, and sums only those published fine values to define controlled coarse source. Withholds numeric target attributes, creates exact same published fine polygons as targets, derives an observation CSV, uses existing uniform and raster-weighted allocation/validation, and computes strata and reconciliation. Limit 500 numeric published cells, with existing request/evidence size limits. Formula-like identifiers are blocked for reusable observation CSV.
+4. **Run controlled experiment + reconcile**. Both methods evaluated on common targets, source conservation and residual reported in the generated audit. User can compare error maps using one scale; grey hatches are actual declared unreported slots, not zero or estimates. Original source counts derived from fine data mean this is a same-source spatial-configuration test only, never independent truth or prediction of unreported cells. Official 1km totals never enter the controlled model. Coarse published sum-minus-official difference is not a model error or a demonstrated confidentiality mechanism.
+5. Export combined cross-scale evidence and coarse CSV. Optional exact derived source/target GeoJSON, observation CSV, allocation JSON and paired-validation JSON are fingerprint-bound to this run. Reopen with original inputs and evidence: recomputes controlled source, allocation and validation, checks whole seal. Editing source, configuration/coverage, weight, reference, or scope invalidates current exports. Original expert import/saved paired evidence path remains.
+
+从首页打开格网引导，选择细格原 CSV，确认局部范围及发布编码；进入粗细尺度核对，选官方粗格 CSV（可选），确认口径；开启“直接运行同源受控实验”，选择原生 GeoTIFF，确认权重与无拟合。无需手工创建/导入中间源面、目标面、观测表，也不需要重新上传双方法证据或目标。官方粗格只对账；模型粗总量来自已发布细格合计，159 个缺格不纳入模型，不能声明独立验证或预测。结果仍可重算、导出、核对旧证据，保留专家流程。
+
+### Measurable workflow simplification (not a speed claim)
+Previous public case required selecting derived source GeoJSON, target GeoJSON, original TIFF and derived observation CSV in allocation/validation workspace, then selecting fine CSV, coarse CSV, paired JSON and target GeoJSON again in grid cross-scale workspace. 8 file-selection occasions, including 5 intermediate/duplicate selections. Connected case used precisely original fine CSV, optional original coarse CSV and original TIFF (3 for this actual case), with zero intermediate uploads or workspace transitions after grid entry. This is a count of scripted interaction intent, not human productivity or runtime superiority. Independent reviewer observed the point guided-vs-expert setup intent count 3 vs 4 without measured automation speed benefit; do not make a speed claim.
+
+## Acceptance matrix
+
+| Entry / task | Actual acceptance | Scientific / product boundaries |
+|---|---|---|
+| Home catalog | Seven modes, two guided links; desktop and mobile bilingual navigation; do not overwrite existing user work when opening catalog | Existing seven modules, no new mode |
+| Polygon correspondence / threshold | Public NYC 56 official and 58 OSM complete closed valid ways, 88 positive intersections; baseline 57 links, only IoU .5→.8 still 57 (OR coverage rule); stricter triples 31 and 11. Independent per-edge Shapely comparison, saved baseline review preserved, exact reopen and stale export block. | One independently verified footprint comparison, not accuracy or correct alignment ground truth. Independent reviewer separately ran older 39/41 sample with 40→40/19/3. |
+| Point guided from home | 102 actual tagged OSM points with 39 public NYC building polygons; independent contains count 47 unique interior, 55 unmatched. Actual GPKG integrity OK, JSON, CSV, project reopen byte-identical; 1600/390 viewport. | Nearby candidate not automatic association; separate 25m sample 14 additional nearest candidates not accepted identity. |
+| Statistical grid / connected Flensburg | Real 100m/1km original rows extracted unchanged from official ZIP, true OSM footprint-proxy raster. 300 expected, 141 published, 159 absent, 93 zero, 48 positive; 330 model source and both allocations, no residual, official coarse sums 376, discrepancy −46. All 141 paired estimates agree with previous independent triple-intersection computation; direct 3 uploads, no intermediate; exact artifact SHA/reopen, stale weight/config rejected. | Same-source controlled spatial redistribution over published support only. No claims of independent accuracy or heat demand measurement. |
+| Grid expert import / cross-scale | Existing manual paired JSON + exact original target path also re-run unchanged, same 330/376/−46 and strata; source geometry/IDs/date/metadata evidence checks preserved. | Imported evidence seal is integrity check, not signed proof of source. |
+| Raster zonal from home | Actual public Rasterio test TIFF 791×718 EPSG:32618; synthetic boundary/interior zones. Independent area means 9.3924462774 and 97.5717948718, valid coverage .89717624148 and 1; whole centre 9.3958333333 and 93.1666666667. Synthetic all 3 semantics and no valid / outside NULL; exact reopen, wrong config rejected. | DN and synthetic zones are geometry test, not field measurements, overlapping zones not additive. |
+| All method engines | 198/198 Windows unit tests and focused baseline PASS. Actual browser routes and existing synthetic paths retained. | Not a manual usability test by external GIS experts. |
+
+Public sources: NYC Department of City Planning / NYC OTI building footprints https://data.cityofnewyork.us/d/5zhs-2jue ; Original OSM bbox API previously archived https://api.openstreetmap.org/api/0.6/map?bbox=-74.009,40.676,-74.005,40.679 ; Destatis official published data https://www.destatis.de/static/DE/zensus/gitterdaten/Gebaeude_nach_Baujahr_Jahrzehnte.zip ; official metadata https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_publikationen.html ; OSM Flensburg bbox https://api.openstreetmap.org/api/0.6/map?bbox=9.392,54.773,9.443,54.787 (current residential explicit tags as proxy, not historic complete 2022 coverage); public Rasterio file https://github.com/rasterio/rasterio/blob/1.4.4/tests/data/RGB.byte.tif . Existing public case source, licenses, and exact preprocessing explicitly documented in GRID_CSV_SUPPORT.md and GRID_CROSS_SCALE.md.
+
+### Real controlled metrics
+Full N=141, relative N=48: uniform / raster-weighted MAE 2.560959 / 2.387288, RMSE 3.544756 / 3.374078, MARE 48.0564% / 54.0898%. All else same, weighted helps absolute errors but worsens relative errors; two coarse cells differ in relative response. Counts/strata unchanged from GRID_CROSS_SCALE.md. Official coarse count change (synthetic negative/invariance test) does not change allocation or paired evidence.
+
+## Remaining issues / release gate
+
+- Existing standalone ordinary area export still retains historic zero-contribution fields even with no source support. Do not equate no support with measured zero; newer grid/weighted outputs and observation validation already use null as needed. Fix the old expert export through separately versioned contract migration and GIS round-trip tests, not in this UI simplification.
+- Missing-cell ambiguity is resolved in declared grid map; no inference outside explicit scope. Raster weights still require same native CRS, valid coverage, bounded data; expose more reprojection handling only if a validated case requires it.
+- Public stable main at d0840155 includes four separate README/media update commits (d084015, 4a51f59, 409fafa, 62fc3ca) beyond stable release commit visible in the fetched shallow history. Direct tree diff confirms different bilingual README plus 14 main-only media files (inspector and preview including demo MP4). This candidate intentionally does not merge main or update README/public homepage. Before any authorized eventual release, complete history fetch and preserve main's README/media; do not use shallow counts as full divergence. Product maturity is candidate + automated evidence, not a released update or independent professional validation.
+- Windows loopback preview depends on current computer availability and process lifetime. Do not promise persistent uptime.
+
+## Re-run from repository
+- python -B -m unittest discover -s tests -q
+- python -B evaluation/verify_baseline.py focused
+- python -B evaluation/catalog_browser.py OUT --chromium CHROME
+- python -B evaluation/threshold_sensitivity_browser.py OUT NYC_RAW OSM_XML --chromium CHROME
+- python -B evaluation/product_point_browser.py OUT EXISTING_NYC_FILES CHROME
+- python -B evaluation/raster_zonal_browser.py OUT TIFF --chromium CHROME
+- python -B evaluation/connected_grid_benchmark_browser.py OUT EXISTING_PUBLIC_FLENSBURG_CASE CHROME
+- python -B evaluation/grid_cross_scale_browser.py OUT EXISTING_PUBLIC_FLENSBURG_CASE CHROME
+
+The last two scripts cut the original public census ZIP from the existing case. The connected script independently compares all estimates to the prior checked paired case (not uploaded as input) and verifies all exported artifact hashes. No source raw data, runtime files, credentials or private inputs are shipped.

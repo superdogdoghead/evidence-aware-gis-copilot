@@ -109,15 +109,21 @@
 <label><span data-cs="id"></span><input id="csID"></label><div class="cards"><label>X<input id="csX"></label><label>Y<input id="csY"></label></div>
 <label><span data-cs="value"></span><input id="csValue"></label><label><span data-cs="missing"></span><input id="csMissing" value='[""]'></label><label><span data-cs="zero"></span><input id="csZero" value='[]'></label><button id="csPreset" data-cs="preset"></button>
 </details>
+<details id="csConnectedInput"><summary data-cs="connectedTitle"></summary><label><input id="csConnectedMode" type="checkbox"> <span data-cs="connectedEnable"></span></label>
+<p class="notice" data-cs="connectedLimit"></p><div id="csWeightFields" hidden>
+<label><span data-cs="weightRaster"></span><input type="file" id="csWeightFile" accept=".tif,.tiff"><small id="csWeightName"></small></label>
+<p class="muted" id="csWeightInfo"></p><div class="cards"><label><span data-cs="band"></span><select id="csWeightBand"></select></label><label><span data-cs="weightMode"></span><select id="csWeightMode"><option value="density" data-cs="density"></option><option value="pixel_total" data-cs="pixelTotal"></option></select></label></div>
+<label><span data-cs="weightUnit"></span><input id="csWeightUnit" maxlength="80"></label><label><span data-cs="weightReference"></span><textarea id="csWeightReference" maxlength="500" rows="2"></textarea></label>
+<label><input id="csWeightConfirm" type="checkbox"> <span data-cs="weightConfirm"></span></label></div></details>
 <details id="csPairInput"><summary data-cs="pairUpload"></summary><label><span data-cs="pairEvidence"></span><input type="file" id="csPairFile" accept=".json"><small id="csPairName"></small></label><label><span data-cs="target"></span><input type="file" id="csTargetFile" accept=".geojson,.json"><small id="csTargetName"></small></label><p class="muted" data-cs="pairLimit"></p></details>
 <label><input id="csConfirm" type="checkbox"> <span data-cs="confirm"></span></label>
 <button id="csRun" class="primary" data-cs="run" disabled></button><span id="csStatus" role="status"></span>
 <details><summary data-cs="reopen"></summary><input type="file" id="csSavedFile" accept=".json"><button id="csVerify" data-cs="verify" disabled></button></details>
 </aside><div class="cs-outcome">
 <div class="topline"><h3 data-cs="map"></h3><select id="csMapMode" disabled><option value="publication" data-cs="publication"></option><option value="uniform" data-cs="uniform"></option><option value="auxiliary" data-cs="auxiliary"></option></select></div>
-<canvas id="csMap" width="1000" height="420" aria-label="Cross-scale publication and error map"></canvas>
+<p id="csRunBadge" class="flow-bound" hidden></p><canvas id="csMap" width="1000" height="420" aria-label="Cross-scale publication and error map"></canvas>
 <p id="csLegend" class="muted"></p><div id="csTotals"></div><p id="csSelected" class="muted"></p>
 <div id="csTable" class="tablewrap"></div>
 <div id="csMetrics" class="tablewrap"></div>
-<button id="csJSON" data-cs="json" disabled></button><button id="csCSV" data-cs="csv" disabled></button><p id="csHash" class="flow-hash"></p>
+<button id="csJSON" data-cs="json" disabled></button><button id="csCSV" data-cs="csv" disabled></button><details id="csControlledArtifacts" hidden><summary data-cs="derivedArtifacts"></summary><p data-cs="derivedLimit"></p><button id="csAllocationJSON" data-cs="allocationArtifact"></button><button id="csPairedJSON" data-cs="pairArtifact"></button><button id="csSourceGeo" data-cs="sourceArtifact"></button><button id="csTargetGeo" data-cs="targetArtifact"></button><button id="csObservationCSV" data-cs="observationArtifact"></button></details><p id="csHash" class="flow-hash"></p>
 </div></div></section></main></body></html>

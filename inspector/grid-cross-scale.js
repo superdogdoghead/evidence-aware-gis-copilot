@@ -81,11 +81,31 @@ noPair|Import paired evidence and original targets to stratify errors.|导入已
 legendPub|Green = positive, pale = published zero; grey hatch = unpublished, orange hatch = reported missing; outlines = coarse support.|深绿=正值，浅绿=发布零；灰色斜线=未发布，橙色斜线=报告缺失；深蓝边框=粗格。
 legendErr|Red = overestimate, blue = underestimate, shared scale; grey solid = unscored published, hatch = unpublished/missing (not scored).|红=高估、蓝=低估，共用色标；实心灰=未评分发布格，斜线=未发布/缺失（不评分）。
 pairSeal|Imported pair seal checked; allocation not re-executed.|导入配对证据已核验封存指纹；未重算原分配。
-click|Click a coarse outline or row to highlight its scope.|点击粗格或表行可高亮其范围。`.split("\n").map(line=>{let [k,...a]=line.split("|");return [k,a]}));
+click|Click a coarse outline or row to highlight its scope.|点击粗格或表行可高亮其范围。
+connectedTitle|Connected same-source experiment|直接运行同源受控实验
+connectedEnable|Build controlled coarse totals and validate using checked published fine cells|由已核细格构建受控粗总量并验证
+connectedLimit|Coarse model totals come from published fine sums on their union only. Official coarse totals are for reconciliation, never model input. This tests spatial redistribution, not independent accuracy or unknown cells.|模型粗总量取已发布细格合计及其几何并集，官方粗格只对账、不入模型。仅检验空间重分配；不是独立精度或未知细格预测。
+weightRaster|Native GeoTIFF weighting layer|原生 GeoTIFF 权重层
+band|Band|波段
+weightMode|Weight semantics|权重含义
+density|Nonnegative density|非负密度
+pixelTotal|Nonnegative pixel total|非负像元总量
+weightUnit|Weight unit / index|权重单位 / 指数
+weightReference|Weight source, date and limitations|权重来源、日期、限制
+weightConfirm|I confirm weight semantics, original source, no fine-observation fitting or tuning.|我确认权重含义、原始来源，未用细格观测拟合或调参。
+connectedRun|Run controlled experiment + reconcile|运行受控实验并核对
+connectedSeal|Original CSV and TIFF allocation and comparison recomputed. Same-source, not independent validation.|已从原 CSV 与 TIFF 重算分配及对照；同源，非独立验证。
+derivedArtifacts|Recomputed audit artifacts|重算证据及派生文件
+derivedLimit|Generated support/targets and observations are bound to this run; fine values are excluded from target attributes.|派生源支撑、目标和观测与本次结果绑定；细格数值不写入目标属性。
+allocationArtifact|Allocation JSON|分配 JSON
+pairArtifact|Paired validation JSON|双方法验证 JSON
+sourceArtifact|Derived source GeoJSON|派生源 GeoJSON
+targetArtifact|Derived target GeoJSON|派生目标 GeoJSON
+observationArtifact|Derived observations CSV|派生观测 CSV`.split("\n").map(line=>{let [k,...a]=line.split("|");return [k,a]}));
 const t=k=>words[k]?.[document.documentElement.lang==="zh-CN"?1:0]??k;
 const ids=["csSize","csPosition","csOX","csOY","csCoarseReference","csIndicator","csUnit","csDate","csReference","csEncoding","csDelimiter","csDecimal","csID","csX","csY","csValue","csMissing","csZero"];
 let key=null,opened=false,current=null,busy=false,gen=0,phase="ready",err="",coarse=null,pair=null,target=null,saved=null,selected=null;
-let loadIndex={coarse:0,pair:0,target:0,saved:0};
+let loadIndex={coarse:0,pair:0,target:0,saved:0,weight:0},weight=null,weightMeta=null;
 function fmt(v){return v==null?"—":Number.isFinite(v)?Number(v.toFixed(5)).toString():String(v)}
 function pct(v){return v==null?"—":(v*100).toFixed(2)+"%"}
 function invalidate(uncheck=true){gen++;if(current||busy)phase="stale";else phase="ready";current=null;busy=false;err="";selected=null;if(uncheck)q("csConfirm").checked=false}
@@ -95,11 +115,14 @@ function sync(){
  if(newKey!==key){key=newKey;invalidate();opened=false}
  q("csOpen").hidden=!key;q("crossScalePanel").hidden=!key||!opened;
  q("csCRS").textContent=result?.evidence?.native_crs??"";
- const ok=!!key&&opened&&q("csConfirm").checked&&!busy&&[...ids.slice(0,9)].every(x=>q(x).value.trim())&&(!coarse||["csID","csX","csY","csValue","csMissing","csZero"].every(x=>q(x).value.trim()))&&((!pair&&!target)||(pair&&target));
+ const connected=q("csConnectedMode").checked;q("csWeightFields").hidden=!connected;q("csPairInput").hidden=connected;
+ const weightOK=!!weight&&!!weightMeta&&q("csWeightBand").value&&q("csWeightUnit").value.trim()&&q("csWeightReference").value.trim()&&q("csWeightConfirm").checked;
+ const ok=!!key&&opened&&q("csConfirm").checked&&!busy&&[...ids.slice(0,9)].every(x=>q(x).value.trim())&&(!coarse||["csID","csX","csY","csValue","csMissing","csZero"].every(x=>q(x).value.trim()))&&(connected?weightOK:((!pair&&!target)||(pair&&target)));
  q("csRun").disabled=!ok;q("csVerify").disabled=!ok||!saved;
  q("csJSON").disabled=q("csCSV").disabled=!current||busy;q("csMapMode").disabled=!current?.result?.paired_import;
  if(!current?.result?.paired_import)q("csMapMode").value="publication";
- localize();
+ localize();q("csRun").textContent=t(connected?"connectedRun":"run");q("csControlledArtifacts").hidden=!current?.result?.controlled_benchmark;q("csRunBadge").hidden=!current?.result?.controlled_benchmark;
+ for(const id of ["csAllocationJSON","csPairedJSON","csSourceGeo","csTargetGeo","csObservationCSV"])q(id).disabled=!current?.result?.controlled_benchmark||busy;
  if(current)render();else{let c=q("csMap"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);["csTotals","csTable","csMetrics","csLegend","csHash","csSelected"].forEach(x=>q(x).replaceChildren())}
 }
 window.CrossScaleSync=sync;
@@ -119,23 +142,32 @@ async function load(kind,id,nameId){
  }catch(e){if(local===loadIndex[kind]){phase="blocked";err=e.message;sync()}}
 }
 q("csCoarseFile").onchange=()=>load("coarse","csCoarseFile","csCoarseName");q("csPairFile").onchange=()=>load("pair","csPairFile","csPairName");q("csTargetFile").onchange=()=>load("target","csTargetFile","csTargetName");q("csSavedFile").onchange=()=>load("saved","csSavedFile");
+q("csConnectedMode").onchange=()=>{invalidate();sync()};
+for(const id of ["csWeightBand","csWeightMode","csWeightUnit","csWeightReference"]){q(id).oninput=()=>{q("csWeightConfirm").checked=false;invalidate();sync()};q(id).onchange=q(id).oninput}
+q("csWeightConfirm").onchange=()=>{invalidate();sync()};
+q("csWeightFile").onchange=async()=>{let file=q("csWeightFile").files[0],local=++loadIndex.weight;weight=weightMeta=null;q("csWeightConfirm").checked=false;q("csWeightName").textContent="";q("csWeightInfo").textContent="";invalidate();sync();if(!file)return;
+ try{if(file.size>12*1024*1024)throw Error("GeoTIFF exceeds 12 MiB");let bytes=new Uint8Array(await file.arrayBuffer());if(local!==loadIndex.weight)return;let chunks=[];for(let i=0;i<bytes.length;i+=0x8000)chunks.push(String.fromCharCode(...bytes.subarray(i,i+0x8000)));let data=btoa(chunks.join("")),res=await fetch("/api/raster-zonal-preflight",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({raster_base64:data})}),meta=await res.json();if(local!==loadIndex.weight)return;if(!res.ok)throw Error(meta.error);weight=data;weightMeta=meta;q("csWeightName").textContent=file.name;q("csWeightBand").replaceChildren(...meta.bands.filter(b=>b.supported).map(b=>new Option(b.band+" · "+b.dtype,b.band)));q("csWeightInfo").textContent=meta.width+" × "+meta.height+" · "+meta.raster_crs;invalidate();sync()}catch(e){if(local===loadIndex.weight){phase="blocked";err=e.message;sync()}}
+};
 function payload(){let e=result.evidence,coarseConfig={crs:e.native_crs,size_m:q("csSize").value,origin_x:q("csOX").value,origin_y:q("csOY").value,position:q("csPosition").value,metadata_reference:q("csCoarseReference").value,confirmed:true};
  return {fine_raw:raw,fine_config:e.config,fine_binding:{source_raw_sha256:e.source_raw_sha256,reconstruction_sha256:e.sha256,support_canonical_sha256:e.support_canonical_sha256},coarse_config:coarseConfig,coarse_raw:coarse?JSON.stringify({schema:"documented-grid-csv/1",csv_base64:coarse,mapping:{encoding:q("csEncoding").value,delimiter:q("csDelimiter").value,decimal:q("csDecimal").value,id_field:q("csID").value,x_field:q("csX").value,y_field:q("csY").value,value_field:q("csValue").value,missing_tokens:JSON.parse(q("csMissing").value),zero_tokens:JSON.parse(q("csZero").value),scope:null,confirmed:true}}):null,agreement:{indicator:q("csIndicator").value,unit:q("csUnit").value,date:q("csDate").value,reference:q("csReference").value,confirmed:q("csConfirm").checked},paired_evidence:pair,target_raw:target}
 }
-async function run(reopen){let token=++gen,oldKey=key;busy=true;current=null;phase="busy";err="";sync();try{let p=payload(),res=await fetch(reopen?"/api/grid-cross-scale-reopen":"/api/grid-cross-scale",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reopen?{payload:p,evidence:saved}:p)}),d=await res.json();if(token!==gen||key!==oldKey)return;if(!res.ok)throw Error(d.error??"Check failed");current=d;phase=reopen?"verified":"done"}catch(e){if(token===gen){phase="blocked";err=e.message}}finally{if(token===gen){busy=false;sync()}}}
+async function run(reopen){let token=++gen,oldKey=key;busy=true;current=null;phase="busy";err="";sync();try{let p=payload(),connected=q("csConnectedMode").checked;if(connected){delete p.paired_evidence;delete p.target_raw;p={reconciliation:p,raster_base64:weight,raster_config:{raster_crs:weightMeta.raster_crs,band:Number(q("csWeightBand").value),weight_mode:q("csWeightMode").value,weight_unit:q("csWeightUnit").value,metadata_reference:q("csWeightReference").value,not_fitted:q("csWeightConfirm").checked,confirmed:q("csWeightConfirm").checked}}}let route=connected?"/api/grid-controlled-benchmark":"/api/grid-cross-scale",res=await fetch(reopen?route+"-reopen":route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reopen?{payload:p,evidence:saved}:p)}),d=await res.json();if(token!==gen||key!==oldKey)return;if(!res.ok)throw Error(d.error??"Check failed");current=d;phase=reopen?"verified":"done"}catch(e){if(token===gen){phase="blocked";err=e.message}}finally{if(token===gen){busy=false;sync()}}}
 q("csRun").onclick=()=>run(false);q("csVerify").onclick=()=>run(true);
 function save(data,name,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 q("csJSON").onclick=()=>{if(current&&!busy)save(current.evidence_json,"grid-cross-scale-evidence.json","application/json")};
 q("csCSV").onclick=()=>{if(current&&!busy)save(current.csv,"grid-cross-scale-summary.csv","text/csv")};
+for(const [id,k,name,type] of [["csAllocationJSON","allocation_json","controlled-allocation.json","application/json"],["csPairedJSON","paired_json","controlled-paired.json","application/json"],["csSourceGeo","source_geojson","controlled-source.geojson","application/json"],["csTargetGeo","target_geojson","controlled-target.geojson","application/json"],["csObservationCSV","observation_csv","controlled-observations.csv","text/csv"]])q(id).onclick=()=>{if(current?.result?.controlled_benchmark&&!busy)save(current[k],name,type)};
 function table(host,cols,rows,keys){let tbl=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr");for(const h of cols){let th=document.createElement("th");th.textContent=t(h);tr.append(th)}head.append(tr);tbl.append(head);let body=document.createElement("tbody");rows.forEach((v,i)=>{let r=document.createElement("tr");if(keys?.[i]){r.dataset.coarseKey=keys[i];r.classList.toggle("selected",selected===keys[i]);r.tabIndex=0;r.onclick=()=>{selected=keys[i];render()};r.onkeydown=e=>{if(e.key==="Enter"){selected=keys[i];render()}}}for(let a of v){let td=document.createElement("td");td.textContent=a;td.title=String(a);r.append(td)}body.append(r)});tbl.append(body);host.replaceChildren(tbl)}
 let mapHits=[];
 function render(){
- const r=current.result,tt=r.totals;q("csTotals").replaceChildren();for(const [k,v] of [["expected",tt.expected],["published",tt.published],["unpublished",tt.unpublished],["reported_missing",tt.reported_missing],["fineTotal",tt.fine_published_total],["coarseTotal",tt.official_coarse_total],["delta",tt.comparable_difference]]){let card=document.createElement("div");card.className="card";let x=document.createElement("span"),y=document.createElement("strong");x.textContent=t(k);y.textContent=fmt(v);card.append(x,y);q("csTotals").append(card)}
+ const r=current.result,tt=r.totals;
+ if(r.controlled_benchmark){let m=r.paired_import.full_metrics;q("csRunBadge").textContent=t("connectedSeal")+" · "+t("n")+": "+m.uniform.scored+" · MAE "+fmt(m.uniform.mae)+" / "+fmt(m.auxiliary.mae)}
+ q("csTotals").replaceChildren();for(const [k,v] of [["expected",tt.expected],["published",tt.published],["unpublished",tt.unpublished],["reported_missing",tt.reported_missing],["fineTotal",tt.fine_published_total],["coarseTotal",tt.official_coarse_total],["delta",tt.comparable_difference]]){let card=document.createElement("div");card.className="card";let x=document.createElement("span"),y=document.createElement("strong");x.textContent=t(k);y.textContent=fmt(v);card.append(x,y);q("csTotals").append(card)}
  const chosen=r.groups.find(g=>g.coarse_key===selected);q("csSelected").textContent=chosen?chosen.coarse_key+" · "+chosen.native_bounds_xy.join(", ")+" · "+Object.entries(chosen.pair_status_counts).map(([k,v])=>t(k)+": "+v).join(" / "):t("click");
  table(q("csTable"),["group","expected","published","reported_missing","unpublished","zeroCount","positive","fineTotal","coarseTotal","coarseState","delta"],r.groups.map(g=>[g.coarse_key,g.expected,g.published,g.reported_missing,g.unpublished,g.zero,g.positive,fmt(g.fine_published_total),fmt(g.official_coarse_value),t(g.coarse_publication_state),fmt(g.published_difference)]),r.groups.map(g=>g.coarse_key));
  if(r.paired_import){const rows=[];for(const [k,mm,count] of [[t("all"),r.paired_import.full_metrics,r.totals.published],...r.groups.map(g=>[g.coarse_key,g.paired_metrics,g.published])])for(const v of ["uniform","auxiliary"]){const m=mm[v];rows.push([k,t(v),m.scored,m.relative_count,count-m.scored,fmt(m.mae),fmt(m.rmse),fmt(m.bias),pct(m.mean_absolute_relative_error)])}table(q("csMetrics"),["group","model","n","relN","excluded","mae","rmse","bias","mare"],rows)}
  else q("csMetrics").textContent=t("noPair");
- q("csHash").textContent=r.sha256+(r.paired_import?" · "+t("pairSeal"):"");
+ q("csHash").textContent=r.sha256+(r.controlled_benchmark?" · "+t("connectedSeal"):r.paired_import?" · "+t("pairSeal"):"");
  draw(r);
 }
 function draw(r){let c=q("csMap"),ctx=c.getContext("2d"),b=r.native_scope_bounds,s=Math.min((c.width-64)/(b[2]-b[0]),(c.height-64)/(b[3]-b[1])),px=x=>(x-(b[0]+b[2])/2)*s+c.width/2,py=y=>(-y+(b[1]+b[3])/2)*s+c.height/2,mode=q("csMapMode").value,max=Math.max(0,...r.cells.flatMap(a=>Object.values(a.model_errors??{}).map(Math.abs)));
