@@ -9,3 +9,5 @@
 .grid-workspace #flowOutcome .card strong{font-size:21px;overflow-wrap:anywhere}
 .grid-workspace #flowBack{margin-top:0;font-size:12px}
 .grid-workspace #flowSetup textarea{min-height:60px}
+
+.grid-workspace #csvSetup{border:1px solid #c1ded8;padding:8px;border-radius:8px;margin:6px 0}.grid-workspace #csvSetup input:not([type=checkbox]){min-width:0;width:100%}.grid-workspace #gridInspect table{table-layout:fixed;width:100%}.grid-workspace #gridInspect td{overflow-wrap:anywhere;white-space:normal}.grid-workspace #flowRows td:first-child{max-width:160px;overflow-wrap:anywhere;white-space:normal}

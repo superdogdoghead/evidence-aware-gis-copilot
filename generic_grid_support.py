@@ -51,6 +51,14 @@ def reconstruct_grid(raw, config):
         precise_doc = json.loads(raw, object_pairs_hook=_unique_pairs, parse_float=Decimal)
     except (ValueError, RecursionError) as exc:
         raise ValueError("Invalid or ambiguous JSON: " + str(exc)) from exc
+    if isinstance(doc, dict) and doc.get("schema") == "documented-grid-csv/1":
+        from generic_grid_csv import convert_csv
+        converted = convert_csv(doc, config, reconstruct_grid)
+        evidence = converted["evidence"]
+        evidence["source_raw_sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        evidence["sha256"] = _sha(evidence)
+        converted["evidence_json"] = _json(evidence)
+        return converted
     doc = _collection(doc, "Grid points")
     if not 0 < len(doc["features"]) <= LIMIT:
         raise ValueError("Use 1–10000 points per local grid support reconstruction")

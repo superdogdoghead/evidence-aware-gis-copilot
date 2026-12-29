@@ -6,3 +6,5 @@
 .validation-panel .paired-table{max-height:none;margin:6px 0}.validation-panel .paired-table th,.validation-panel .paired-table td{font-size:11px;white-space:nowrap}.validation-panel .paired-table td:first-child{font-weight:650;color:#33576a}.validation-dock select{width:auto;max-width:100%;margin-left:auto}.validation-panel #validationNoObsRow input{width:auto;margin:0 4px 0 0}.validation-panel label[hidden]{display:none!important}
 
 .validation-dock #validationDockPair .tablewrap{max-height:none;overflow-x:auto;margin:5px 0 8px}.validation-dock #validationDockPair td,.validation-dock #validationDockPair th{white-space:nowrap;font-size:12px;padding:5px 8px}.validation-dock #validationDockPair td:first-child{font-weight:680}.validation-dock #validationDockPair table{width:100%;margin:0}.validation-dock #validationDockTitle{font-size:16px}
+
+.validation-panel #validationRows td:first-child{max-width:150px;overflow-wrap:anywhere;white-space:normal;word-break:break-word}

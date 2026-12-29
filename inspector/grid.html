@@ -4,8 +4,21 @@
 <main><section class="intro"><p class="eyebrow" data-t="eyebrow"></p><h1 id="gridIntroTitle" data-t="title"></h1><p id="gridIntroPurpose" data-t="purpose"></p><p class="notice" data-t="limits"></p></section>
 <div class="layout"><aside>
 <section class="panel" id="gridSetup"><h2 data-t="input"></h2>
-<label class="picker"><span class="choose" data-t="choose"></span><input id="source" type="file" accept=".json,.geojson" aria-label="Source GeoJSON" /><span id="sourceName" data-t="none"></span></label>
-<p class="muted" data-t="format"></p>
+<label class="picker"><span class="choose" data-t="choose"></span><input id="source" type="file" accept=".json,.geojson,.csv" aria-label="Source GeoJSON or CSV" /><span id="sourceName" data-t="none"></span></label>
+<p class="muted" data-t="format"></p><div id="csvSetup" hidden>
+<h3 data-t="csvTitle"></h3>
+<label for="csvEncoding" data-t="csvEncoding"></label><select id="csvEncoding"><option value="utf-8-sig">UTF-8 / BOM</option><option value="cp1252">Windows-1252</option><option value="latin-1">ISO-8859-1</option></select>
+<div class="cards"><div><label for="csvDelimiter" data-t="csvDelimiter"></label><select id="csvDelimiter"><option value=";">;</option><option value=",">,</option><option value="&#9;">TAB</option></select></div><div><label for="csvDecimal" data-t="csvDecimal"></label><select id="csvDecimal"><option value=".">.</option><option value=",">,</option></select></div></div>
+<label for="csvID" data-t="csvID"></label><input id="csvID" maxlength="200" placeholder="id"/>
+<div class="cards"><div><label for="csvX" data-t="csvX"></label><input id="csvX" maxlength="200" placeholder="x"/></div><div><label for="csvY" data-t="csvY"></label><input id="csvY" maxlength="200" placeholder="y"/></div></div>
+<label for="csvValue" data-t="csvValue"></label><input id="csvValue" maxlength="200"/>
+<label for="csvMissing" data-t="csvMissing"></label><input id="csvMissing" placeholder='["","NA"]' value='[""]'/>
+<label for="csvZero" data-t="csvZero"></label><input id="csvZero" placeholder='["-"]' value='[]'/>
+<label for="csvScope" data-t="csvScope"></label><input id="csvScope" placeholder="[minCol,minRow,maxCol,maxRow]"/>
+<p class="muted" data-t="csvScopeHint"></p>
+<button id="csvZensus" type="button" data-t="csvZensus"></button>
+<label><input id="csvConfirmed" type="checkbox"/> <span data-t="csvConfirmed"></span></label>
+</div>
 <label for="crs" data-t="crs"></label><input id="crs" placeholder="EPSG:3035"/>
 <label for="size" data-t="size"></label><input id="size" type="number" step="any" min="0.001" max="100000" placeholder="100"/>
 <label for="position" data-t="position"></label><select id="position"><option value="" data-t="select"></option><option value="center" data-t="center"></option><option value="lower_left" data-t="corner"></option></select>
@@ -39,7 +52,7 @@
 <section class="panel map-panel"><div class="topline"><h2 id="gridMapTitle" data-t="map"></h2><span id="gridNativeLabel" class="muted" data-t="native"></span><div class="maptools" id="flowViews" hidden><button id="flowGridView" data-flow="gridView"></button><button id="flowAllocationView" data-flow="allocationView"></button></div></div>
 <div id="emptyGrid"><strong data-t="empty"></strong><p class="muted" data-t="emptyHelp"></p></div>
 <canvas id="gridMap" width="1000" height="600" hidden aria-label="Native grid support preview"></canvas>
-<canvas id="flowMap" width="1000" height="600" hidden aria-label="Verified allocation map preview"></canvas><div class="legend" id="flowLegend" hidden><span data-flow="sourceLegend"></span><span id="flowRange"></span><span data-flow="nullLegend"></span></div><div class="legend" id="legend" hidden><span data-t="cellLegend"></span><span data-t="pointLegend"></span></div><p id="mapCaption" class="muted"></p><p id="gridMapLimit" class="muted" data-t="mapLimit"></p><p id="flowMapLimit" class="muted" data-flow="mapLimit" hidden></p></section>
+<canvas id="flowMap" width="1000" height="600" hidden aria-label="Verified allocation map preview"></canvas><div class="legend" id="flowLegend" hidden><span data-flow="sourceLegend"></span><span id="flowRange"></span><span data-flow="nullLegend"></span></div><div class="legend" id="legend" hidden><span data-t="cellLegend"></span><span data-t="pointLegend"></span></div><p id="csvCoverageSummary" class="notice" hidden></p><p id="mapCaption" class="muted"></p><p id="gridMapLimit" class="muted" data-t="mapLimit"></p><p id="flowMapLimit" class="muted" data-flow="mapLimit" hidden></p></section>
 <section class="panel" id="results" hidden><h2 data-t="result"></h2><div class="cards"><div class="card"><span data-t="count"></span><strong id="count"></strong></div><div class="card"><span data-t="cellSize"></span><strong id="cellSize"></strong></div></div>
 <p class="notice" data-t="resultLimit"></p><p id="fingerprint" class="muted"></p>
 <div id="gridOriginalDelivery"><h3 data-flow="continueTitle"></h3><button class="primary" id="flowStart" data-flow="start"></button><p class="muted" data-flow="startHint"></p><details class="compact-method" open><summary data-flow="expert"></summary><h3 data-t="delivery"></h3><button class="primary" id="support" data-t="support" disabled></button><button id="evidence" data-t="evidence" disabled></button>
