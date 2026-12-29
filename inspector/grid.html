@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Grid support</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><script defer src="/grid.js"></script></head>
+<body class="grid-workspace"><header><strong>Evidence-aware GIS Copilot</strong><a href="/generic" data-t="polygon"></a><a href="/point-review?guided=1" data-t="point"></a><a href="/area-allocation" data-t="area"></a><a href="/attribute-transfer" data-t="transfer"></a><a href="/grid-support" class="grid-nav" aria-current="page" data-t="grid"></a><label><span data-t="language"></span> <select id="lang"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label></header>
+<main><section class="intro"><p class="eyebrow" data-t="eyebrow"></p><h1 data-t="title"></h1><p data-t="purpose"></p><p class="notice" data-t="limits"></p></section>
+<div class="layout"><aside>
+<section class="panel"><h2 data-t="input"></h2>
+<label class="picker"><span class="choose" data-t="choose"></span><input id="source" type="file" accept=".json,.geojson" aria-label="Source GeoJSON" /><span id="sourceName" data-t="none"></span></label>
+<p class="muted" data-t="format"></p>
+<label for="crs" data-t="crs"></label><input id="crs" placeholder="EPSG:3035"/>
+<label for="size" data-t="size"></label><input id="size" type="number" step="any" min="0.001" max="100000" placeholder="100"/>
+<label for="position" data-t="position"></label><select id="position"><option value="" data-t="select"></option><option value="center" data-t="center"></option><option value="lower_left" data-t="corner"></option></select>
+<div class="cards"><div><label for="originX" data-t="ox"></label><input id="originX" type="number" step="any"/></div><div><label for="originY" data-t="oy"></label><input id="originY" type="number" step="any"/></div></div>
+<label for="metadata" data-t="metadata"></label><textarea id="metadata" rows="2" maxlength="500"></textarea>
+<label><input id="confirm" type="checkbox"/> <span data-t="confirm"></span></label>
+<button id="run" class="primary" data-t="run" disabled></button><button id="demo" data-t="demo"></button>
+<p id="status" role="status"></p></section>
+<details class="panel compact-method"><summary data-t="what"></summary><p data-t="method"></p><p data-t="axis"></p><p><a href="https://ec.europa.eu/eurostat/web/gisco/geodata/population-distribution/population-grids" target="_blank" rel="noopener noreferrer">Eurostat GISCO ↗</a></p></details>
+</aside><div class="compact-body">
+<section class="panel map-panel"><div class="topline"><h2 data-t="map"></h2><span class="muted" data-t="native"></span></div>
+<div id="emptyGrid"><strong data-t="empty"></strong><p class="muted" data-t="emptyHelp"></p></div>
+<canvas id="gridMap" width="1000" height="600" hidden aria-label="Native grid support preview"></canvas>
+<div class="legend" id="legend" hidden><span data-t="cellLegend"></span><span data-t="pointLegend"></span></div><p id="mapCaption" class="muted"></p><p class="muted" data-t="mapLimit"></p></section>
+<section class="panel" id="results" hidden><h2 data-t="result"></h2><div class="cards"><div class="card"><span data-t="count"></span><strong id="count"></strong></div><div class="card"><span data-t="cellSize"></span><strong id="cellSize"></strong></div></div>
+<p class="notice" data-t="resultLimit"></p><p id="fingerprint" class="muted"></p>
+<h3 data-t="delivery"></h3><button class="primary" id="support" data-t="support" disabled></button><button id="evidence" data-t="evidence" disabled></button>
+<p data-t="geoHelp"></p><a href="/area-allocation" data-t="next"></a><p class="muted" data-t="nextHelp"></p>
+<details class="compact-method"><summary data-t="inspect"></summary><div class="tablewrap"><table><thead><tr><th data-t="row"></th><th>ID</th><th data-t="index"></th><th data-t="bounds"></th></tr></thead><tbody id="rows"></tbody></table></div><p data-t="sample"></p></details>
+</section>
+</div></div></main></body></html>

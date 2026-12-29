@@ -1,0 +1,105 @@
+{
+  "sizes": {
+    "before-polygon": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "\"Segoe UI\", system-ui, sans-serif",
+      "headerHeight": 103
+    },
+    "before-guided": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "before-area": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "before-transfer": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "after-polygon": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 100
+    },
+    "after-guided": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "after-area": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "after-transfer": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "grid-desktop": {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 54
+    },
+    "mobile-polygon": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 144
+    },
+    "mobile-guided": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 110
+    },
+    "mobile-area": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 110
+    },
+    "mobile-transfer": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 110
+    },
+    "mobile-grid": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 110
+    },
+    "mobile-grid-result": {
+      "width": 390,
+      "scrollWidth": 390,
+      "typography": "Aptos, Inter, \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "headerHeight": 110
+    }
+  },
+  "grid_cells": 4,
+  "grid_total": 150,
+  "area_allocated": 45,
+  "area_residual": 105,
+  "raw_uploaded_file_sha_verified": true,
+  "input_change_locks_exports": true,
+  "off_grid_blocks": true,
+  "local_only": true,
+  "external_requests": [],
+  "browser_errors": [],
+  "scope": "Real Chromium; original public point/footprint input and synthetic grid/area/transfer. No accuracy or human productivity claim."
+}

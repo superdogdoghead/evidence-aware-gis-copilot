@@ -34,6 +34,8 @@ FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("are
               "/area.js": ("area.js", "text/javascript")})
 FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/point-drilldown.css": ("point-drilldown.css", "text/css")})
 FILES.update({"/compact.css": ("compact.css", "text/css")})
+FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation.js": ("workstation.js", "text/javascript"),
+              "/grid-support": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 PREVIEW_SECONDS = 180
 
@@ -304,6 +306,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/review-project-reopen":
             from generic_review_project import reopen_review_project
             return reopen_review_project(value)
+        if path == "/api/grid-support":
+            from generic_grid_support import reconstruct_grid
+            if set(value) != {"raw", "config"}:
+                raise ValueError("Grid support requires raw source and explicit metadata")
+            return reconstruct_grid(value["raw"], value["config"])
         if path == "/api/area-allocation":
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)
