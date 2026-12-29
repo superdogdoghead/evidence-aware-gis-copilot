@@ -1,0 +1,98 @@
+{
+  "census": {
+    "metrics": {
+      "bias": -169.59761089628503,
+      "mae": 175.27173539781987,
+      "max_absolute_relative_error": 0.27322015400935584,
+      "mean_absolute_relative_error": 0.1336508356764301,
+      "relative_count": 4,
+      "rmse": 218.06757601779051,
+      "scored": 4,
+      "zero_observation_count": 0
+    },
+    "independent": {
+      "mae": 175.2717353978199,
+      "rmse": 218.06757601779057,
+      "bias": -169.59761089628506,
+      "max_absolute_relative_error": 0.27322015400935584
+    },
+    "counts": {
+      "below_coverage": 0,
+      "matched_id": 4,
+      "missing_observation": 0,
+      "missing_observation_any": 0,
+      "no_source_support": 0,
+      "observation_rows": 4,
+      "scored": 4,
+      "targets": 4,
+      "unmatched_observation": 0
+    },
+    "actual_totals": {
+      "allocated_total": 5773.60955641486,
+      "conservation_error": 0,
+      "coverage_fraction": 0.07448542717198496,
+      "covered_area_m2": 594348.2764143888,
+      "residual_total": 9556.39044358514,
+      "source_area_m2": 7979390.0495737735,
+      "source_total": 15330,
+      "target_allocated_total": 5773.60955641486,
+      "tolerance": 1.533e-08
+    },
+    "observations": {
+      "36047000903": 2437.0,
+      "36047000920": 1352.0,
+      "36047000921": 1558.0,
+      "36047000923": 1105.0
+    },
+    "predicted": {
+      "36047000903": 2448.3482490030697,
+      "36047000920": 982.6063517793509,
+      "36047000921": 1431.9078755139863,
+      "36047000923": 910.7470801184529
+    },
+    "source_sha256": "9bdfa36cd0498c546bfc7bdc0a13e3fb69a261a814d88133fcca9585ec5f0587",
+    "holdout_sha256": "99997cd56905f604600546be66fffaef6970e4654d99dd2710c5bdb8e2ea12d8",
+    "observation_sha256": "f36bb3f58ea0a838ca6a4896183093fbdc7e6cc6109e3b66268e6fa455afe5de",
+    "area_crs": "+proj=laea +lat_0=40.673961499901 +lon_0=-74.024124999842 +datum=WGS84 +units=m +no_defs +type=crs",
+    "reopen_byte_equal": true,
+    "unit_conflict_blocked": true,
+    "settings_change_locked": true,
+    "source_change_locked": true
+  },
+  "grid": {
+    "metrics": {
+      "bias": 4.999999999999993,
+      "mae": 4.999999999999993,
+      "max_absolute_relative_error": 0.12499999999999982,
+      "mean_absolute_relative_error": 0.12499999999999982,
+      "relative_count": 1,
+      "rmse": 4.999999999999993,
+      "scored": 1,
+      "zero_observation_count": 0
+    },
+    "direct_handoff": true,
+    "source_change_locked": true
+  },
+  "viewport": {
+    "real-390-zh": {
+      "width": 390,
+      "scrollWidth": 390
+    }
+  },
+  "external_requests": [],
+  "browser_errors": [],
+  "scope": "Real 2020 US Census same-source held-out targets; not independent external generalization. Synthetic grid integration.",
+  "unit_suite": {
+    "passed": 162,
+    "total": 162,
+    "platform": "Windows"
+  },
+  "grid_prior_regression": {
+    "uniform_allocated": 44.99999999999999,
+    "residual": 105.0,
+    "auxiliary_uniform": 49.99999999993679,
+    "auxiliary_weighted": 100.00000000000003,
+    "reopen_byte_equal": true
+  },
+  "main_map_switch_verified": true
+}

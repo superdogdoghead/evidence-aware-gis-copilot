@@ -41,6 +41,7 @@ FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js":
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
+FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 
@@ -346,6 +347,13 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"raw", "config"}:
                 raise ValueError("Grid support requires raw source and explicit metadata")
             return reconstruct_grid(value["raw"], value["config"])
+        if path in ("/api/observation-validation", "/api/observation-validation-reopen"):
+            from generic_observation_validation import validate, reopen_validation
+            if path.endswith("-reopen"):
+                if set(value) != {"request", "evidence"}:
+                    raise ValueError("Current allocation request and saved validation required")
+                return reopen_validation(value["request"], value["evidence"])
+            return validate(**value)
         if path == "/api/area-allocation":
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)

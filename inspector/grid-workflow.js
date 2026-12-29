@@ -29,7 +29,7 @@ function sync(){
  const allocationMap=deliver&&view==="allocation";q("gridMap").hidden=!result||allocationMap;q("legend").hidden=!result||allocationMap;q("gridNativeLabel").hidden=allocationMap;q("mapCaption").hidden=allocationMap;q("gridMapLimit").hidden=allocationMap;
  q("flowMap").hidden=q("flowLegend").hidden=q("flowMapLimit").hidden=!allocationMap;
  q("gridMapTitle").textContent=allocationMap?t("allocationMap"):tr("map");q("flowGridView").setAttribute("aria-pressed",String(!allocationMap));q("flowAllocationView").setAttribute("aria-pressed",String(allocationMap));
- if(deliver)render();if(allocationMap)draw();
+ if(deliver)render();if(allocationMap)draw();window.ObservationValidation?.sync();
 }
 window.gridAllocationSync=sync;
 q("flowStart").onclick=()=>{if(!result||busy)return;active=true;sync();q("flowSetup").scrollIntoView({block:"start"})};
@@ -62,5 +62,6 @@ function draw(){const r=current.result,a=r.downstream_result,isAux=r.allocation_
  for(let [i,f] of geo.features.entries()){let v=vals[i],color=v==null?"#dce4e7":"rgba(32,125,146,"+(.18+.72*(maximum?v/maximum:0))+")";paint(f.geometry,color,"#7b9ba8",1.5,f.properties.status==="partial_source_support"?[5,3]:[])}
  for(let s of a.sources)paint(s.geometry,null,"#254f68",2);q("flowRange").textContent=t("value")+": 0–"+fmt(maximum)+" "+r.allocation_config.unit;
 }
+window.ObservationValidation.mount(()=>current&&active&&!working&&result?{mode:"grid",payload:payload(),sha:current.result.sha256,unit:current.result.allocation_config.unit,variant:current.result.allocation_config.method,targets:current.result.downstream_result.targets}:null);
 sync();
 })();

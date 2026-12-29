@@ -14,7 +14,7 @@ pointGuideDesc|同时选择一个点图层和一个面图层，确认点的含�
 startPoint|开始点面复核 →
 connected|连贯工作流
 gridGuide|统计格网参考点 → 区域总量
-gridGuideDesc|按已知规范重建格网面，直接复用已验证的支撑，再按面积或辅助权重分配总量。
+gridGuideDesc|按已知规范重建格网面，直接复用已验证的支撑，再按面积或辅助权重分配总量，并与留出观测对照。
 startGrid|开始格网分配 →
 tools|全部分析工作区
 toolsNote|七个已经实现的模块，按数据和研究问题选择。
@@ -62,7 +62,7 @@ areaTitle|面积加权总量分配
 areaUse|将人口、建筑数量或能源等可加总量从源区分配至不同边界。
 areaMethod1|假设源区内均匀分布；仅限非负可加总量。
 areaMethod2|面积比例、贡献量、覆盖及未分配余量；无支撑不等于总量为零。
-areaMethod3|查看相交证据与总量守恒。
+areaMethod3|检查守恒，与留出观测 CSV 验证当前估计。
 areaIn|源区总量与目标面 GeoJSON 图层
 areaOut|GeoPackage · CSV · JSON · 项目
 openArea|进入面积分配 →
@@ -82,7 +82,7 @@ rasterMethod3|有效、缺失、栅格外覆盖及像元证据；各区独立计
 rasterIn|本地北向上投影米制 GeoTIFF + 面 GeoJSON
 openRaster|进入栅格分区 →
 boundTitle|结果能够说明什么
-boundDesc|空间候选不等于已验证身份；插值和方法差异不等于测量精度。格网仅从已发布的定义重建。独立真值验证尚未内置；栅格重叠或共享边界面区不能直接加总。
+boundDesc|空间候选不等于已验证身份；插值和方法差异不等于测量精度。格网仅从已发布的定义重建。观测验证仅衡量声明的对照样本误差；不能认证独立来源或外部泛化。栅格重叠或共享边界面区不能直接加总。
 reproTitle|可复核，而非全自动
 reproDesc|保留原文件，检查 CRS、单位、含义与覆盖，只交付当前结果对应的证据。各模块有输入上限；新开相同工作区前先保存。
 legacyNote|专用旧版建筑研究（英文）
