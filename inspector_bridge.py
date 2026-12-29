@@ -36,6 +36,7 @@ FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/
 FILES.update({"/compact.css": ("compact.css", "text/css")})
 FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation.js": ("workstation.js", "text/javascript"),
               "/grid-support": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript")})
+FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 PREVIEW_SECONDS = 180
 
@@ -306,6 +307,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/review-project-reopen":
             from generic_review_project import reopen_review_project
             return reopen_review_project(value)
+        if path == "/api/ancillary-area":
+            from generic_ancillary_area import compare_ancillary, export_comparison
+            return export_comparison(compare_ancillary(**value))
+        if path == "/api/ancillary-area-reopen":
+            from generic_ancillary_area import reopen_comparison
+            if set(value) != {"payload", "evidence"}:
+                raise ValueError("Reopen requires original three files, configuration and saved evidence")
+            return reopen_comparison(value["payload"], value["evidence"])
         if path == "/api/grid-support":
             from generic_grid_support import reconstruct_grid
             if set(value) != {"raw", "config"}:

@@ -1,0 +1,11 @@
+.weighted-workspace #emptyMap:not([hidden]){min-height:320px;display:grid;place-content:center;text-align:center;padding:24px;border:1px dashed #c3d6d9;border-radius:8px;background:#f3f8f8}
+.weighted-workspace .confirm input{width:auto;margin:0 4px 0 0;vertical-align:middle}
+.weighted-workspace .comparison-note{border:1px solid var(--line);border-radius:8px;background:#edf7f6;margin:10px 0;padding:10px;display:grid;gap:4px}
+.weighted-workspace .comparison-note strong{font-size:23px}
+.weighted-workspace .card strong{overflow-wrap:anywhere}
+.weighted-workspace .card small{display:block;color:var(--subtle);margin-top:5px;font-weight:600;overflow-wrap:anywhere}
+.weighted-workspace #results .notice{font-size:12px;padding:8px;border-radius:6px;background:#fff7e6}
+.weighted-workspace .fingerprint{overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:11px}
+.weighted-workspace .sourceKey{color:#264c64}.weighted-workspace .ancKey{color:#158a80}
+.weighted-workspace th,.weighted-workspace td{font-size:11px;padding:5px}.weighted-workspace td:first-child{max-width:100px;overflow-wrap:anywhere}
+.weighted-workspace #map{height:auto;min-height:0}

@@ -1,0 +1,98 @@
+{
+  "synthetic": {
+    "totals": {
+      "ancillary_allocated": 60.00000000012307,
+      "ancillary_conservation_error": 0.0,
+      "ancillary_count": 3,
+      "ancillary_residual": 59.99999999987693,
+      "classified_area_m2": 29999.999999488216,
+      "contribution_count": 2,
+      "difference": -20.00000000003515,
+      "edge_count": 2,
+      "source_area_m2": 29999.999999488216,
+      "source_count": 1,
+      "source_total": 120.0,
+      "target_count": 2,
+      "tolerance": 1.2e-10,
+      "unclassified_area_m2": 0.0,
+      "uniform_allocated": 80.00000000015822,
+      "uniform_conservation_error": 0.0,
+      "uniform_residual": 39.999999999841776
+    },
+    "target_estimates": [
+      15.000000000113147,
+      45.000000000009926
+    ],
+    "sha": "7d048eb97d3a5525b0e8de713498981178993d3cf82c10c53d711f88d9199903",
+    "three_raw_sha_verified": true,
+    "reopen_byte_equal": true,
+    "stale_reopen_blocked": true
+  },
+  "public_hypothetical": {
+    "input_sha": {
+      "census-tracts.geojson": "eeeec8cb2cc4929571221d09f93836a480665ae8aab33dd23a0dec3ff826cc40",
+      "voting-districts.geojson": "ecf5640102983ebeafdf32f34e8abd4768b6c7b41395b131d844960a32473539",
+      "nyc-primary.geojson": "cbf786379f42efd2143c4cbb0d11bcb4c270a6808ff68b3ef3517b4ddb11e7c6",
+      "public-hypothetical-mask.geojson": "d5274e109ac645cda708e2989166ce9785f8182bdd7646af95b6cab3dce740b2"
+    },
+    "totals": {
+      "ancillary_allocated": 8414.999999999998,
+      "ancillary_conservation_error": -4.547473508864641e-13,
+      "ancillary_count": 1,
+      "ancillary_residual": 2.2737367544323206e-12,
+      "classified_area_m2": 13018.289152868383,
+      "contribution_count": 4,
+      "difference": 2731.2759857272194,
+      "edge_count": 7,
+      "source_area_m2": 598736.3560338747,
+      "source_count": 2,
+      "source_total": 8415.0,
+      "target_count": 4,
+      "tolerance": 8.415e-09,
+      "unclassified_area_m2": 585718.0668810064,
+      "uniform_allocated": 5683.724014272779,
+      "uniform_conservation_error": 0.0,
+      "uniform_residual": 2731.2759857272213
+    },
+    "raw_footprint_overlap_blocked": true,
+    "target_estimates": [
+      304.3928776522054,
+      0.0,
+      3882.956282114271,
+      4227.650840233521
+    ],
+    "independent_target_estimates": [
+      304.39287765220547,
+      0.0,
+      3882.9562821142717,
+      4227.650840233522
+    ],
+    "independent_uniform_estimates": [
+      2358.4627072686567,
+      982.60635182081,
+      1431.907875566526,
+      910.7470796167858
+    ],
+    "independent_residual": 9.094947017729282e-13
+  },
+  "viewport": [
+    {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "label": "synthetic desktop"
+    },
+    {
+      "width": 1600,
+      "scrollWidth": 1600,
+      "label": "public desktop"
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "label": "mobile Chinese"
+    }
+  ],
+  "external_requests": [],
+  "browser_errors": [],
+  "note": "Numerical parity and browser behavior only; synthetic scenario and real public geometry, not independent observed population accuracy."
+}
