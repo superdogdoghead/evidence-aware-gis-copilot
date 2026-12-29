@@ -90,8 +90,12 @@ class AreaAllocationTest(unittest.TestCase):
         s=fc(poly(0,0,100,100,"S",{"total":100}))
         t=fc(poly(0,0,100,100,"T"),poly(200,0,300,100,"A"),poly(250,0,350,100,"B"))
         r=audit(s,t)
-        self.assertEqual(r["totals"]["allocated_total"],100)
-        self.assertEqual(r["totals"]["residual_total"],0)
+        # Cross-platform LAEA overlay can differ by a few ULP (Linux observed
+        # 100.00000000000003). Use the engine's declared conservation tolerance,
+        # without altering positive-overlap rules or the result itself.
+        self.assertAlmostEqual(r["totals"]["allocated_total"],100,delta=r["totals"]["tolerance"])
+        self.assertAlmostEqual(r["totals"]["residual_total"],0,delta=r["totals"]["tolerance"])
+        self.assertLessEqual(abs(r["totals"]["conservation_error"]),r["totals"]["tolerance"])
         self.assertEqual(r["counts"]["outside_source_target_overlap_pairs"],1)
         self.assertEqual(r["counts"]["target_uncovered"],2)
         self.assertEqual(r["outside_source_target_overlaps"][0]["target_key_a"],"target-000002")

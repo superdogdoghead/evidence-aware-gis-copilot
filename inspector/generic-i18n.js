@@ -3,6 +3,9 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Other guided task|其他引导任务
+Grid reference points → zone totals|格网参考点 → 区域总量
+Rebuild documented supports, then allocate directly with a verified evidence chain.|重建有文档依据的支撑面，再直接分配并核验证据链。
 Review point attributes|点属性迁入审核
 Find spatial candidates (guided)|寻找空间候选（引导）
 Point-to-polygon review|点与面对应审核

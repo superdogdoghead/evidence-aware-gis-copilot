@@ -1,0 +1,11 @@
+
+.grid-workspace .flow-bound{border-left:3px solid #148c7f;background:#edf8f5;padding:7px 9px;border-radius:4px;color:#245e58;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.grid-workspace .flow-confirm input{width:auto;margin:0 4px 0 0;vertical-align:middle}
+.grid-workspace #flowHashes{white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.grid-workspace #flowMap{height:auto;min-height:0}
+.grid-workspace #flowViews{display:flex;gap:4px}.grid-workspace #flowViews button{font-size:12px}
+.grid-workspace #flowViews button[aria-pressed=true]{background:#e2f2ef;border-color:#148c7f;color:#12695f}
+.grid-workspace #flowOutcome td{font-size:11px;overflow-wrap:anywhere}.grid-workspace #flowOutcome th{font-size:11px}
+.grid-workspace #flowOutcome .card strong{font-size:21px;overflow-wrap:anywhere}
+.grid-workspace #flowBack{margin-top:0;font-size:12px}
+.grid-workspace #flowSetup textarea{min-height:60px}

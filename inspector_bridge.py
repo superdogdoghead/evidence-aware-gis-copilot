@@ -35,7 +35,7 @@ FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("are
 FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/point-drilldown.css": ("point-drilldown.css", "text/css")})
 FILES.update({"/compact.css": ("compact.css", "text/css")})
 FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation.js": ("workstation.js", "text/javascript"),
-              "/grid-support": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript")})
+              "/grid-support": ("grid.html", "text/html"), "/grid-support?workflow=1": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript"), "/grid-workflow.js": ("grid-workflow.js", "text/javascript"), "/grid-workflow.css": ("grid-workflow.css", "text/css")})
 FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
@@ -331,6 +331,14 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"payload", "evidence"}:
                 raise ValueError("Reopen requires original three files, configuration and saved evidence")
             return reopen_comparison(value["payload"], value["evidence"])
+        if path == "/api/grid-allocation-workflow":
+            from generic_grid_allocation_workflow import run_workflow
+            return run_workflow(**value)
+        if path == "/api/grid-allocation-reopen":
+            from generic_grid_allocation_workflow import reopen_workflow
+            if set(value) != {"payload", "evidence"}:
+                raise ValueError("Original workflow payload and sealed evidence required")
+            return reopen_workflow(value["payload"], value["evidence"])
         if path == "/api/grid-support":
             from generic_grid_support import reconstruct_grid
             if set(value) != {"raw", "config"}:

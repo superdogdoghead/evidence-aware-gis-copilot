@@ -1,0 +1,43 @@
+{
+  "uniform": {
+    "source_total": 150.0,
+    "allocated": 44.99999999999999,
+    "residual": 105.0,
+    "binding": {
+      "reconstruction_sha256": "eddf16977f82fdd71c7fbb569db5a42a77968e3b902cc18ef1a99ab27e224fb1",
+      "source_raw_sha256": "962a78bba18d56772d637bb4035395d73fa24706ec8f69cab1c58ff0e899d44a",
+      "support_canonical_sha256": "bee2370aa55b694337886ba6e2043f7609b324558e59a2d5764a934f4d7ebf4e"
+    },
+    "raw_export_hashes_verified": true,
+    "standalone_support_byte_equal": true,
+    "reopen_byte_equal": true,
+    "changed_allocation_and_grid_locked": true,
+    "support_reupload_count": 0,
+    "page_navigation_count": 0
+  },
+  "auxiliary": {
+    "source_total": 100.0,
+    "uniform": 49.99999999993679,
+    "weighted": 100.00000000000003,
+    "residual": -2.842170943040401e-14,
+    "raw_export_hashes_verified": true,
+    "incomplete_auxiliary_blocked": true
+  },
+  "viewport": {
+    "uniform": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "auxiliary": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "mobile-zh": {
+      "width": 390,
+      "scrollWidth": 390
+    }
+  },
+  "external_requests": [],
+  "browser_errors": [],
+  "scope": "Synthetic known lattice and target/mask; numerical and workflow validation, not human productivity or empirical accuracy."
+}
