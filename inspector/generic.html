@@ -4,6 +4,7 @@
 <title>Generic Spatial Research · Spatial Data Inspector</title>
 <link rel="stylesheet" href="/generic.css">
 <script defer src="/map.js"></script><script defer src="/generic-i18n.js"></script><script defer src="/generic.js"></script>
+<link rel="stylesheet" href="/threshold-sensitivity.css"><script defer src="/threshold-sensitivity.js"></script>
 <link rel="stylesheet" href="/workstation.css"><script defer src="/workstation.js"></script></head><body>
 <header><strong>Spatial Data Inspector</strong><a href="/">Building Research</a><b>Generic Spatial Research</b><a href="/point-review?guided=1" target="_blank" rel="noopener">Find spatial candidates (guided)</a><a href="/point-review" target="_blank" rel="noopener">Point-to-polygon review</a><a href="/area-allocation" target="_blank" rel="noopener">Area total allocation</a><a href="/attribute-transfer" target="_blank" rel="noopener">Review point attributes</a>
 <label class="language-picker"><span>Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label>
@@ -42,6 +43,15 @@
 <button id="add">+ Pair fields</button><button id="refresh">Refresh profiles</button>
 <button class="primary" id="run">Compare candidates →</button>
 </section>
+<section id="thresholdPanel" hidden><details id="thresholdDetails">
+<summary>Threshold sensitivity</summary>
+<p>Same sources and scope. Minimum intersection area is fixed. Candidate if area passes AND (IoU passes OR both coverage limits pass).</p>
+<div id="thresholdBase" class="threshold-base"></div>
+<div id="thresholdSchemes"></div>
+<button id="thresholdAdd" type="button">+ Scheme</button>
+<button id="thresholdRun" class="primary" type="button">Compare schemes →</button>
+<label class="threshold-reopen">Reopen sensitivity JSON<input type="file" id="thresholdReopen" accept=".json"></label>
+<div id="thresholdResults" hidden></div></details></section>
 <section id="delivery" hidden><h2>Local delivery</h2>
 <p>Full evidence includes raw observations and review notes. Check sensitive fields before sharing.</p>
 <button id="save" class="primary">Save project</button><button id="markdown">Markdown report</button>
@@ -64,7 +74,7 @@
 </aside>
 <article><div class="bar"><strong id="mapTitle">Study area</strong>
 <label><input type="checkbox" checked id="alkis"> Primary · solid</label>
-<label><input type="checkbox" checked id="osm"> Comparison · dashed</label><button id="focusMap" hidden type="button" aria-pressed="false">Focus map</button></div>
+<label><input type="checkbox" checked id="osm"> Comparison · dashed</label><button id="thresholdOpen" hidden type="button">Threshold sensitivity</button><button id="focusMap" hidden type="button" aria-pressed="false">Focus map</button></div>
 <div id="reviewOverview" class="review-overview" hidden aria-label="Spatial review overview"></div>
 <div id="workflowGuide" class="workflow-guide" hidden aria-label="Next steps for evidence review">
 <div class="workflow-guide-text"><strong id="guideHeadline">What to do next</strong><p id="guideNote"></p></div>
@@ -77,6 +87,7 @@
 <div class="reference-controls"><label><input id="referenceVisible" type="checkbox" disabled> Show reference</label><button id="referenceClear" type="button" disabled>Remove reference</button><span id="referenceStatus">No reference loaded</span></div>
 <p class="reference-privacy">Opening the OSM link leaves this local app and shares map location and your IP with OpenStreetMap. No requests are made unless you open it.</p>
 </details></div>
+<div id="thresholdLegend" hidden class="threshold-legend"></div>
 <div id="stage"><canvas id="canvas" aria-label="Local footprints. Select candidates from the list below."></canvas>
 <div id="empty"><div id="welcome" class="welcome-content">
 <p class="welcome-eyebrow">Evidence-aware GIS Copilot · Spatial data QA</p>

@@ -1,0 +1,30 @@
+#thresholdPanel{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
+#thresholdPanel>details{border:none;margin:0;padding:5px 0}
+#thresholdPanel>details>summary{font-size:15px}
+.threshold-base,.threshold-result-card{border:1px solid #d5e0e4;background:#f4f8f9;border-radius:8px;padding:8px;margin:6px 0}
+.threshold-scheme{border:1px solid #e1e9e9;border-radius:8px;padding:7px;margin:6px 0}
+.threshold-scheme-head{display:flex;align-items:center;justify-content:space-between}
+.threshold-scheme-head button{margin:0;padding:3px 6px;font-size:12px}
+.threshold-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.threshold-fields label{margin:4px 0;font-size:11px}
+.threshold-fields input[type=number]{font-size:12px;padding:5px}
+.threshold-reopen{font-size:11px;margin:7px 0}
+.threshold-reopen input{font-size:11px;padding:5px}
+.threshold-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;margin:6px 0}
+.threshold-table th,.threshold-table td{border-bottom:1px solid #d5e0e4;padding:5px 2px;text-align:right;overflow-wrap:anywhere}
+.threshold-table th:first-child,.threshold-table td:first-child{text-align:left;width:40%}
+.threshold-table th{color:#486473}
+.threshold-results-note{font-size:11px}
+.threshold-legend{min-width:0;padding:5px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#edf6f5;border-top:1px solid #cee2df;border-bottom:1px solid #cee2df;font-size:11px}
+.threshold-legend b{font-size:12px}.threshold-legend span{display:inline-flex;align-items:center;gap:3px}
+.threshold-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.threshold-pick{background:#edf6f5;border:1px solid #cde2df;padding:7px;border-radius:5px;margin:5px 0;overflow-wrap:anywhere}
+#thresholdOpen{font-size:12px;padding:5px 8px}
+#thresholdResults button{font-size:11px;padding:5px 7px;margin:2px 3px 2px 0}
+@media(max-width:720px){.threshold-legend{padding:3px 6px;gap:4px;font-size:10px}#thresholdOpen{font-size:11px}}
+
+/* Do not display or edit baseline reviews while inspecting an alternative map. */
+main.threshold-mode #side,main.threshold-mode #candidates,main.threshold-mode #reviewOverview,
+main.threshold-mode #workflowGuide,main.threshold-mode #reviewOverlayLabel,main.threshold-mode #locate,
+main.threshold-mode #focusMap{display:none!important}
+@media(min-width:1001px){main.threshold-mode{grid-template-columns:clamp(300px,24vw,390px) minmax(0,1fr)}}

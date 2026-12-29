@@ -42,6 +42,8 @@ FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
+FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
+              "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 

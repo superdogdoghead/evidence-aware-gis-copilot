@@ -155,9 +155,11 @@ function page(name) {
   if (name==="import" && !view?.project) {
     showWelcomeEvidence();
   }
+  window.thresholdSensitivity?.sync();
   if (map) map.drawSoon();
 }
 function invalidate(reason) {
+  window.thresholdSensitivity?.invalidate();
   if (reason==="Source changed" && view) {
     view.explore=null;
     view.map=null;
@@ -173,6 +175,7 @@ function invalidate(reason) {
   message("Historical only · "+reason+" · recompute before review or export",true);
   if (screen!=="explore") evidence();
   renderReviewOverview(view.project.snapshot.result.cases);
+  window.thresholdSensitivity?.sync();
   map?.drawSoon();
 }
 function importBox(slot,i) {
@@ -452,10 +455,13 @@ function draw() {
   if (map) map.setData(view.map);
   else map=new FootprintMap({data:view.map,stage:$("stage"),canvas:$("canvas"),
     renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";scheduleMapLocation();},drawReference,
-    enabled:s=>$(s).checked,active:reviewOverlay,inspected:members,onMove:()=>{},
-    colors:{review:{color:"#986600"}},
+    enabled:s=>$(s).checked,active:()=>window.thresholdSensitivity?.overlay()??reviewOverlay(),
+    inspected:()=>window.thresholdSensitivity?.active()?[]:members(),onMove:()=>{},
+    colors:{review:{color:"#986600"},sens_added:{color:"#087c78"},sens_removed:{color:"#b74b26"},
+      sens_mixed:{color:"#8253a6"},sens_relation_changed:{color:"#aa7b09"},sens_competition_changed:{color:"#aa7b09"}},
     baseStyles:{alkis:{color:"#658174",fill:"#86a39822"},osm:{color:"#4d789d"}},
     onHits:hits=>{
+      if(window.thresholdSensitivity?.active()){window.thresholdSensitivity.selectHit(hits);return;}
       const ids=[...new Set(hits.map(h=>view.map.features[h.source][h.id].case))].filter(Boolean);
       if (ids.length) choose(ids[(ids.indexOf(selected)+1)%ids.length]);
     }});
@@ -958,6 +964,7 @@ function restoreHistoryForSnapshot(history, targetSha, targetReviews, validIds) 
   return {remaining, restored, conflicts};
 }
 function accept(data, opts=false) {
+  window.thresholdSensitivity?.reset();
   const restore = typeof opts === "boolean" ? opts : Boolean(opts.restore);
   const syncSettings = typeof opts === "boolean" ? opts : Boolean(opts.syncSettings);
   const nextSha = data.project?.snapshot?.sha256;
@@ -1043,6 +1050,7 @@ async function explore(reset) {
   if (!reset && view?.project && !stale) {
     page("explore"); profiles(); message("Profiles current · return to Compare for reviews"); return;
   }
+  window.thresholdSensitivity?.reset();
   const data=await api("explore",reset?{rows:[],rule:defaults,
     scopes:{primary:{mode:"all"},comparison:{mode:"all"}}}:request());
   view=data; stale=""; selected=null;

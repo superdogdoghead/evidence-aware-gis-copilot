@@ -3,6 +3,11 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Threshold sensitivity|阈值敏感性
+Same sources and scope. Minimum intersection area is fixed. Candidate if area passes AND (IoU passes OR both coverage limits pass).|固定数据、范围和最小相交面积。候选须通过面积门槛，且通过 IoU 或同时满足两个覆盖率门槛。
++ Scheme|+ 方案
+Compare schemes →|对照方案 →
+Reopen sensitivity JSON|重开敏感性证据 JSON
 Explore all GIS Copilot tools|浏览 GIS Copilot 全部功能
 Choose an analysis by data, purpose and output.|按输入数据、目的和输出选择分析。
 Other guided task|其他引导任务

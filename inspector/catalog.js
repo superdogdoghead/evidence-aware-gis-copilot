@@ -26,7 +26,7 @@ vector|矢量
 raster|栅格 + 矢量
 polyTitle|面面对应与属性质量复核
 polyUse|比较建筑轮廓、土地地块或地图库存。
-polyMethod1|重叠、IoU、一对多及未解决候选；研究区（AOI）筛选。
+polyMethod1|重叠、IoU、一对多、研究区（AOI）；阈值方案敏感性对照。
 polyMethod2|字段概况、单位声明、兼容性与属性比较。
 polyMethod3|地图钻取、复核备注、项目保存及证据重绑定。
 input|输入

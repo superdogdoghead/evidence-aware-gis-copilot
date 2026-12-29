@@ -36,6 +36,7 @@ class LocalResearch:
     def __init__(self, path):
         self.files = Workspace(path)
         self.current = None
+        self.threshold_report = None
 
     def stage(self, role, *args):
         self.current = None
@@ -89,6 +90,36 @@ class LocalResearch:
             if action == "context":
                 return dict(mode=MODE, reference=project_reference(data.get("geojson"), crs))
             return dict(mode=MODE, location=map_location(data.get("centre"), data.get("bounds"), crs))
+        if action in ("threshold_sensitivity", "threshold_reopen", "threshold_export"):
+            from generic_threshold_sensitivity import compare_thresholds, reopen_report, csv_rows, geojson_features
+            require(self.current and data.get("snapshot") == self.current["sha256"],
+                    "Stale sensitivity baseline")
+            require(set(bundles) == set(ROLES.values()), "Open both layers first")
+            cfg = configure(bundles, data["draft"])
+            require(digest(cfg) == self.current["result"]["metadata"]["configuration_sha256"]
+                    and data["draft"].get("objective") == self.current["objective"],
+                    "Stale sensitivity baseline configuration")
+            if action == "threshold_sensitivity":
+                self.threshold_report = None
+                self.threshold_report = compare_thresholds(bundles, self.current, data["rules"])
+            elif action == "threshold_reopen":
+                self.threshold_report = None
+                from transport import decode
+                self.threshold_report = reopen_report(bundles, self.current, decode(data["text"]))
+            else:
+                r = self.threshold_report
+                require(r and r["sha256"] == data.get("report_sha256")
+                        and r["baseline_sha256"] == self.current["sha256"]
+                        and data.get("rules") == [a["rule"] for a in r["alternatives"]],
+                        "Stale sensitivity schemes")
+                kind = data.get("kind")
+                if kind == "json":
+                    return dict(mode=MODE, text=json.dumps(r, ensure_ascii=False, indent=2, allow_nan=False),
+                                mime="application/json")
+                if kind == "geojson":
+                    return dict(mode=MODE, text=geojson_features(bundles, r, data.get("label")), mime="application/geo+json")
+                return dict(mode=MODE, text=csv_rows(r, kind), mime="text/csv")
+            return dict(mode=MODE, report=self.threshold_report)
         if action == "preflight":
             require(self.current and data.get("snapshot") == self.current["sha256"], "Stale snapshot")
             require(set(bundles) == set(ROLES.values()), "Open both layers first")
@@ -130,6 +161,7 @@ class LocalResearch:
             return dict(mode=MODE, text=text, mime="application/json")
         require(action in ("compare", "explore", "reopen", "dirty"), "Generic research is local only")
         if action == "dirty":
+            self.threshold_report = None
             self.current = None
             return dict(mode=MODE)
         p = None
@@ -146,6 +178,7 @@ class LocalResearch:
         return self.present(bundles, config, p, status)
 
     def present(self, bundles, config, p, status):
+        self.threshold_report = None
         result = dict(mode=MODE, status=status, states=STATES, project=p)
         cases = None
         if p:
