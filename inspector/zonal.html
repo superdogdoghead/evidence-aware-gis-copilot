@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Raster zonal statistics</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><link rel="stylesheet" href="/zonal.css"><script defer src="/zonal.js"></script></head>
+<body class="zonal-workspace"><header><strong>Evidence-aware GIS Copilot</strong><a href="/generic" data-t="polygon"></a><a href="/point-review?guided=1" data-t="point"></a><a href="/area-allocation" data-t="area"></a><a href="/attribute-transfer" data-t="transfer"></a><a href="/grid-support" class="grid-nav" data-t="grid"></a><a href="/ancillary-area" class="grid-nav" data-t="weighted"></a><a href="/raster-zonal" class="grid-nav" aria-current="page" data-t="zonal"></a><label><span data-t="language"></span> <select id="lang"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label></header>
+<main><section class="intro"><p class="eyebrow" data-t="eyebrow"></p><h1 data-t="title"></h1><p data-t="purpose"></p><p class="notice" data-t="warning"></p></section>
+<div class="layout"><aside>
+<section class="panel"><h2 data-t="inputs"></h2>
+<label class="picker"><span class="choose" data-t="raster"></span><input id="raster" type="file" accept=".tif,.tiff" aria-label="Original GeoTIFF"><span id="rasterName" data-t="none"></span></label>
+<div id="preflight" class="inspect-meta" hidden><strong id="rasterSize"></strong><p id="rasterMeta" class="muted"></p><p id="bandMeta" class="muted"></p></div>
+<label class="picker"><span class="choose" data-t="zones"></span><input id="zones" type="file" accept=".json,.geojson" aria-label="Zone GeoJSON polygons"><span id="zonesName" data-t="none"></span></label>
+<p class="muted" data-t="format"></p>
+<label for="band" data-t="band"></label><select id="band"><option value="" data-t="select"></option></select>
+<label for="semantics" data-t="semantics"></label><select id="semantics"><option value="" data-t="select"></option><option value="intensity" data-t="intensity"></option><option value="categorical" data-t="category"></option><option value="pixel_total" data-t="total"></option></select><p id="semanticHelp" class="muted"></p>
+<label for="unit" data-t="unit"></label><input id="unit" maxlength="80">
+<label for="reference" data-t="reference"></label><textarea id="reference" rows="2" maxlength="500"></textarea>
+<details class="compact-method" id="coordinate"><summary data-t="crs"></summary><label for="rasterCRS" data-t="rasterCrs"></label><input id="rasterCRS"><label for="zoneCRS" data-t="zoneCrs"></label><input id="zoneCRS"><p class="muted" data-t="crsHint"></p></details>
+<p class="muted" data-t="maskRule"></p><label class="confirm"><input id="confirm" type="checkbox"> <span data-t="confirm"></span></label>
+<button id="run" class="primary" data-t="run" disabled></button><button id="demo" data-t="demo"></button><p id="status" role="status"></p></section>
+<details class="panel compact-method" id="reopenPanel"><summary data-t="reopen"></summary><p data-t="reopenHint"></p><label class="picker"><span class="choose" data-t="saved"></span><input id="saved" type="file" accept=".json" aria-label="Saved evidence JSON"><span id="savedName" data-t="none"></span></label><button id="restore" data-t="restore" disabled></button><button id="verify" data-t="verify" disabled></button></details>
+<details class="panel compact-method"><summary data-t="methodTitle"></summary><p data-t="method"></p><p data-t="methodLimit"></p><a href="https://isciences.github.io/exactextract/operations.html" target="_blank" rel="noopener noreferrer">exactextract ↗</a></details>
+</aside><div class="compact-body">
+<section class="panel map-panel"><div class="topline"><h2 data-t="map"></h2><select id="mapSelect" aria-label="Zone selection" disabled></select></div>
+<div id="emptyMap"><strong data-t="empty"></strong><p class="muted" data-t="emptyHint"></p></div>
+<canvas id="map" width="1000" height="650" aria-label="Native raster sample and zone outlines" hidden></canvas><div id="legend" class="legend" hidden><span id="range"></span><span class="maskLegend" data-t="maskLegend"></span><span data-t="outline"></span></div><p class="muted" data-t="mapLimit"></p></section>
+<section class="panel" id="results" hidden><h2 data-t="results"></h2><p id="counts" class="muted"></p>
+<div class="cards"><div class="card"><span data-t="validCoverage"></span><strong id="validCoverage"></strong></div><div class="card"><span data-t="rasterCoverage"></span><strong id="rasterCoverage"></strong></div><div class="card" id="areaCard"><span data-t="areaMethod"></span><strong id="areaValue"></strong></div><div class="card" id="centerCard"><span data-t="centerMethod"></span><strong id="centerValue"></strong></div></div>
+<p class="notice" id="coverageNotice"></p><div id="scalarSummary" class="comparison-note"><span data-t="difference"></span><strong id="difference"></strong><p class="muted" id="statisticKind"></p></div>
+<div id="categorySummary" hidden><h3 data-t="classes"></h3><div class="tablewrap"><table><thead><tr><th data-t="classCode"></th><th data-t="areaShare"></th><th data-t="centerShare"></th></tr></thead><tbody id="classRows"></tbody></table></div></div>
+<h3 data-t="zoneTable"></h3><div class="tablewrap"><table><thead><tr><th data-t="zoneId"></th><th data-t="validCoverage"></th><th id="areaHead" data-t="areaMethod"></th><th id="centerHead" data-t="centerMethod"></th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" data-t="sample"></p>
+<details class="compact-method"><summary data-t="details"></summary><p id="details" class="muted"></p><p id="fingerprint" class="fingerprint"></p></details>
+<h3 data-t="deliver"></h3><button id="geojson" class="primary" data-t="geojson" disabled></button><button id="csv" data-t="csv" disabled></button><button id="evidence" data-t="evidence" disabled></button>
+</section>
+</div></div></main></body></html>

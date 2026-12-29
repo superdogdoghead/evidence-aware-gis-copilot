@@ -1,0 +1,12 @@
+.zonal-workspace #emptyMap:not([hidden]){min-height:320px;display:grid;place-content:center;text-align:center;padding:24px;border:1px dashed #c3d6d9;border-radius:8px;background:#f3f8f8}
+.zonal-workspace .confirm input{width:auto;margin:0 4px 0 0;vertical-align:middle}
+.zonal-workspace .inspect-meta{margin:8px 0;border-left:3px solid #159389;background:#f3f8f8;padding:8px;border-radius:6px;overflow-wrap:anywhere}
+.zonal-workspace .inspect-meta p{margin:3px 0}
+.zonal-workspace .comparison-note{border:1px solid var(--line);border-radius:8px;background:#edf7f6;margin:10px 0;padding:10px;display:grid;gap:4px}
+.zonal-workspace .comparison-note strong{font-size:23px}
+.zonal-workspace .card strong{overflow-wrap:anywhere;font-size:21px}
+.zonal-workspace #results .notice{font-size:12px;padding:8px;border-radius:6px;background:#fff7e6}
+.zonal-workspace .fingerprint{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.zonal-workspace .maskLegend{color:#7a8795}
+.zonal-workspace th,.zonal-workspace td{font-size:11px;padding:5px}.zonal-workspace td:first-child{max-width:100px;overflow-wrap:anywhere}
+.zonal-workspace #map{height:auto;min-height:0}

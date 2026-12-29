@@ -36,6 +36,7 @@ FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/
 FILES.update({"/compact.css": ("compact.css", "text/css")})
 FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation.js": ("workstation.js", "text/javascript"),
               "/grid-support": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript")})
+FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 PREVIEW_SECONDS = 180
@@ -307,6 +308,21 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/review-project-reopen":
             from generic_review_project import reopen_review_project
             return reopen_review_project(value)
+        if path in ("/api/raster-zonal-preflight", "/api/raster-zonal", "/api/raster-zonal-reopen", "/api/raster-zonal-demo"):
+            try:
+                from generic_raster_zonal import preflight, analyze_zones, export_zones, reopen_zones, demo
+            except ModuleNotFoundError as error:
+                raise ValueError("Install requirements-generic.txt (Rasterio) for the raster workspace.") from error
+            if path == "/api/raster-zonal-preflight":
+                if set(value) != {"raster_base64"}: raise ValueError("Original GeoTIFF bytes required.")
+                return preflight(**value)
+            if path == "/api/raster-zonal-demo":
+                if value: raise ValueError("No demo inputs expected.")
+                return demo()
+            if path == "/api/raster-zonal-reopen":
+                if set(value) != {"payload", "evidence"}: raise ValueError("Reopen requires original raster, polygons, configuration and saved evidence.")
+                return reopen_zones(value["payload"], value["evidence"])
+            return export_zones(analyze_zones(**value))
         if path == "/api/ancillary-area":
             from generic_ancillary_area import compare_ancillary, export_comparison
             return export_comparison(compare_ancillary(**value))

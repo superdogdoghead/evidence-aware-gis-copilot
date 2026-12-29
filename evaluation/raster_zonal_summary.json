@@ -1,0 +1,117 @@
+{
+  "synthetic": {
+    "area_mean": 20.952380952380953,
+    "center_mean": 23.333333333333336,
+    "valid_coverage": 0.8076923076923077,
+    "pixel_total_area": 35.2,
+    "pixel_total_center": 70.0,
+    "class_shares": [
+      {
+        "area_share_valid": 0.38095238095238093,
+        "center_count": 1,
+        "center_share_valid": 0.3333333333333333,
+        "class_code": 10,
+        "valid_area_m2": 6400.0
+      },
+      {
+        "area_share_valid": 0.38095238095238093,
+        "center_count": 1,
+        "center_share_valid": 0.3333333333333333,
+        "class_code": 20,
+        "valid_area_m2": 6400.0
+      },
+      {
+        "area_share_valid": 0.23809523809523808,
+        "center_count": 1,
+        "center_share_valid": 0.3333333333333333,
+        "class_code": 40,
+        "valid_area_m2": 4000.0
+      }
+    ],
+    "no_valid_null": true,
+    "outside_null": true,
+    "raster_and_zone_raw_hash": true,
+    "reopen_byte_equal": true,
+    "wrong_config_blocked": true
+  },
+  "public": {
+    "raster_sha256": "d7cbe932c7ed74a627706a9e9df99f706df3e5abc7d45a49e9d00677a6b09eb4",
+    "zone_sha256": "bcc2f224b73b6b9f54f0d912136e6e7a400b7e208e0478da83870a7b536f394f",
+    "width": 791,
+    "height": 718,
+    "band": 1,
+    "crs": "EPSG:32618",
+    "counts": {
+      "candidate_cells": 93,
+      "full": 1,
+      "intersections": 93,
+      "no_valid": 0,
+      "outside": 0,
+      "partial": 1,
+      "zones": 2
+    },
+    "independent": [
+      {
+        "zone": "boundary-window",
+        "independent_area_mean": 9.392446277403964,
+        "independent_center_mean": 9.395833333333334,
+        "independent_valid_coverage": 0.8971762414800127
+      },
+      {
+        "zone": "interior-window",
+        "independent_area_mean": 97.57179487179926,
+        "independent_center_mean": 93.16666666666667,
+        "independent_valid_coverage": 1.0
+      }
+    ],
+    "actual": [
+      {
+        "source_id": "boundary-window",
+        "area_statistic": 9.392446277403964,
+        "center_statistic": 9.395833333333334,
+        "valid_coverage_fraction": 0.8971762414800127,
+        "coverage_status": "partial_valid_coverage"
+      },
+      {
+        "source_id": "interior-window",
+        "area_statistic": 97.57179487179927,
+        "center_statistic": 93.16666666666667,
+        "valid_coverage_fraction": 1.0,
+        "coverage_status": "full_valid_coverage"
+      }
+    ]
+  },
+  "viewport": {
+    "synthetic": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "public": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "mobile-zh": {
+      "width": 390,
+      "scrollWidth": 390
+    },
+    "/area-allocation": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "/attribute-transfer": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "/grid-support": {
+      "width": 1600,
+      "scrollWidth": 1600
+    },
+    "/ancillary-area": {
+      "width": 1600,
+      "scrollWidth": 1600
+    }
+  },
+  "external_requests": [],
+  "browser_errors": [],
+  "scope": "Real Rasterio source raster + synthetic rectangular test polygons, independent arithmetic verification; not empirical accuracy validation."
+}
