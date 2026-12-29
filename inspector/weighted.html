@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Weighted interpolation</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><link rel="stylesheet" href="/weighted.css"><script defer src="/weighted.js"></script><script defer src="/workstation.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GIS Copilot · Weighted interpolation</title><link rel="stylesheet" href="/point.css"><link rel="stylesheet" href="/compact.css"><link rel="stylesheet" href="/workstation.css"><link rel="stylesheet" href="/weighted.css"><script defer src="/observation-validation.js"></script><script defer src="/weighted.js"></script><script defer src="/workstation.js"></script><link rel="stylesheet" href="/observation-validation.css"></head>
 <body class="weighted-workspace"><header><strong>Evidence-aware GIS Copilot</strong><a href="/generic" data-t="polygon"></a><a href="/point-review?guided=1" data-t="point"></a><a href="/area-allocation" data-t="area"></a><a href="/attribute-transfer" data-t="transfer"></a><a href="/grid-support" class="grid-nav" data-t="grid"></a><a href="/ancillary-area" class="grid-nav" aria-current="page" data-t="weighted"></a><a href="/raster-zonal" class="grid-nav" data-t="zonal"></a><label><span data-t="language"></span> <select id="lang"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label></header>
 <main><section class="intro"><p class="eyebrow" data-t="eyebrow"></p><h1 data-t="title"></h1><p data-t="purpose"></p><p class="notice" data-t="warning"></p></section>
 <div class="layout"><aside>
@@ -30,7 +30,32 @@
 <div class="cards"><div class="card"><span data-t="total"></span><strong id="total"></strong></div><div class="card"><span data-t="coverageStat"></span><strong id="coverageStat"></strong></div><div class="card"><span data-t="uniform"></span><strong id="uniform"></strong><small id="uniformResidual"></small></div><div class="card"><span data-t="auxEstimate"></span><strong id="weighted"></strong><small id="weightedResidual"></small></div></div>
 <p id="coverageNotice" class="notice"></p><div class="comparison-note"><span data-t="differenceTotal"></span><strong id="differenceTotal"></strong><p class="muted" id="conservation"></p></div>
 <h3 data-t="targetTable"></h3><div class="tablewrap"><table><thead><tr><th data-t="targetId"></th><th data-t="uniform"></th><th data-t="auxEstimate"></th><th data-t="delta"></th><th data-t="sourceCoverage"></th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" data-t="partialTarget"></p><p class="muted" data-t="sample"></p>
-<h3 data-t="deliver"></h3><button id="geojson" data-t="geojson" class="primary" disabled></button><button id="csv" data-t="csv" disabled></button><button id="evidence" data-t="evidence" disabled></button>
+<details class="validation-panel" id="observationValidation" hidden><summary><span data-v="title"></span> <small data-v="subtitle"></small></summary>
+<p id="validationBinding" class="flow-bound"></p>
+<div class="vfields"><label><span data-v="targetId"></span><select id="validationTargetId"><option value="" data-v="select"></option></select></label>
+<label><span data-v="method"></span><select id="validationVariant"><option value="uniform" data-v="uniform"></option><option value="auxiliary" data-v="aux"></option><option value="both" data-v="both"></option></select></label>
+<label class="vwide" id="validationNoObsRow" hidden><span><input id="validationNoObs" type="checkbox"> <span data-v="noObs"></span></span></label>
+<label class="vfile"><span data-v="csv"></span><input id="validationFile" type="file" accept=".csv,text/csv"><small id="validationFileName"></small></label>
+<label><span data-v="obsId"></span><input id="validationObsId" value="id" maxlength="120"></label>
+<label><span data-v="obsValue"></span><input id="validationObsValue" value="observed" maxlength="120"></label>
+<label><span data-v="estUnit"></span><input id="validationEstimateUnit" maxlength="120"></label>
+<label><span data-v="obsUnit"></span><input id="validationObsUnit" maxlength="120"></label>
+<label><span data-v="estDate"></span><input id="validationEstimateDate" placeholder="2020" maxlength="120"></label>
+<label><span data-v="obsDate"></span><input id="validationObsDate" placeholder="2020" maxlength="120"></label>
+<label class="vwide"><span data-v="reference"></span><input id="validationReference" maxlength="500"></label>
+<label><span data-v="relationship"></span><select id="validationRelationship"><option value="" data-v="select"></option><option value="independent" data-v="independent"></option><option value="same_source" data-v="same"></option><option value="unknown" data-v="unknown"></option></select></label>
+<label><span data-v="coverage"></span><input id="validationCoverage" type="number" min="0.01" max="100" step="any" value="100"></label></div>
+<label class="validation-confirm"><input id="validationConfirm" type="checkbox"> <span data-v="confirm"></span></label>
+<button id="validationRun" class="primary" data-v="run" disabled></button><span id="validationStatus" role="status"></span>
+<details class="compact-method"><summary data-v="reopen"></summary><label class="picker"><span class="choose" data-v="saved"></span><input id="validationSaved" type="file" accept=".json"><span id="validationSavedName"></span></label><button id="validationRestore" data-v="restore" disabled></button><button id="validationVerify" data-v="verify" disabled></button></details>
+<section id="validationResults" hidden><div class="topline"><h3 data-v="results"></h3><span id="validationN"></span></div>
+<div id="validationPairedMetrics" hidden></div><div class="cards validation-metrics" id="validationSingleMetrics"><div class="card"><span data-v="mae"></span><strong id="validationMAE"></strong></div><div class="card"><span data-v="rmse"></span><strong id="validationRMSE"></strong></div><div class="card"><span data-v="bias"></span><strong id="validationBias"></strong></div><div class="card"><span data-v="mare"></span><strong id="validationMARE"></strong></div></div>
+<p class="notice" id="validationLimit"></p><div class="validation-map"><canvas id="validationMap" width="1000" height="420" aria-label="Prediction minus observation error by zone"></canvas></div>
+<p class="muted" id="validationLegend"></p><p id="validationSelected" class="flow-bound" hidden></p>
+<div class="topline"><h3 data-v="rank"></h3><select id="validationFilter"><option value="scored" data-v="scored"></option><option value="excluded" data-v="excluded"></option><option value="all" data-v="all"></option></select></div>
+<div class="tablewrap"><table><thead><tr id="validationTableHead"><th data-v="id"></th><th data-v="estimate"></th><th data-v="observed"></th><th data-v="signed"></th><th data-v="relative"></th><th data-v="coverageShort"></th><th data-v="status"></th></tr></thead><tbody id="validationRows"></tbody></table></div><p id="validationSkipped" class="muted"></p><p id="validationUnmatched" class="muted"></p>
+<button id="validationJSON" data-v="json" disabled></button><button id="validationCSV" data-v="exportCsv" disabled></button><button id="validationGeo" data-v="geo" disabled></button><details class="compact-method"><summary data-v="hashes"></summary><pre id="validationHashes"></pre></details>
+</section></details><h3 data-t="deliver"></h3><button id="geojson" data-t="geojson" class="primary" disabled></button><button id="csv" data-t="csv" disabled></button><button id="evidence" data-t="evidence" disabled></button>
 <details class="compact-method"><summary data-t="fingerprint"></summary><p id="sha" class="fingerprint"></p><p data-t="evidenceHint"></p></details>
 <p class="notice" data-t="warning"></p></section>
 </div></div></main></body></html>

@@ -8,7 +8,7 @@ import math
 from collections import Counter
 from generic_area_allocation import allocate_area
 from generic_grid_allocation_workflow import run_workflow
-from generic_ancillary_area import _parse
+from generic_ancillary_area import _parse, compare_ancillary
 from generic_point_review import _json, _sha, _csv_safe, _number
 
 SCHEMA="allocation-observation-validation/1"
@@ -75,7 +75,12 @@ def _estimate(mode,payload,expected_sha,variant):
         if variant not in ("uniform","auxiliary") or variant=="auxiliary" and workflow["allocation_config"]["method"]!="auxiliary":
             raise ValueError("Selected model is not in the current workflow")
         return workflow["downstream_result"],workflow["downstream_sha256"],workflow["allocation_config"]["unit"]
-    raise ValueError("Only current area or grid allocation can be validated")
+    if mode=="weighted":
+        if variant not in ("uniform","auxiliary"):raise ValueError("Choose one model or paired comparison")
+        result=compare_ancillary(**payload)
+        if result["sha256"]!=expected_sha:raise ValueError("Current auxiliary allocation fingerprint mismatch")
+        return result,result["sha256"],result["metadata"]["value_unit"]
+    raise ValueError("Only current area, grid or auxiliary allocation can be validated")
 
 def _metrics(rows):
     scored=[r for r in rows if r["status"]=="scored"]
@@ -97,6 +102,9 @@ def _metrics(rows):
             "zero_observation_count":n-len(rel)}
 
 def validate(mode,payload,expected_sha,observation_raw,config):
+    if isinstance(config,dict) and config.get("variant")=="both":
+        from generic_paired_method_validation import compare_paired
+        return compare_paired(mode,payload,expected_sha,observation_raw,config)
     if not isinstance(config,dict) or set(config)!=CONFIG or config["confirmed"] is not True:
         raise ValueError("Confirm the target ID, observation meaning, date, units and source before validation")
     for k in ("estimate_unit","observation_unit","estimate_date","observation_date",
@@ -172,7 +180,7 @@ def reopen_validation(request,evidence):
         raise ValueError("Saved validation evidence exceeds size limit")
     old=_parse(evidence,"Saved validation evidence",20*1024*1024)
     if not isinstance(old,dict):raise ValueError("Expected saved validation evidence object")
-    if old.get("schema")!=SCHEMA or old.get("sha256")!=_sha({k:v for k,v in old.items() if k!="sha256"}):
+    if old.get("schema") not in (SCHEMA,"paired-allocation-observation-validation/1") or old.get("sha256")!=_sha({k:v for k,v in old.items() if k!="sha256"}):
         raise ValueError("Saved validation seal mismatch")
     current=validate(**request)
     if current["result"]["sha256"]!=old["sha256"]:raise ValueError("Saved validation differs from current allocation, observations or settings")
