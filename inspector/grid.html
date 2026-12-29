@@ -22,12 +22,12 @@
 <button id="flowDemoTarget" data-flow="demoTarget" hidden></button>
 <label for="flowField" data-flow="field"></label><select id="flowField"><option value="" data-flow="select"></option></select>
 <label for="flowUnit" data-flow="unit"></label><input id="flowUnit" maxlength="80">
-<label for="flowMethod" data-flow="method"></label><select id="flowMethod"><option value="" data-flow="select"></option><option value="uniform" data-flow="uniform"></option><option value="auxiliary" data-flow="auxiliary"></option></select>
+<label for="flowMethod" data-flow="method"></label><select id="flowMethod"><option value="" data-flow="select"></option><option value="uniform" data-flow="uniform"></option><option value="auxiliary" data-flow="auxiliary"></option><option value="raster" data-flow="raster"></option></select>
 <p class="muted" id="flowMethodHint"></p>
 <div id="flowAuxiliary" hidden>
-<label class="picker"><span class="choose" data-flow="aux"></span><input id="flowAux" type="file" accept=".json,.geojson" aria-label="Auxiliary polygon layer"><span id="flowAuxName"></span></label>
-<label for="flowWeightMode" data-flow="weightMode"></label><select id="flowWeightMode"><option value="" data-flow="select"></option><option value="mask" data-flow="mask"></option><option value="density" data-flow="density"></option></select>
-<div id="flowDensity" hidden><label for="flowWeightField" data-flow="weightField"></label><select id="flowWeightField"><option value="" data-flow="select"></option></select><label for="flowWeightUnit" data-flow="weightUnit"></label><input id="flowWeightUnit" maxlength="80"></div>
+<label class="picker"><span class="choose" data-flow="aux" id="flowAuxPick"></span><input id="flowAux" type="file" accept=".json,.geojson" aria-label="Auxiliary polygon layer"><span id="flowAuxName"></span></label>
+<label for="flowWeightMode" data-flow="weightMode"></label><select id="flowWeightMode"><option value="" data-flow="select"></option><option value="mask" data-flow="mask"></option><option value="density" data-flow="density"></option><option value="pixel_total" data-flow="pixelTotal" hidden disabled></option></select>
+<div id="flowDensity" hidden><div id="flowVectorField"><label for="flowWeightField" data-flow="weightField"></label><select id="flowWeightField"><option value="" data-flow="select"></option></select></div><div id="flowRasterBandRow" hidden><label for="flowRasterBand" data-flow="rasterBand"></label><select id="flowRasterBand"></select><p class="muted" id="flowRasterInfo"></p></div><label for="flowWeightUnit" data-flow="weightUnit"></label><input id="flowWeightUnit" maxlength="80"></div>
 <label for="flowCoverage" data-flow="coverage"></label><select id="flowCoverage"><option value="" data-flow="select"></option><option value="complete_classification" data-flow="complete"></option><option value="documented_outside_zero" data-flow="zero"></option></select>
 <p class="muted" id="flowCoverageHint"></p><label for="flowAuxReference" data-flow="reference"></label><textarea id="flowAuxReference" rows="2" maxlength="500"></textarea>
 </div>

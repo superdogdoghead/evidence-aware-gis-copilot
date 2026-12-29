@@ -14,7 +14,7 @@ pointGuideDesc|同时选择一个点图层和一个面图层，确认点的含�
 startPoint|开始点面复核 →
 connected|连贯工作流
 gridGuide|统计格网参考点 → 区域总量
-gridGuideDesc|按已知规范重建格网面，直接复用已验证的支撑，再按面积或辅助权重分配总量，双方法使用相同观测目标对照。
+gridGuideDesc|按已知规范重建格网面，直接复用已核验的支撑，再用面积、面权重或原生栅格权重分配；双法使用同一观测目标评估。
 startGrid|开始格网分配 →
 tools|全部分析工作区
 toolsNote|七个已经实现的模块，按数据和研究问题选择。
@@ -68,10 +68,10 @@ areaOut|GeoPackage · CSV · JSON · 项目
 openArea|进入面积分配 →
 weightedTitle|辅助权重插值
 weightedUse|检查有依据的建筑掩膜或密度权重是否改变分配估计。
-weightedMethod1|显式等密度掩膜或非负密度权重，并声明覆盖范围。
+weightedMethod1|支持面掩膜、密度权重；也支持原生 GeoTIFF 密度或像元总量权重，要求有效完整覆盖。
 weightedMethod2|逐目标对照均匀法、加权法及剩余总量。
 weightedMethod3|检查支撑与守恒，用同一批留出观测验证双法，或只比较数值差异。
-weightedIn|源区、目标及辅助面 GeoJSON
+weightedIn|源面 / 目标面 GeoJSON + 辅助 GeoJSON 或同 CRS GeoTIFF
 vectorOut|GeoJSON · CSV · 证据 JSON
 openWeighted|进入加权对照 →
 rasterTitle|栅格分区统计

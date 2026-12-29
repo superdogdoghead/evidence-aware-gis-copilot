@@ -328,6 +328,16 @@ class Handler(BaseHTTPRequestHandler):
                 if set(value) != {"payload", "evidence"}: raise ValueError("Reopen requires original raster, polygons, configuration and saved evidence.")
                 return reopen_zones(value["payload"], value["evidence"])
             return export_zones(analyze_zones(**value))
+        if path in ("/api/raster-weighted-area","/api/raster-weighted-area-reopen","/api/raster-weighted-area-demo"):
+            from generic_raster_weighted import compare_raster, reopen_raster, demo
+            from generic_ancillary_area import export_comparison
+            if path == "/api/raster-weighted-area-demo":
+                if value:raise ValueError("No demo inputs expected")
+                return demo()
+            if path == "/api/raster-weighted-area-reopen":
+                if set(value)!={"payload","evidence"}:raise ValueError("Original source, target, raster, settings and evidence required")
+                return reopen_raster(value["payload"],value["evidence"])
+            return export_comparison(compare_raster(**value))
         if path == "/api/ancillary-area":
             from generic_ancillary_area import compare_ancillary, export_comparison
             return export_comparison(compare_ancillary(**value))

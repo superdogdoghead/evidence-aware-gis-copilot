@@ -72,12 +72,15 @@ def _estimate(mode,payload,expected_sha,variant):
     if mode=="grid":
         workflow=run_workflow(**payload)["result"]
         if workflow["sha256"]!=expected_sha:raise ValueError("Current grid allocation chain fingerprint mismatch")
-        if variant not in ("uniform","auxiliary") or variant=="auxiliary" and workflow["allocation_config"]["method"]!="auxiliary":
+        if variant not in ("uniform","auxiliary") or variant=="auxiliary" and workflow["allocation_config"]["method"] not in ("auxiliary","raster"):
             raise ValueError("Selected model is not in the current workflow")
         return workflow["downstream_result"],workflow["downstream_sha256"],workflow["allocation_config"]["unit"]
-    if mode=="weighted":
+    if mode in ("weighted","raster"):
         if variant not in ("uniform","auxiliary"):raise ValueError("Choose one model or paired comparison")
-        result=compare_ancillary(**payload)
+        if mode=="raster":
+            from generic_raster_weighted import compare_raster
+            result=compare_raster(**payload)
+        else:result=compare_ancillary(**payload)
         if result["sha256"]!=expected_sha:raise ValueError("Current auxiliary allocation fingerprint mismatch")
         return result,result["sha256"],result["metadata"]["value_unit"]
     raise ValueError("Only current area, grid or auxiliary allocation can be validated")

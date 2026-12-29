@@ -12,6 +12,8 @@ from pyproj import CRS
 from pyproj.exceptions import ProjError
 from shapely.errors import GEOSException
 from shapely.strtree import STRtree
+from shapely.geometry import shape
+from shapely import force_2d
 
 from generic_point_review import (_collection, _crs, _features, _local_crs, _converter,
                                   _bounds_finite, _number, _sha, _csv_safe, WGS84,
@@ -105,7 +107,7 @@ def _target_overlap(geoms, tree, rows, source_geoms, source_tree, sources):
 
 
 def allocate_area(source_collection, target_collection, source_crs=None, target_crs=None,
-                  field=None, semantics=None):
+                  field=None, semantics=None, *, _native_area_crs=None):
     """Estimate one nonnegative additive total field over nonoverlapping support areas.
 
     Invalid geometries/values fail closed; source overlaps fail globally, target
@@ -142,8 +144,25 @@ def allocate_area(source_collection, target_collection, source_crs=None, target_
     lat = (bounds[1] + bounds[3]) / 2
     laea = CRS.from_proj4(f"+proj=laea +lat_0={lat:.12f} +lon_0={lon:.12f} +datum=WGS84 +units=m +no_defs +type=crs")
     project = _converter(WGS84, laea)
-    sg = _project(sources, sw, "source", project)
-    tg = _project(targets, tw, "target", project)
+    if _native_area_crs is None:
+        sg = _project(sources, sw, "source", project)
+        tg = _project(targets, tw, "target", project)
+    else:
+        # Only the raster comparison calls this private pathway. It keeps both
+        # models in the original metric raster CRS and avoids round trips.
+        laea = CRS.from_user_input(_native_area_crs)
+        if (not laea.is_projected or len(laea.axis_info)!=2 or any(a.unit_conversion_factor!=1 for a in laea.axis_info)
+                or not scrs.equals(laea, ignore_axis_order=True) or not tcrs.equals(laea, ignore_axis_order=True)):
+            raise ValueError("Both polygon layers must already use the native projected metre raster CRS")
+        def native(rows):
+            geoms=[]
+            for row in rows:
+                g=force_2d(shape(row["source_geometry"]))
+                if not g.is_valid or not _bounds_finite(g) or not math.isfinite(g.area) or g.area<=0:
+                    raise ValueError("Invalid native polygon area")
+                row["area_m2"]=float(g.area);geoms.append(g)
+            return geoms
+        sg,tg=native(sources),native(targets)
     stree, ttree = STRtree(sg), STRtree(tg)
     edges = []
     by_source, by_target = defaultdict(list), defaultdict(list)
@@ -210,6 +229,8 @@ def allocate_area(source_collection, target_collection, source_crs=None, target_
                 "Local Lambert azimuthal equal-area projected straight-segment approximations; datum and vertex segmentation affect exact boundary/area decisions.",
                 "Only numerical sum tolerance (1e-12 relative or 16 ULP) is permitted; positive-area overlaps are never silently ignored. Tiny signed residuals/fractions may reflect floating-point arithmetic.",
                 "Source and target boundaries must be valid in their supplied CRSs and after projection; no geometry snapping, repair, or automatic harmonization."]
+    if _native_area_crs is not None:
+        warnings[2]="Native projected planar area (metre CRS, not necessarily equal-area or geodesic); no coordinate round trip in the comparison."
     if outside_overlaps:
         warnings.append("Target overlap outside all source supports was detected; no double allocation occurs within current source coverage.")
     if not targets:

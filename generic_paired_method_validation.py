@@ -42,10 +42,13 @@ def _bound_pair(mode,payload,expected_sha):
     if mode=="grid":
         workflow=run_workflow(**payload)["result"]
         if workflow["sha256"]!=expected_sha:raise ValueError("Current grid allocation chain fingerprint mismatch")
-        if workflow["allocation_config"]["method"]!="auxiliary":raise ValueError("Both models require a current auxiliary grid allocation")
+        if workflow["allocation_config"]["method"] not in ("auxiliary","raster"):raise ValueError("Both models require a current auxiliary grid allocation")
         return workflow["downstream_result"]
-    elif mode=="weighted":
-        result=compare_ancillary(**payload)
+    elif mode in ("weighted","raster"):
+        if mode=="raster":
+            from generic_raster_weighted import compare_raster
+            result=compare_raster(**payload)
+        else:result=compare_ancillary(**payload)
         if result["sha256"]!=expected_sha:raise ValueError("Current auxiliary allocation fingerprint mismatch")
         return result
     raise ValueError("Both models require checked auxiliary grid or standalone weighted allocation")

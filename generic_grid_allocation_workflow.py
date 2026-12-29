@@ -18,6 +18,7 @@ LIMIT=8*1024*1024
 BIND={"source_raw_sha256","reconstruction_sha256","support_canonical_sha256"}
 SETTINGS={"method","field","semantics","unit","target_crs","confirmed","ancillary"}
 AUX={"crs","weight_mode","weight_field","weight_unit","coverage_mode","metadata_reference"}
+RASTER={"crs","band","weight_mode","weight_unit","metadata_reference"}
 
 def _raw_sha(text):
     return hashlib.sha256(text.encode("utf8")).hexdigest()
@@ -111,8 +112,23 @@ def run_workflow(grid_raw,grid_config,checked_binding,target_raw,allocation_conf
             result["metadata"]["target_canonical_sha256"]!=_sha(target)):
             raise ValueError("Downstream source or target fingerprint mismatch")
         out=export_comparison(result);csv=out["csv"];geo=out["target_geojson"]
+    elif method=="raster":
+        if not isinstance(aux,dict) or set(aux)!=RASTER or ancillary_raw is None:
+            raise ValueError("Raster mode requires original GeoTIFF base64 and explicit band/weight metadata")
+        from generic_raster_weighted import compare_raster
+        result=compare_raster(grid["support_json"],target_raw,ancillary_raw,{
+            "source_crs":native_crs,"target_crs":target_crs,"raster_crs":aux["crs"],
+            "field":field,"semantics":"additive_total","value_unit":unit,"band":aux["band"],
+            "weight_mode":aux["weight_mode"],"weight_unit":aux["weight_unit"],
+            "metadata_reference":aux["metadata_reference"],"confirmed":True})
+        if (result["metadata"]["source_raw_sha256"]!=verified["support_canonical_sha256"] or
+            result["metadata"]["source_canonical_sha256"]!=verified["support_canonical_sha256"] or
+            result["metadata"]["target_raw_sha256"]!=_raw_sha(target_raw) or
+            result["metadata"]["target_canonical_sha256"]!=_sha(target)):
+            raise ValueError("Downstream source or target canonical fingerprint mismatch")
+        out=export_comparison(result);csv=out["csv"];geo=out["target_geojson"]
     else:
-        raise ValueError("Choose uniform or auxiliary allocation")
+        raise ValueError("Choose uniform, polygon auxiliary or raster allocation")
     if result["sha256"]!=_sha({k:v for k,v in result.items() if k!="sha256"}):
         raise ValueError("Downstream result seal mismatch")
     evidence={"schema":SCHEMA,"allocation_config":allocation_config,
@@ -127,7 +143,15 @@ def run_workflow(grid_raw,grid_config,checked_binding,target_raw,allocation_conf
                              "The full existing allocation result and its hash are retained. The downstream GIS/CSV carry its audit SHA; this envelope records the exact exported bytes.",
                              "Uniform and auxiliary allocations are estimates. Target support gaps and source residuals remain explicit. No statistical accuracy improvement is claimed.",
                              "Hashes are deterministic evidence checks, not signatures or metadata authentication. Retain the original grid, target and optional ancillary files for recomputation."]}
+    if method=="raster":
+        evidence["raster_raw_sha256"]=result["metadata"]["raster_raw_sha256"]
+        evidence["ancillary_raw_sha256"]=None
+        evidence["raster_base64_sha256"]=_raw_sha(ancillary_raw)
     evidence["sha256"]=_sha(evidence)
+    if method=="raster":
+        from generic_raster_weighted import check_reopen_size
+        check_reopen_size({"grid_raw":grid_raw,"grid_config":grid_config,"checked_binding":checked_binding,
+                           "target_raw":target_raw,"allocation_config":allocation_config,"ancillary_raw":ancillary_raw},evidence)
     return {"result":evidence,"evidence_json":_json(evidence),"support_json":grid["support_json"],
             "target_geojson":geo,"csv":csv}
 

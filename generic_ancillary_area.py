@@ -234,7 +234,7 @@ def compare_ancillary(source_raw, target_raw, ancillary_raw, config):
 
 
 def _sealed(result):
-    if (result.get("schema")!=SCHEMA or result.get("sha256")!=_sha({k:v for k,v in result.items() if k!="sha256"})):
+    if (result.get("schema") not in (SCHEMA,"raster-weighted-area-comparison/1") or result.get("sha256")!=_sha({k:v for k,v in result.items() if k!="sha256"})):
         raise ValueError("Evidence SHA256 mismatch; rebuild from source files")
 
 
