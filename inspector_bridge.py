@@ -35,14 +35,14 @@ FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("are
 FILES.update({"/audit-map-view.js": ("audit-map-view.js", "text/javascript"), "/point-drilldown.css": ("point-drilldown.css", "text/css")})
 FILES.update({"/compact.css": ("compact.css", "text/css")})
 FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation.js": ("workstation.js", "text/javascript"),
-              "/grid-support": ("grid.html", "text/html"), "/grid-support?workflow=1": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript"), "/grid-workflow.js": ("grid-workflow.js", "text/javascript"), "/grid-workflow.css": ("grid-workflow.css", "text/css")})
+              "/grid-support": ("grid.html", "text/html"), "/grid-support?workflow=1": ("grid.html", "text/html"), "/grid-support?cross-scale=1": ("grid.html", "text/html"), "/grid.js": ("grid.js", "text/javascript"), "/grid-workflow.js": ("grid-workflow.js", "text/javascript"), "/grid-workflow.css": ("grid-workflow.css", "text/css")})
 FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
-FILES.update({"/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
+FILES.update({"/grid-reference.js": ("grid-reference.js", "text/javascript"), "/grid-project.js": ("grid-project.js", "text/javascript"), "/grid-clip.js": ("grid-clip.js", "text/javascript"), "/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
 FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
               "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
 PREVIEW_SECONDS = 180

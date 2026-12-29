@@ -4,3 +4,5 @@ html[lang=zh-CN] h1,html[lang=zh-CN] h2,html[lang=zh-CN] h3{letter-spacing:0}htm
 
 /* A complete directory reads as three QA/association and four spatial-estimation cards. No orphan row. */
 @media(min-width:1100px){.tool-grid:not(:has(.tool-card[hidden])){grid-template-columns:repeat(12,minmax(0,1fr))}.tool-grid:not(:has(.tool-card[hidden])) .tool-card{grid-column:span 4}.tool-grid:not(:has(.tool-card[hidden])) .tool-card:nth-child(n+4){grid-column:span 3}}
+
+@media(min-width:851px){.guided-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

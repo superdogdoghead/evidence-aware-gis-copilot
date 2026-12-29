@@ -8,7 +8,7 @@ from guided_point_browser import serve
 ROOT=Path(__file__).resolve().parents[1]
 ROUTES={"polygon":"/generic", "point":"/point-review?guided=1", "attribute":"/attribute-transfer",
         "grid":"/grid-support", "allocation":"/area-allocation", "weighted":"/ancillary-area", "raster":"/raster-zonal"}
-GUIDED=["/point-review?guided=1","/grid-support?workflow=1"]
+GUIDED=["/point-review?guided=1","/grid-support?workflow=1","/grid-support?cross-scale=1"]
 
 def main():
     parser=argparse.ArgumentParser()
@@ -36,7 +36,7 @@ def main():
             page.goto(url+"/home");page.wait_for_load_state("networkidle")
             page.locator("#lang").select_option(lang)
             assert page.locator("html").get_attribute("lang")==lang
-            assert page.locator(".tool-card:visible").count()==7 and page.locator(".guided-card:visible").count()==2
+            assert page.locator(".tool-card:visible").count()==7 and page.locator(".guided-card:visible").count()==3
             assert page.locator("[data-t]").evaluate_all("(els)=>els.every(e=>e.textContent.trim().length>0)")
             if lang=="zh-CN":
                 assert page.get_by_text("你想用空间数据解决什么问题？",exact=True).is_visible()
@@ -53,10 +53,11 @@ def main():
             size(page,f"{width}-{lang}")
             page.screenshot(path=out/f"catalog-{width}-{lang}.png",full_page=True)
             ctx.close()
-        for mode,route in (*ROUTES.items(),("point-expert","/point-review"),("grid-guide","/grid-support?workflow=1")):
+        for mode,route in (*ROUTES.items(),("point-expert","/point-review"),("grid-guide","/grid-support?workflow=1"),("cross-guide","/grid-support?cross-scale=1")):
             ctx=context();page=ctx.new_page();page.goto(url+"/home");page.wait_for_load_state("networkidle")
             if mode=="point-expert": link=page.locator('.tool-card[data-mode="point"] a[href="/point-review"]')
             elif mode=="grid-guide":link=page.locator('.guided-card[data-task="guided-grid"]')
+            elif mode=="cross-guide":link=page.locator('.guided-card[data-task="guided-cross-scale"]')
             else:link=page.locator(f'.tool-card[data-mode="{mode}"] a[href="{route}"]').first
             link.click();page.wait_for_load_state("networkidle")
             assert page.url==url+route,(mode,page.url)

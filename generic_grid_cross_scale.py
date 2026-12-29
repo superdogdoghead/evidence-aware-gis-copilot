@@ -154,6 +154,9 @@ def reconcile(fine_raw,fine_config,fine_binding,coarse_raw,coarse_config,agreeme
     coarse_binding=None
     if coarse_raw is not None:
         coarse=reconstruct_grid(coarse_raw,coarse_config);ce,ccv,cvals,_=_csv_info(coarse,"Coarse grid");coarse_binding={"binding":grid_binding(coarse),"csv_bytes_sha256":ccv["csv_bytes_sha256"],"mapping":ccv["mapping"]}
+        if "preclip" in ccv:
+            if ccv["preclip"]["config"]["bounds"]!=list(map(float,bounds)):raise ValueError("Coarse clipping extent differs from declared full fine scope")
+            coarse_binding["preclip"]=ccv["preclip"]
         for rec in ccv["records"]:
             key=(rec["grid_column"],rec["grid_row"])
             if key not in groups:raise ValueError("Coarse CSV row outside declared complete support")
@@ -183,6 +186,7 @@ def reconcile(fine_raw,fine_config,fine_binding,coarse_raw,coarse_config,agreeme
         "Unpublished and reported-missing cells have no value; no imputation. Complete aligned geometric support is not complete published coverage.",
         "Pair evidence is an imported, integrity-checked result bound to exact target bytes/geometry and published values; this tool does not recompute its allocation or authenticate its source.",
         "Coarse-error strata use only original shared scored target rows; zero observations excluded from relative metrics."] }
+    if "preclip" in cv:result["fine_preclip"]=cv["preclip"]
     result["sha256"]=_sha(result)
     return export(result)
 
