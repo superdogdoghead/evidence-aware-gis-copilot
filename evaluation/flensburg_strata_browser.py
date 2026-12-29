@@ -42,7 +42,7 @@ def main():
   ctx=browser.new_context(viewport={'width':1600,'height':1000},accept_downloads=True)
   ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url+'/') else(ext.append(r.request.url),r.abort()))
   page=ctx.new_page();page.on('pageerror',lambda e:err.append(str(e)))
-  page.goto(url+'/home');page.locator('a.open[href="/ancillary-area"]').click();page.wait_for_load_state('networkidle');l=page.locator
+  page.goto(url+'/home');page.locator('[data-open="weighted"]').click();page.locator('a.open[href="/ancillary-area"]').click();page.wait_for_load_state('networkidle');l=page.locator
   l('#mode').select_option('raster_density');l('#lang').select_option('zh-CN')
   for id,path in [('source',source),('target',target),('ancillary',ras)]:
    l('#'+id).set_input_files(path);page.get_by_text(path.name,exact=True).wait_for(timeout=20000)

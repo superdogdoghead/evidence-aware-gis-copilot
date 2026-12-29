@@ -43,7 +43,7 @@ def main():
                 assert page.get_by_text("格网重建",exact=False).count()>0
             else:
                 assert page.get_by_text("What do you need to do with your spatial data?",exact=True).is_visible()
-                assert page.locator(".tool-card h3").evaluate_all("(els)=>els.every(e=>!/[\u4e00-\u9fff]/.test(e.textContent))")
+                assert page.locator(".card-name").evaluate_all("(els)=>els.every(e=>!/[\u4e00-\u9fff]/.test(e.textContent))")
             for f,count in (("quality",3),("transfer",3),("aggregate",4),("all",7)):
                 page.locator(f'[data-filter="{f}"]').click()
                 assert page.locator(".tool-card:visible").count()==count
@@ -53,12 +53,17 @@ def main():
             size(page,f"{width}-{lang}")
             page.screenshot(path=out/f"catalog-{width}-{lang}.png",full_page=True)
             ctx.close()
-        for mode,route in (*ROUTES.items(),("point-expert","/point-review"),("grid-guide","/grid-support?workflow=1"),("cross-guide","/grid-support?cross-scale=1")):
+        for mode,route in (*ROUTES.items(),("point-expert","/point-review"),("point-guide","/point-review?guided=1"),("grid-guide","/grid-support?workflow=1"),("cross-guide","/grid-support?cross-scale=1")):
             ctx=context();page=ctx.new_page();page.goto(url+"/home");page.wait_for_load_state("networkidle")
+            if mode not in ("point-guide","grid-guide","cross-guide"):
+                target="point" if mode=="point-expert" else mode
+                page.locator(f'.tool-trigger[data-open="{target}"]').click()
+                assert page.locator(f'#detail-{target}').is_visible()
             if mode=="point-expert": link=page.locator('.tool-card[data-mode="point"] a[href="/point-review"]')
+            elif mode=="point-guide":link=page.locator('.guided-card[data-task="guided-point"]')
             elif mode=="grid-guide":link=page.locator('.guided-card[data-task="guided-grid"]')
             elif mode=="cross-guide":link=page.locator('.guided-card[data-task="guided-cross-scale"]')
-            else:link=page.locator(f'.tool-card[data-mode="{mode}"] a[href="{route}"]').first
+            else:link=page.locator(f'#detail-{mode} a[href="{route}"]').first
             link.click();page.wait_for_load_state("networkidle")
             assert page.url==url+route,(mode,page.url)
             assert page.locator("header a[data-catalog-home]").count()==1

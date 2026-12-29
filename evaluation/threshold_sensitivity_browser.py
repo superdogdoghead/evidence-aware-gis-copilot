@@ -76,7 +76,7 @@ def main():
             if r.request.url.startswith(url+"/"):r.continue_()
             else:external.append(r.request.url);r.abort()
         ctx.route("**/*",route);page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto(url+"/home");page.locator('a.open[href="/generic"]').click();loc=page.locator;page.wait_for_load_state("networkidle");page.set_default_timeout(12000)
+        page.goto(url+"/home");page.locator('[data-open="polygon"]').click();page.locator('a.open[href="/generic"]').click();loc=page.locator;page.wait_for_load_state("networkidle");page.set_default_timeout(12000)
         def wait(ok=True):
             loc("body:not([inert])").wait_for()
             if ok: assert not loc("#message.warn").count(),loc("#message").inner_text()

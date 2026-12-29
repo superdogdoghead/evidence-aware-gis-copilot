@@ -39,7 +39,7 @@ def main():
    ctx=browser.new_context(viewport={"width":1600,"height":1000},accept_downloads=True)
    ctx.route("**/*",lambda r:r.continue_() if r.request.url.startswith(url+"/") else (external.append(r.request.url),r.abort()))
    page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)));page.goto(url+"/home")
-   page.locator('a.open[href="/ancillary-area"]').click();page.wait_for_load_state("networkidle");page.locator("#lang").select_option(lang);return ctx,page
+   page.locator('[data-open="weighted"]').click();page.locator('a.open[href="/ancillary-area"]').click();page.wait_for_load_state("networkidle");page.locator("#lang").select_option(lang);return ctx,page
   def download(page,id,fn):
    with page.expect_download() as h:page.locator("#"+id).click()
    dest=out/fn;h.value.save_as(dest);return dest

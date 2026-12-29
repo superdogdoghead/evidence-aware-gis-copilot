@@ -72,7 +72,7 @@ def main():
         def start(route="/raster-zonal",width=1600,lang="en"):
             ctx=browser.new_context(viewport={"width":width,"height":1000 if width>500 else 844},accept_downloads=True)
             ctx.route("**/*",lambda r:r.continue_() if r.request.url.startswith(url+"/") else (external.append(r.request.url),r.abort()))
-            page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)));page.on("dialog",lambda d:d.accept());page.goto(url+"/home");page.locator('a[href="'+route+'"]').first.click();page.wait_for_load_state("networkidle")
+            page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)));page.on("dialog",lambda d:d.accept());page.goto(url+"/home");page.locator('[data-open="'+{"/generic":"polygon","/point-review?guided=1":"point","/area-allocation":"allocation","/attribute-transfer":"attribute","/grid-support":"grid","/ancillary-area":"weighted","/raster-zonal":"raster"}[route]+'"]').click();page.locator('.tool-detail[open] a[href="'+route+'"]').first.click();page.wait_for_load_state("networkidle")
             if lang=="zh-CN":page.locator("#lang").select_option(lang)
             return ctx,page
         def size(page,label):
