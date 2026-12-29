@@ -3,6 +3,8 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Explore all GIS Copilot tools|浏览 GIS Copilot 全部功能
+Choose an analysis by data, purpose and output.|按输入数据、目的和输出选择分析。
 Other guided task|其他引导任务
 Grid reference points → zone totals|格网参考点 → 区域总量
 Rebuild documented supports, then allocate directly with a verified evidence chain.|重建有文档依据的支撑面，再直接分配并核验证据链。

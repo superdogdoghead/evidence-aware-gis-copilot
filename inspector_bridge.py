@@ -39,6 +39,8 @@ FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation
 FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
+FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
+              "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 PREVIEW_SECONDS = 180
 
 
