@@ -313,3 +313,38 @@ main.map-focused>aside:first-child{display:none!important}
 .map-review-legend .map-swatch{border-radius:2px;border-style:solid;background:var(--swatch)}.map-review-legend .map-swatch.one_to_one_no_cue{background:white}
 
 .draft-recovery{padding:7px 14px;background:#fff3dd;border-bottom:1px solid #d5b577;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.draft-recovery[hidden]{display:none}.draft-recovery button{padding:5px 9px}
+
+/* P14: compact source-bound triage atop the existing map and review actions. */
+.workflow-guide{display:block}
+.workflow-guide-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.review-triage{display:grid;gap:4px;padding-bottom:5px;margin-bottom:5px;border-bottom:1px solid #d5e0e4;min-width:0}
+.review-triage[hidden]{display:none}
+.triage-top{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.triage-top strong{font-size:11px;color:#245a54;line-height:1.35;min-width:0;flex:1}
+.triage-top button{font-size:11px;line-height:1.2;padding:4px 8px;white-space:nowrap;margin:0}
+.triage-facets{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:4px;min-width:0}
+.triage-facets button{display:flex;align-items:center;justify-content:flex-start;gap:4px;line-height:1.2;text-align:left;min-width:0;padding:4px 5px;background:#fff;margin:0;font-size:10px;overflow-wrap:anywhere;border-radius:5px}
+.triage-facets button b{font-size:12px;min-width:max-content;color:#1c5e54;font-variant-numeric:tabular-nums}
+.triage-facets button span{min-width:0;font-size:10px;overflow-wrap:anywhere}
+.triage-facets button[aria-pressed=true]{background:#e2f4ee;border:1px solid #08725f;box-shadow:inset 0 -2px #08725f}
+.triage-facets button:disabled{opacity:.55}
+.triage-facets button[data-triage="triage_primary"],.triage-facets button[data-triage="triage_comparison"]{border-left:3px solid #b75a63}
+.triage-facets button[data-triage="triage_complex"]{border-left:3px solid #b56b09}
+.triage-facets button[data-triage="triage_geometry"]{border-left:3px solid #7651a8}
+.triage-facets button[data-triage="triage_difference"],.triage-facets button[data-triage="triage_attribute_check"]{border-left:3px solid #357f9c}
+#triageLimit{font-size:10px;line-height:1.2;color:#536975;overflow-wrap:anywhere}
+.case-triage{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f0f7f5;border:1px solid #c9ddd7;border-radius:6px;padding:6px;margin:5px 0}
+.case-triage>span{display:inline-block;padding:3px 5px;border-radius:4px;background:#dceee9;font-size:10px;color:#1f5147;font-weight:650}
+.case-triage>small{width:100%;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.case-triage button{font-size:11px;padding:4px 6px;margin:1px 0}
+#attributeFacts{scroll-margin-top:8px;outline:none}
+@media(max-width:1100px){.workflow-guide-row{flex-wrap:wrap}.workflow-guide-row .workflow-actions{justify-content:flex-start}}
+@media(max-width:720px){.review-triage{gap:3px}.triage-top strong{font-size:10px}.triage-facets{display:flex;overflow-x:auto;max-width:100%;scroll-snap-type:x proximity;padding-bottom:2px}.triage-facets button{flex:0 0 auto;min-width:94px;scroll-snap-align:start}.triage-facets button span{max-width:68px}.review-triage #triageLimit{font-size:9px}.workflow-guide-row .workflow-guide-text{display:none}main.map-focused article{min-height:640px}}
+
+.triage-top button{width:auto;flex:0 0 auto}
+/* Keep the legacy four summary shortcuts, but collapse their visual footprint. */
+.review-overview-card{display:flex;align-items:center;gap:6px;padding:4px 7px}
+.review-overview-card b{font-size:17px;flex-shrink:0}
+.review-overview-card span{margin:0;font-size:11px}
+.review-overview:has(+.workflow-guide #reviewTriage:not([hidden])) .review-overview-note{display:none}
+@media(min-width:1001px) and (min-height:851px){main:not(.threshold-mode) article #stage{min-height:265px}}

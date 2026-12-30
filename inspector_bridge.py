@@ -27,7 +27,7 @@ FILES = {"/": ("catalog.html", "text/html"), "/legacy": ("index.html", "text/htm
              "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
          }}
 FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
-              "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript")})
+              "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript"), "/review-triage.js": ("review-triage.js", "text/javascript")})
 FILES.update({"/point-review": ("point.html", "text/html"), "/point-review?guided=1": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
               "/point.js": ("point.js", "text/javascript")})
 FILES.update({"/area-allocation": ("area.html", "text/html"), "/area.css": ("area.css", "text/css"),

@@ -617,11 +617,50 @@ function isUnresolved(c) {
 }
 // This is an explicit work queue, not a model score: first unresolved, then
 // structural relationships, no candidate, weak overlap, competing alternatives.
+function currentTriage(){return ReviewTriage.build(view.project.snapshot.result);}
 function orderCases(all) {
   if($("queueOrder").value!=="cues")return all;
-  const type=c=>["ambiguous_many_to_many","many_to_one","one_to_many"].includes(c.relation)?0:
-    c.relation==="no_candidate"?1:c.warnings.includes("weak_overlap")?2:c.warnings.includes("competing_below_threshold")?3:4;
-  return [...all].sort((a,b)=>Number(!isUnresolved(a))-Number(!isUnresolved(b))||type(a)-type(b));
+  const index=currentTriage();
+  return [...all].sort((a,b)=>Number(!isUnresolved(a))-Number(!isUnresolved(b))||ReviewTriage.rank(index,a)-ReviewTriage.rank(index,b));
+}
+function triageSelect(group){
+  if(stale)return;
+  $("filterRelation").value=group;$("filterReview").value="all";$("find").value="";$("queueOrder").value="cues";
+  cases(true);
+  const visible=filteredCases(),target=visible.find(isUnresolved)||visible[0];
+  if(target)choose(target.id,{pan:true});
+  $("triageFacets").querySelector('[data-triage="'+group+'"]')?.focus({preventScroll:true});
+}
+function renderTriage(){
+  const box=$("reviewTriage"),p=view?.project;
+  if(!p||screen!=="compare"||stale){box.hidden=true;return}
+  box.hidden=false;
+  const index=currentTriage(),all=p.snapshot.result.cases,progress=ReviewTriage.summary(index,all,p.reviews),filtered=filteredCases(),pending=filtered.filter(isUnresolved);
+  const completed=progress.total-progress.pending;
+  I18N.set($("triageProgress"),I18N.pair(completed+"/"+progress.total+" closed · "+progress.pending+" pending ("+progress.investigation+" investigating) · "+pending.length+" in filter",
+     completed+"/"+progress.total+" 已结项 · "+progress.pending+" 待处理（"+progress.investigation+" 需调查）· 筛选内 "+pending.length));
+  $("triageProgress").dataset.total=progress.total;$("triageProgress").dataset.pending=progress.pending;
+  $("triageProgress").dataset.closed=completed;$("triageProgress").dataset.investigation=progress.investigation;
+  $("triageNext").disabled=!pending.some(c=>c.id!==selected);
+  $("triageNext").onclick=()=>{if(stale)return;$("queueOrder").value="cues";cases(false);moveUnresolved(1);};
+  I18N.attr($("triageNext"),"aria-label",I18N.pair("Next pending case in current filter","当前筛选内下一待处理案例"));
+  const grid=$("triageFacets"),active=document.activeElement?.dataset.triage;
+  grid.replaceChildren();
+  for(const [id,en,zh] of ReviewTriage.groups){
+    const counts=progress.counts[id],b=node(grid,"button");b.type="button";b.dataset.triage=id;b.dataset.total=counts.total;b.dataset.pending=counts.pending;
+    b.setAttribute("aria-pressed",String($("filterRelation").value===id));b.disabled=!counts.total;
+    let marker=counts.pending+"/"+counts.total;
+    if(id.startsWith("triage_attribute")||id==="triage_difference"){
+      if(index.confirmedCount===0)marker="—";
+      else if(id==="triage_difference"&&index.comparableCount===0)marker="—";
+    }
+    node(b,"b",marker,true);node(b,"span",I18N.pair(en,zh));
+    I18N.attr(b,"aria-label",I18N.pair(en+": "+(marker==="—"?"not evaluated":counts.pending+" pending of "+counts.total),zh+"："+(marker==="—"?"未评估":counts.pending+"/"+counts.total+" 待处理")));
+    b.onclick=()=>triageSelect(id);
+  }
+  const attrs=index.mappingCount===0?I18N.pair("No attribute mapping","未配置属性映射"):index.confirmedCount===0?I18N.pair("Attribute mapping not confirmed","属性映射未确认"):index.comparableCount===0?I18N.pair("No comparable attribute facts","无可比属性事实"):I18N.pair("Declared attribute facts only","仅已声明的属性事实");
+  I18N.set($("triageLimit"),I18N.pair("Pending/total · groups overlap · cues ≠ errors · "+attrs.en, "待处理/总数 · 分组可重叠 · 线索 ≠ 错误 · "+attrs.zh));
+  if(active)grid.querySelector('[data-triage="'+active+'"]')?.focus({preventScroll:true});
 }
 function updateQueue(filtered=filteredCases()){
   const undone=filtered.filter(isUnresolved);
@@ -683,7 +722,7 @@ function choose(id, {pan=false}={}) {
   }
   if (pan) locateCase(false);
   updateQueue(filtered);
-  renderReviewGuide();
+  renderReviewGuide();renderTriage();
 }
 function isSpatialReviewCue(c) {
   return c.relation !== "one_to_one" || c.warnings.includes("weak_overlap") || c.warnings.includes("competing_below_threshold");
@@ -724,7 +763,7 @@ function renderMapReviewLegend() {
     I18N.attr(b,"aria-label",I18N.pair(en+": "+shown+" of "+total+" cases; toggle relation filter",zh+"："+shown+"/"+total+" 个案例；切换关系筛选"));
     b.onclick=()=>{$("filterRelation").value=$("filterRelation").value===key?"all":key;cases(true);const visible=filteredCases();if(visible.length&&!visible.some(c=>c.id===selected))choose(visible[0].id);box.querySelector('[data-map-relation="'+key+'"]')?.focus({preventScroll:true});};
   }
-  const hint=node(box,"small",I18N.pair(filtered.length+"/"+all.length+" cases · cues ≠ errors","案例 "+filtered.length+"/"+all.length+" · 提示 ≠ 错误"));hint.className="map-class-hint";
+  const hint=node(box,"small",I18N.pair(filtered.length+"/"+all.length+" cases · geometry cues only","案例 "+filtered.length+"/"+all.length+" · 仅几何线索"));hint.className="map-class-hint";
   $("canvas").dataset.relationCounts=JSON.stringify(counts);
   $("fitFiltered").disabled=!mapMembersBounds(filtered);
   if(old)box.querySelector('[data-map-relation="'+old+'"]')?.focus({preventScroll:true});
@@ -759,14 +798,14 @@ function renderReviewOverview(all) {
   }
   const note=node(box,"p",stale?"Historical results · recompute to resume review":I18N.pair("Review cues ≠ confirmed errors","复核线索 ≠ 已确认错误"));
   note.className="review-overview-note";
-  renderReviewGuide();
+  renderReviewGuide();renderTriage();
 }
 function renderReviewGuide() {
   const p=view?.project;
   if (!p) return;
   const all=p.snapshot.result.cases, selectedCase=all.find(c=>c.id===selected), cues=all.filter(isSpatialReviewCue);
-  const recorded=Boolean(selectedCase && p.reviews[selectedCase.id]);
-  const inspectingCue=Boolean(selectedCase && isSpatialReviewCue(selectedCase) && $("filterRelation").value!=="all");
+  const recorded=Boolean(selectedCase && !isUnresolved(selectedCase));
+  const inspectingCue=Boolean(selectedCase && (isSpatialReviewCue(selectedCase)||ReviewTriage.matches(currentTriage(),selectedCase.id,"triage_all")) && $("filterRelation").value!=="all");
   const mode=stale?"historic":!all.length?"empty":cues.length&&!inspectingCue&&!recorded?"cues":recorded?"next":inspectingCue?"record":"noCues";
   const guidance={historic:"Historical evidence only. Rebind the original sources or recompute before reviewing.",empty:"No open case. Check the study area or scope.",cues:I18N.pair("Start with review cues.","先复核空间线索。"),record:I18N.pair("Inspect and record a decision.","检查候选并记录判断。"),next:I18N.pair("Review attributes or export.","核对属性或交付。"),noCues:I18N.pair("No cues ≠ equivalence.","无线索 ≠ 等价。")};
   I18N.set($("guideNote"),guidance[mode]);
@@ -790,7 +829,9 @@ function setMapFocus(focus) {
 }
 function matchesFilter(c) {
   const rel = $("filterRelation").value;
-  if (rel === "anomalies") {
+  if (rel.startsWith("triage_")) {
+    if(!ReviewTriage.matches(currentTriage(),c.id,rel))return false;
+  } else if (rel === "anomalies") {
     if (!isSpatialReviewCue(c)) return false;
   } else if (["complex","one_to_one_cue","one_to_one_no_cue"].includes(rel)) {
     if(mapRelation(c)!==rel)return false;
@@ -803,9 +844,10 @@ function matchesFilter(c) {
   }
   const rev = $("filterReview").value;
   const state = view.project.reviews[c.id]?.state || "";
+  if (rev === "unresolved" && !isUnresolved(c)) return false;
   if (rev === "unreviewed" && state) return false;
   if (rev === "reviewed" && !state) return false;
-  if (!["all","unreviewed","reviewed"].includes(rev) && state !== rev) return false;
+  if (!["all","unresolved","unreviewed","reviewed"].includes(rev) && state !== rev) return false;
   const q = $("find").value.trim().toLowerCase();
   if (q) {
     const hay = (c.id + " " + c.relation + " " + c.warnings.join(" ") + " " + state + " " +
@@ -979,6 +1021,22 @@ function renderSelectedReview(panel, p, s, r) {
   node(panel,"h2",I18N.pair("Selected case · "+c.relation.replaceAll("_"," "),"选中案例 · "+I18N.code(c.relation.replaceAll("_"," "))));
   const identity=node(panel,"small",selected,true);identity.className="case-id";
   node(panel,"p",c.relation==="no_candidate"?I18N.pair("No candidate ≠ missing data","无候选 ≠ 数据缺失"):I18N.pair("Candidate ≠ verified identity","候选 ≠ 已核验身份"));
+  const cue=currentTriage().byCase.get(c.id);
+  if(cue?.groups.size){
+    const hint=node(panel,"div");hint.className="case-triage";hint.dataset.cueGroups=[...cue.groups].join(" ");
+    for(const [id,en,zh] of ReviewTriage.groups.slice(1))if(cue.groups.has(id))node(hint,"span",I18N.pair(en,zh));
+    if(c.relation==="no_candidate")node(hint,"small",cue.rejectedPositive?I18N.pair(cue.rejectedPositive+" positive intersections below threshold",cue.rejectedPositive+" 个正面积相交未达阈值"):
+      cue.boundaryOnly?I18N.pair("Boundary contact only; no positive intersection","仅边界接触，无正面积相交"):I18N.pair("No recorded intersection; proximity not evaluated","无记录相交；未评估邻近关系"));
+    if(cue.attribute.length){
+      const reasonLabels={literal_difference:["Declared literal difference","已声明语义下字面差异"],outside_tolerance:["Outside declared tolerance","超出声明容差"],difference_no_tolerance:["Numeric difference; no tolerance","数值不同；未声明容差"],relative_unavailable:["Relative tolerance not evaluable","相对容差不可评估"],literal_unverified:["Literal difference; meanings unverified","字面不同；含义未核实"],not_comparable:["Not comparable under declarations","当前声明下不可比"]};
+      const mapping=new Map(r.metadata.configuration.mapping.mappings.map(m=>[m.id,m]));
+      for(const attention of cue.attribute.slice(0,3)){
+        const row=mapping.get(attention.mapping_id),label=reasonLabels[attention.reason];
+        if(row&&label){const line=node(hint,"small");node(line,"b",row.primary.field+" ↔ "+row.comparison.field,true);I18N.append(line,I18N.pair(" · "+label[0]," · "+label[1]));}
+      }
+      if(!stale){const button=node(hint,"button",I18N.pair("Inspect attribute evidence →","查看属性证据 →"));button.type="button";button.id="jumpAttributeEvidence";button.onclick=()=>{$("attributeFacts")?.scrollIntoView({block:"start"});$("attributeFacts")?.focus({preventScroll:true});};}
+    }
+  }
   if (c.warnings.length) node(panel,"strong",I18N.pair(c.warnings.map(x=>x.replaceAll("_"," ")).join(" · "),c.warnings.map(x=>I18N.code(x.replaceAll("_"," "))).join(" · ")));
   const edges=r.intersections.filter(edge=>slots.some(slot=>c.members[slot].includes(edge[slot])));
   const inside=edges.filter(edge=>edge.accepted && slots.every(slot=>c.members[slot].includes(edge[slot])));
@@ -1064,8 +1122,8 @@ function evidence() {
     return;
   }
   renderSelectedReview(panel,p,s,r);
+  renderCaseFacts(panel,p,s,r);
   if(selected) {
-    if(r.summary.attribute_comparison?.mapping_count===0)node(panel,"small","Geometry-only mode · Attributes not compared.");
     const brief=details(panel,I18N.pair("Interpretation & limits","解释与限制"));brief.className="quality-brief";
     const aoi=r.summary.spatial_summary?.aoi;
     if(aoi) node(brief,"p",I18N.pair("Common study area (AOI): "+aoi.source_name,"共同研究区域（AOI）："+aoi.source_name));
@@ -1087,14 +1145,19 @@ function evidence() {
   renderPreflightPanel(panel, view.preflight);
   dump(panel,"Snapshot · "+s.sha256.slice(0,12),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources,
     configuration:r.metadata.configuration});
+
+
+}
+function renderCaseFacts(panel,p,s,r){
   if (!selected) return node(panel,"p","No review cases");
+  const host=node(panel,"section");host.id="attributeFacts";host.tabIndex=-1;
   const caseFacts = r.facts.filter(x=>x.case_id===selected);
   if (!caseFacts.length) {
-    node(panel,"p","Geometry-only mode · 0 attribute evaluations. Open Explore to optionally pair fields.");
+    node(host,"p","Geometry-only mode · 0 attribute evaluations. Open Explore to optionally pair fields.");
   }
   for (const f of caseFacts) {
     const row=r.metadata.configuration.mapping.mappings.find(x=>x.id===f.mapping_id);
-    const card=node(panel,"div"); card.className="fact";
+    const card=node(host,"div"); card.className="fact";
     node(card,"strong",row.primary.field+" → "+row.comparison.field,true);
     const m=f.metrics, d=view.display[f.evidence_id];
     if (m) {
@@ -1117,8 +1180,8 @@ function evidence() {
     if (f.observations) node(details(card,"Raw observations"),"pre",view.raw[f.evidence_id]);
     dump(card,"Exact facts & citation",f);
   }
-
 }
+
 function mergeSameSnapshotReviews(target, incoming, targetSha, validIds=null) {
   const conflicts = [];
   let added = 0;
@@ -1437,7 +1500,7 @@ $("project").onchange=async()=>{
 };
 $("rebind").onclick=()=>run(async()=>accept(await api("reopen",{text:savedText}),true));
 $("find").oninput=()=>cases(true);
-$("filterRelation").onchange=()=>{if($("filterRelation").value==="anomalies")$("queueOrder").value="cues";cases(true);};
+$("filterRelation").onchange=()=>{if($("filterRelation").value==="anomalies"||$("filterRelation").value.startsWith("triage_"))$("queueOrder").value="cues";cases(true);};
 $("queueOrder").onchange=()=>cases(true);
 $("prevUnresolved").onclick=()=>moveUnresolved(-1);
 $("nextUnresolved").onclick=()=>moveUnresolved(1);

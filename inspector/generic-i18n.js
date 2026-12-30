@@ -59,6 +59,16 @@ Open project|打开项目
 2   Explore|2   探索
 3   Compare|3   比较
 4   Deliver|4   交付
+All flagged cases|全部线索案例
+Primary unpaired|主源无候选
+Comparison unpaired|对比源无候选
+Complex relation|复杂关系
+Geometry warning|几何提示
+Attribute attention|属性差异
+Attribute check|属性待确认
+Pending incl. investigation|待处理（含需调查）
+Next pending →|下一待处理 →
+Priority review queue|优先复核队列
 Local deterministic analysis · AI not enabled|本地确定性分析 · 未启用 AI
 Starting local workspace…|正在启动本地工作区…
 Polygon layers|多边形图层

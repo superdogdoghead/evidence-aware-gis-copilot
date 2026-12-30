@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generic Spatial Research · Spatial Data Inspector</title>
 <link rel="stylesheet" href="/generic.css">
-<script defer src="/map.js"></script><script defer src="/generic-i18n.js"></script><script defer src="/generic.js"></script>
+<script defer src="/map.js"></script><script defer src="/generic-i18n.js"></script><script defer src="/review-triage.js"></script><script defer src="/generic.js"></script>
 <link rel="stylesheet" href="/threshold-sensitivity.css"><script defer src="/threshold-sensitivity.js"></script>
 <link rel="stylesheet" href="/workstation.css"><script defer src="/workstation.js"></script><script defer src="/project-link.js"></script><link rel="stylesheet" href="/project-workbench.css"></head><body>
 <header><strong>Spatial Data Inspector</strong><a href="/legacy">Building Research</a><b>Generic Spatial Research</b><a href="/point-review?guided=1" target="_blank" rel="noopener">Find spatial candidates (guided)</a><a href="/point-review" target="_blank" rel="noopener">Point-to-polygon review</a><a href="/area-allocation" target="_blank" rel="noopener">Area total allocation</a><a href="/attribute-transfer" target="_blank" rel="noopener">Review point attributes</a>
@@ -80,8 +80,12 @@
 <label><input type="checkbox" checked id="osm"> Comparison · dashed</label><button id="thresholdOpen" hidden type="button">Threshold sensitivity</button><button id="focusMap" hidden type="button" aria-pressed="false">Focus map</button></div>
 <div id="reviewOverview" class="review-overview" hidden aria-label="Spatial review overview"></div>
 <div id="workflowGuide" class="workflow-guide" hidden aria-label="Next steps for evidence review">
+<div id="reviewTriage" class="review-triage" aria-label="Priority review queue">
+<div class="triage-top"><strong id="triageProgress"></strong><button id="triageNext" type="button" class="primary">Next pending →</button></div>
+<div id="triageFacets" class="triage-facets"></div><small id="triageLimit"></small></div>
+<div class="workflow-guide-row">
 <div class="workflow-guide-text"><strong id="guideHeadline">What to do next</strong><p id="guideNote"></p></div>
-<div class="workflow-actions"><button id="guideSpatial" type="button">Review spatial cues</button><button id="guideAttributes" type="button">Check attributes</button><button id="guideDeliver" type="button">Save / export evidence</button></div></div>
+<div class="workflow-actions"><button id="guideSpatial" type="button">Review spatial cues</button><button id="guideAttributes" type="button">Check attributes</button><button id="guideDeliver" type="button">Save / export evidence</button></div></div></div>
 <section id="thresholdResults" hidden aria-label="Threshold comparison results"></section>
 <div class="geo-context" id="geoContext" hidden>
 <div class="geo-location"><span id="mapLocation">Locating map centre locally...</span><a id="openOsmLocation" target="_blank" rel="noopener noreferrer" hidden>Open location in OpenStreetMap ↗</a><small id="externalPrivacy" hidden>External site · location and IP shared</small></div>
@@ -107,6 +111,13 @@
 <div id="candidates" hidden><div class="queue-navigation"><strong id="queueProgress"></strong><button id="prevUnresolved" type="button">← Previous unresolved</button><button id="nextUnresolved" type="button">Next unresolved →</button></div><div class="bar filters"><strong id="count"></strong>
 <select id="filterRelation" aria-label="Filter by relation">
 <option value="all">All cases</option>
+<option value="triage_all">All flagged cases</option>
+<option value="triage_primary">Primary unpaired</option>
+<option value="triage_comparison">Comparison unpaired</option>
+<option value="triage_complex">Complex relation</option>
+<option value="triage_geometry">Geometry warning</option>
+<option value="triage_difference">Attribute attention</option>
+<option value="triage_attribute_check">Attribute check</option>
 <option value="anomalies">Anomalies (1:N, N:1, N:N, weak, no candidate)</option>
 <option value="candidates">Candidate components (all)</option>
 <option value="complex">Complex correspondence</option>
@@ -123,7 +134,7 @@
 </select>
 <select id="filterReview" aria-label="Filter by review status">
 <option value="all">All review states</option>
-<option value="unreviewed">Unreviewed</option>
+<option value="unresolved">Pending incl. investigation</option><option value="unreviewed">Unreviewed</option>
 <option value="reviewed">Reviewed</option>
 <option value="Needs investigation">Needs investigation</option>
 <option value="Review completed">Review completed</option>
