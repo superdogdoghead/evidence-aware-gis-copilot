@@ -85,6 +85,13 @@ class AuditMapView {
     this.scale=next;this._redraw();
   }
   panBy(dx,dy){if(!this.center)return;this.center=[this.center[0]-dx/this.scale,this.center[1]+dy/this.scale];this._redraw()}
+  // Reveal an out-of-view point by the smallest pan needed, preserving zoom.
+  revealPoint(coordinate,padding=40){
+    if(!this.center||!Array.isArray(coordinate)||!coordinate.slice(0,2).every(Number.isFinite))return;
+    const [x,y]=this.project(coordinate),clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    const dx=clamp(x,padding,this.canvas.width-padding)-x,dy=clamp(y,padding,this.canvas.height-padding)-y;
+    if(dx||dy)this.panBy(dx,dy);
+  }
   focusGeometry(g){
     if(!g||!g.coordinates||!this.center)return;
     const lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];

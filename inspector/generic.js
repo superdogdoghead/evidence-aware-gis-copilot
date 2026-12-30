@@ -161,6 +161,8 @@ function page(name) {
   $("reviewOverview").hidden = !view?.project || name!=="compare";
   $("workflowGuide").hidden = !view?.project || name!=="compare";
   $("reviewOverlayLabel").hidden = !view?.project || name==="explore";
+  $("mapReviewLegend").hidden = !view?.project || name!=="compare" || Boolean(stale) || !view?.map?.bounds;
+  $("fitFiltered").hidden = !view?.project || name!=="compare";
   $("focusMap").hidden = !view?.project || name!=="compare";
   if (name!=="compare") setMapFocus(false);
   else if(oldScreen!=="compare"&&view?.project&&!stale)setMapFocus(true);
@@ -189,6 +191,7 @@ function invalidate(reason) {
   if (screen!=="explore") evidence();
   if (screen==="import" && reason==="Source changed") $("candidates").hidden=true;
   renderReviewOverview(view.project.snapshot.result.cases);
+  renderMapReviewLegend();
   window.thresholdSensitivity?.sync();
   map?.drawSoon();
 }
@@ -458,6 +461,7 @@ function scheduleMapLocation(){
 }
 function draw() {
   I18N.set($("mapTitle"),view.map?"Spatial review map":"Rebind sources");
+  I18N.attr($("canvas"),"aria-label",I18N.pair("Local footprint map. Arrow keys pan, plus/minus zoom, Home fits all. Use the case list to select features.","本地轮廓地图。方向键平移，加减键缩放，Home 适配全图；可通过案例列表选择要素。"));
   $("canvas").hidden=$("tools").hidden=$("geoContext").hidden=!view.map?.bounds;
   $("empty").hidden=!!view.map?.bounds;
   if (!view.map?.bounds) {
@@ -471,17 +475,26 @@ function draw() {
   I18N.set($("mapLocation"),"Locating map centre locally...");$("openOsmLocation").hidden=$("externalPrivacy").hidden=true;
   if (map) map.setData(view.map);
   else map=new FootprintMap({data:view.map,stage:$("stage"),canvas:$("canvas"),
-    renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";scheduleMapLocation();},drawReference,
+    keyboard:true,renderScale:(m,pixels)=>{$("scale").textContent=m+" m";$("scale").style.width=Math.min(105,pixels)+"px";scheduleMapLocation();},drawReference,
     enabled:s=>$(s).checked,active:()=>window.thresholdSensitivity?.overlay()??reviewOverlay(),
     inspected:()=>window.thresholdSensitivity?.active()?[]:members(),onMove:()=>{},
-    colors:{review:{color:"#986600"},sens_added:{color:"#087c78"},sens_removed:{color:"#b74b26"},
+    colors:{review:{color:"#986600"},
+      relation_no_candidate:{color:"#c83c52",dashBySource:true,fill:"32",width:2.1},
+      relation_complex:{color:"#b56b09",dashBySource:true,fill:"36",width:2.1},
+      relation_one_to_one_cue:{color:"#7651a8",dashBySource:true,fill:"24",width:1.9},
+      relation_one_to_one_no_cue:{color:"#397b72",dashBySource:true,fill:"12",width:1.25},
+      sens_added:{color:"#087c78"},sens_removed:{color:"#b74b26"},
       sens_mixed:{color:"#8253a6"},sens_relation_changed:{color:"#aa7b09"},sens_competition_changed:{color:"#aa7b09"}},
     baseStyles:{alkis:{color:"#658174",fill:"#86a39822"},osm:{color:"#4d789d"}},
     onHits:hits=>{
       if(window.thresholdSensitivity?.active()){window.thresholdSensitivity.selectHit(hits);return;}
       const ids=[...new Set(hits.map(h=>view.map.features[h.source][h.id].case))].filter(Boolean);
-      if (ids.length) choose(ids[(ids.indexOf(selected)+1)%ids.length]);
+      if (ids.length) {
+        const eligible=new Set(filteredCases().map(c=>c.id)),inFilter=ids.filter(id=>eligible.has(id)),pick=inFilter.length?inFilter:ids;
+        choose(pick[(pick.indexOf(selected)+1)%pick.length]);
+      }
     }});
+  renderMapReviewLegend();
   map.drawSoon();
 }
 function locateCase(zoom=false) {
@@ -620,11 +633,50 @@ function choose(id, {pan=false}={}) {
 function isSpatialReviewCue(c) {
   return c.relation !== "one_to_one" || c.warnings.includes("weak_overlap") || c.warnings.includes("competing_below_threshold");
 }
+// The four display classes are a disjoint partition of cases, not error severity.
+const relationMapClasses=[
+  ["no_candidate","No candidate","无候选","#c83c52"],
+  ["complex","Complex","复杂关系","#b56b09"],
+  ["one_to_one_cue","1:1 cue","1:1 有提示","#7651a8"],
+  ["one_to_one_no_cue","1:1 no cue","1:1 无提示","#397b72"]
+];
+function mapRelation(c) {
+  return c.relation==="no_candidate"?"no_candidate":c.relation!=="one_to_one"?"complex":isSpatialReviewCue(c)?"one_to_one_cue":"one_to_one_no_cue";
+}
+function mapMembersBounds(list) {
+  if(!map)return null;
+  const boxes=[];
+  for(const c of list)for(const slot of slots)if($(slot).checked)for(const id of c.members[slot]||[]){
+    const box=map.shapes[slot]?.get(id)?.bounds;if(box)boxes.push(box);
+  }
+  return boxes.length?[0,1,2,3].map(i=>boxes.reduce((v,b)=>(i<2?Math.min:Math.max)(v,b[i]),boxes[0][i])):null;
+}
+function renderMapReviewLegend() {
+  const box=$("mapReviewLegend");
+  box.hidden=!view?.project||Boolean(stale)||screen!=="compare"||!view?.map?.bounds;
+  if(box.hidden)return;
+  const old=document.activeElement?.dataset.mapRelation;
+  const all=view.project.snapshot.result.cases,filtered=filteredCases(),counts={};
+  box.replaceChildren();box.dataset.colored=String($("reviewOverlay").checked);
+  for(const [key,en,zh,color] of relationMapClasses){
+    const shown=filtered.filter(c=>mapRelation(c)===key).length,total=all.filter(c=>mapRelation(c)===key).length;
+    counts[key]={shown,total};
+    const b=node(box,"button");b.type="button";b.className="map-class";b.dataset.mapRelation=key;
+    b.dataset.total=total;b.dataset.filtered=shown;b.setAttribute("aria-pressed",$("filterRelation").value===key);
+    b.disabled=!total;
+    const sw=node(b,"span");sw.className="map-swatch "+key;sw.setAttribute("aria-hidden","true");sw.style.setProperty("--swatch",color);
+    node(b,"span",I18N.pair(en,zh));node(b,"b",shown===total?String(total):shown+"/"+total);
+    I18N.attr(b,"aria-label",I18N.pair(en+": "+shown+" of "+total+" cases; toggle relation filter",zh+"："+shown+"/"+total+" 个案例；切换关系筛选"));
+    b.onclick=()=>{$("filterRelation").value=$("filterRelation").value===key?"all":key;cases(true);const visible=filteredCases();if(visible.length&&!visible.some(c=>c.id===selected))choose(visible[0].id);box.querySelector('[data-map-relation="'+key+'"]')?.focus({preventScroll:true});};
+  }
+  const hint=node(box,"small",I18N.pair(filtered.length+"/"+all.length+" cases · cues ≠ errors","案例 "+filtered.length+"/"+all.length+" · 提示 ≠ 错误"));hint.className="map-class-hint";
+  $("canvas").dataset.relationCounts=JSON.stringify(counts);
+  $("fitFiltered").disabled=!mapMembersBounds(filtered);
+  if(old)box.querySelector('[data-map-relation="'+old+'"]')?.focus({preventScroll:true});
+}
 function reviewOverlay() {
-  // Highlight only an explicitly selected subset of current case records; never imply an error classification.
-  if (!view?.project || stale || screen==="explore" || !$("reviewOverlay").checked ||
-      ($("filterRelation").value==="all" && $("filterReview").value==="all" && !$("find").value.trim())) return [];
-  return filteredCases().map(c=>({members:c.members,status:"review"}));
+  if(!view?.project||stale||screen!=="compare"||!$("reviewOverlay").checked)return [];
+  return filteredCases().map(c=>({members:c.members,status:"relation_"+mapRelation(c)}));
 }
 function renderReviewOverview(all) {
   const box=$("reviewOverview");
@@ -685,6 +737,8 @@ function matchesFilter(c) {
   const rel = $("filterRelation").value;
   if (rel === "anomalies") {
     if (!isSpatialReviewCue(c)) return false;
+  } else if (["complex","one_to_one_cue","one_to_one_no_cue"].includes(rel)) {
+    if(mapRelation(c)!==rel)return false;
   } else if (rel === "candidates") {
     if (c.relation === "no_candidate") return false;
   } else if (rel === "weak_overlap" || rel === "competing_below_threshold" || rel === "crosses_aoi_boundary") {
@@ -743,6 +797,7 @@ function cases(resetPage=false) {
   syncListNotice(filtered);
   updateQueue(filtered);
   renderReviewOverview(all);
+  renderMapReviewLegend();
   map?.drawSoon();
   if (screen === "deliver") updateExportCount();
 }
@@ -1342,8 +1397,8 @@ $("clearAndLocate").onclick=()=>{
   cases(false);
   if (selected) choose(selected);
 };
-for (const s of slots) $(s).onchange=()=>map?.drawSoon();
-$("reviewOverlay").onchange=()=>map?.drawSoon();
+for (const s of slots) $(s).onchange=()=>{renderMapReviewLegend();map?.drawSoon();};
+$("reviewOverlay").onchange=()=>{renderMapReviewLegend();map?.drawSoon();};
 $("referenceVisible").onchange=()=>{referenceStatus();if(!$("referenceVisible").checked)delete $("canvas").dataset.referenceFeatures;map?.drawSoon();};
 $("referenceClear").onclick=()=>{clearReference();delete $("canvas").dataset.referenceFeatures;};
 $("referenceFile").onchange=async()=>{
@@ -1359,6 +1414,7 @@ $("referenceFile").onchange=async()=>{
 };
 $("focusMap").onclick=()=>{setMapFocus($("focusMap").getAttribute("aria-pressed")!=="true");if(view?.map?.bounds&&!selected)map.fit(view.map.bounds,40);};
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
+$("fitFiltered").onclick=()=>{if(!stale&&!window.thresholdSensitivity?.active()){const bounds=mapMembersBounds(filteredCases());if(bounds)map.fit(bounds,40);}};
 $("plus").onclick=()=>map.zoom(1.5);
 $("minus").onclick=()=>map.zoom(1/1.5);
 $("locate").onclick=()=>locateCase(true);

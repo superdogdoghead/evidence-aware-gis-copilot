@@ -90,6 +90,7 @@
 <div class="reference-controls"><label><input id="referenceVisible" type="checkbox" disabled> Show reference</label><button id="referenceClear" type="button" disabled>Remove reference</button><span id="referenceStatus">No reference loaded</span></div>
 <p class="reference-privacy">Opening the OSM link leaves this local app and shares map location and your IP with OpenStreetMap. No requests are made unless you open it.</p>
 </details></div>
+<div id="mapReviewLegend" class="map-review-legend" hidden aria-label="Map relation categories"></div>
 <div id="thresholdLegend" hidden class="threshold-legend"></div>
 <div id="stage"><canvas id="canvas" aria-label="Local footprints. Select candidates from the list below."></canvas>
 <div id="empty"><div id="welcome" class="welcome-content">
@@ -100,13 +101,16 @@
 <div class="welcome-actions"><button id="startImport" type="button" class="primary">Import my two datasets →</button><button id="demo" type="button">Try synthetic example (no files) →</button></div>
 <div class="welcome-task"><a id="catalogEntry" href="/home" target="_blank" rel="noopener"><b>Explore all GIS Copilot tools</b><span>Choose an analysis by data, purpose and output.</span></a></div><div class="welcome-task"><span>Other guided task</span><a id="gridWorkflowEntry" href="/grid-support?workflow=1"><b>Grid reference points → zone totals</b><span>Rebuild documented supports, then allocate directly with a verified evidence chain.</span></a></div><small>Polygon / MultiPolygon inputs only. No automatic entity identity or verified missing-data claim.</small>
 </div><div id="mapEmptyStatus" hidden></div></div>
-<div id="referenceCredit" class="reference-credit" hidden><span>Local context · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> · ODbL 1.0</span></div><div class="tools" hidden id="tools"><span id="scale"></span><label id="reviewOverlayLabel" hidden><input type="checkbox" id="reviewOverlay" checked> Highlight filtered review cases</label><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
+<div id="referenceCredit" class="reference-credit" hidden><span>Local context · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> · ODbL 1.0</span></div><div class="tools" hidden id="tools"><span id="scale"></span><label id="reviewOverlayLabel" hidden><input type="checkbox" id="reviewOverlay" checked> Color review relations</label><button id="locate">Zoom to case</button><button id="fitFiltered" hidden type="button">Fit filtered</button><button id="fit">Fit all</button>
 <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div id="candidates" hidden><div class="queue-navigation"><strong id="queueProgress"></strong><button id="prevUnresolved" type="button">← Previous unresolved</button><button id="nextUnresolved" type="button">Next unresolved →</button></div><div class="bar filters"><strong id="count"></strong>
 <select id="filterRelation" aria-label="Filter by relation">
 <option value="all">All cases</option>
 <option value="anomalies">Anomalies (1:N, N:1, N:N, weak, no candidate)</option>
 <option value="candidates">Candidate components (all)</option>
+<option value="complex">Complex correspondence</option>
+<option value="one_to_one_cue">1:1 with review cue</option>
+<option value="one_to_one_no_cue">1:1 without review cue</option>
 <option value="one_to_many">One-to-many (1:N)</option>
 <option value="many_to_one">Many-to-one (N:1)</option>
 <option value="ambiguous_many_to_many">Many-to-many (N:N)</option>

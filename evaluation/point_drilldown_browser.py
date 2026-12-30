@@ -118,6 +118,8 @@ def main():
             assert page.locator("#faceDetail h3").inner_text()
             page.locator("#lang").select_option("en")
             # Existing history lock remains in force; stale result cannot export or select.
+            if not page.locator("#radius").is_visible():page.locator("#workspaceSetupToggle").click()
+            if not page.locator("#guidedAdvanced").evaluate("(e)=>e.open"):page.locator("#guidedAdvanced summary").click()
             page.locator("#radius").fill("10");assert page.locator("#results").is_hidden()
             assert page.locator("#jsonExport").is_disabled() and page.locator("#csvExport").is_disabled()
             count=len(downloads);page.locator("#jsonExport").dispatch_event("click");page.locator("#csvExport").dispatch_event("click");page.wait_for_timeout(80);assert len(downloads)==count

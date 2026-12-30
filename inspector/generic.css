@@ -292,3 +292,22 @@ main.map-focused>aside:first-child{display:none!important}
 #side>details{margin:3px 0}
 #side #preflightPanel:not([open])>summary{font-size:12px;color:#235d59}
 @media(min-width:1101px) and (max-height:850px){main.map-focused:not(.threshold-mode) article:has(#reviewOverview:not([hidden])){grid-template-columns:minmax(195px,30%) minmax(0,1fr)}}
+
+/* Map relation legend: counts refer to case records, not rendered features. */
+.map-review-legend{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 8px;border-block:1px solid #d5e0e6;background:#f8fbfb}
+.map-review-legend[hidden],.threshold-mode .map-review-legend,.threshold-mode #fitFiltered{display:none!important}
+.map-review-legend .map-class{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;border:1px solid #cbd9df;border-radius:6px;background:#fff;padding:3px 6px;font-size:11px;min-height:27px}
+.map-class b{font-variant-numeric:tabular-nums;color:#183748}
+.map-review-legend .map-class[aria-pressed=true]{border:2px solid #08725f;background:#e6f4f0;padding:2px 5px}
+.map-swatch{display:inline-block;width:11px;height:11px;border:2px solid var(--swatch);background:var(--swatch);border-radius:2px}
+.map-swatch.complex{border-radius:50%;background:white}
+.map-swatch.one_to_one_cue{background:white;border-style:dashed}
+.map-swatch.one_to_one_no_cue{background:white}
+.map-class-hint{margin-left:auto;font-size:10px;color:#516874;white-space:nowrap}
+#canvas:focus-visible{outline:2px solid #187b80;outline-offset:-3px}
+@media(max-width:850px){.map-review-legend{gap:3px;padding:4px}.map-review-legend .map-class{font-size:10px;min-height:30px}.map-class-hint{margin-left:0}}
+
+.map-review-legend[data-colored=false] .map-swatch{opacity:.35}
+
+@media(min-width:1101px){main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])):has(#mapReviewLegend:not([hidden])){grid-template-rows:auto auto auto auto auto minmax(0,1fr);grid-template-areas:"bar bar" "overview overview" "guide guide" "geo geo" "legend legend" "queue map"}main:not(.threshold-mode) article>#mapReviewLegend{grid-area:legend}}
+.map-review-legend .map-swatch{border-radius:2px;border-style:solid;background:var(--swatch)}.map-review-legend .map-swatch.one_to_one_no_cue{background:white}

@@ -3,6 +3,12 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Color review relations|按复核关系着色
+Fit filtered|适配筛选范围
+Complex correspondence|复杂对应关系
+1:1 with review cue|1:1 有复核提示
+1:1 without review cue|1:1 无复核提示
+Map relation categories|地图关系分类
 Queue order|队列排序
 Source order|源顺序
 Review cues first|优先复核线索

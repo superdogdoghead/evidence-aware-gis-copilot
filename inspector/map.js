@@ -12,7 +12,7 @@ function geometryBounds(geometry) {
 }
 
 class FootprintMap {
-  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors, baseStyles, drawReference}) {
+  constructor({data, stage, canvas, renderScale, active, enabled, inspected, onHits, onMove, colors, baseStyles, drawReference, keyboard=false}) {
     this.data = data;
     this.stage = stage;
     this.canvas = canvas;
@@ -27,6 +27,7 @@ class FootprintMap {
     this.colors = colors;
     this.baseStyles = baseStyles;
     this.drawReference = drawReference;
+    this.keyboard = keyboard;
     this.setData(data);
     this.drag = null;
     this.pending = null;
@@ -146,6 +147,21 @@ class FootprintMap {
 
   bindInput() {
     const canvas = this.canvas;
+    if(this.keyboard){
+      canvas.tabIndex=0;
+      canvas.addEventListener("keydown",event=>{
+        if(!this.camera||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","=","-","_","Home"].includes(event.key))return;
+        event.preventDefault();
+        if(["+","="].includes(event.key))this.zoom(1.25);
+        else if(["-","_"].includes(event.key))this.zoom(.8);
+        else if(event.key==="Home")this.fit(this.data.bounds,40);
+        else {
+          const delta=50/this.camera.scale;
+          this.camera.x+=event.key==="ArrowLeft"?-delta:event.key==="ArrowRight"?delta:0;
+          this.camera.y+=event.key==="ArrowUp"?delta:event.key==="ArrowDown"?-delta:0;this.drawSoon();
+        }
+      });
+    }
     canvas.addEventListener("wheel", event => {
       if (!this.camera) return;
       event.preventDefault();
@@ -267,8 +283,10 @@ class FootprintMap {
     for (const item of this.active()) {
       for (const source of this.sources) if (this.enabled(source)) {
         for (const id of item.members[source]) {
-          const color = this.colors[item.status].color;
-          this.stroke(this.shapes[source].get(id).path, color, scale > 1 ? 1.15 : 0.95, [], color + "29");
+          const style=this.colors[item.status],shape=this.shapes[source].get(id);
+          if(!style||!shape)continue;
+          this.stroke(shape.path,style.color,style.width??(scale>1?1.15:.95),
+            style.dashBySource&&source!=="alkis"?[4,3]:[],style.color+(style.fill??"29"));
         }
       }
     }
