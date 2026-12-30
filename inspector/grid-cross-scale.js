@@ -193,8 +193,10 @@ const rcWords={
  expected:["Expected","应有"],published:["Published","已发布"],unpublished:["Unpublished / missing","未发布 / 缺失"],common:["Scored","计分"],expectedLong:["All expected slots in the declared extent.","声明范围内全部应有格。"],publishedLong:["Published numeric slots, including published zero.","已发布的数值格，含发布的零值。"],unpublishedLong:["Unpublished slots / reported missing slots; neither is treated as zero.","未发布格／报告缺失格，均不按零值处理。"],commonLong:["Common valid reference-scored sample for all displayed methods.","全部展示方法共用的有效参考计分样本。"],
  model:["Method","方法"],uniform:["Uniform","均匀分配"],a:["Weight A","权重 A"],b:["Weight B","权重 B"],total:["Common total","共同样本合计"],width:["Deterministic mean width","确定性平均宽度"],weight:["Weight source","权重来源"]
 };
+Object.assign(rcWords,{pairedTitle:["Paired error distribution","配对误差分布"],pairedMap:["Absolute error change vs uniform","相对均匀基准的绝对误差变化"],inspectCell:["Inspect cell","查看网格"],chooseCell:["Select a cell","选择网格"],publishedCell:["Published numeric","已发布数值"],zeroCodeCell:["Published zero code (0)","已发布零值编码（0）"],visualTitle:["Method comparison","方法对照"],spatialTitle:["Spatial comparison","空间对照"],unpublishedCell:["Unpublished / not supplied","未发布 / 未提供"],reportedMissingCell:["Reported missing","报告缺失"],pairedCaption:["Absolute error minus uniform; negative = smaller, positive = larger on scored IDs. Not independent validation.","绝对误差减均匀基准；负值表示共同评分 ID 误差较小，正值较大。并非独立验证。"]});
+let rcVisualKey=null,rcSelectedCell=null;
 const rt=k=>rcWords[k][document.documentElement.lang==="zh-CN"?1:0];
-function chainInvalidate(){++chainGen;chain=null;chainBusy=false;chainError="";chainVerified=false;chainFormOpen=false;q("rcControls").open=true;q("csPrevious").open=true}
+function chainInvalidate(){++chainGen;chain=null;rcVisualKey=null;rcSelectedCell=null;chainBusy=false;chainError="";chainVerified=false;chainFormOpen=false;q("rcControls").open=true;q("csPrevious").open=true}
 function chainReady(){return !!(pinned&&completedPayload&&current?.result?.controlled_benchmark&&!busy&&!chainBusy&&
  current.result.sha256!==pinned.expected_sha256&&JSON.stringify(pinned.payload.reconciliation)===JSON.stringify(completedPayload.reconciliation))}
 function chainCurrent(){return current?.result?.controlled_benchmark&&completedPayload?{payload:completedPayload,expected_sha256:current.result.sha256}:null}
@@ -220,28 +222,49 @@ function renderChain(){
 function chainNode(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function svgNode(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
 function renderChainVisual(r){
- const names=["uniform","a","b"].map(rt),models=r.scenario.models,unit=r.support.agreement.unit,zh=document.documentElement.lang==="zh-CN";
+ const names=["uniform","a","b"].map(rt),models=r.scenario.models,unit=r.support.agreement.unit,zh=document.documentElement.lang==="zh-CN",lang=document.documentElement.lang;
+ if(rcVisualKey!==r.sha256){rcVisualKey=r.sha256;rcSelectedCell=null;q("rcChartMetric").value="mae";q("rcMapMetric").value="signed"}
+ const pairedChart=q("rcChartMetric").value==="paired",pairedMap=q("rcMapMetric").value==="paired";
+ q("rcChartTitle").textContent=rt("visualTitle");q("rcMapTitle").textContent=rt("spatialTitle");
  const mae=models.map(m=>m.reference_metrics?.mae??null),base=mae[0],maxMAE=Math.max(0,...mae.map(v=>v??0));
  const signed=v=>v==null?"—":(v>0?"+":"")+fmt(v);
  q("rcInsight").textContent=base==null?rt("noScore"):zh?"相较均匀法，A 的 MAE "+signed(mae[1]==null?null:mae[1]-base)+"，B "+signed(mae[2]==null?null:mae[2]-base)+"（"+unit+"）。":"MAE vs uniform: A "+signed(mae[1]==null?null:mae[1]-base)+", B "+signed(mae[2]==null?null:mae[2]-base)+" "+unit+".";
- q("rcBars").replaceChildren(...models.map((m,i)=>{let row=chainNode("div"),name=chainNode("span",names[i]),bar=chainNode("progress"),val=chainNode("strong",fmt(mae[i]));row.className="rc-bar";bar.max=maxMAE||1;bar.value=mae[i]??0;bar.setAttribute("aria-label",names[i]+" MAE "+fmt(mae[i]));if(mae[i]==null)bar.hidden=true;row.append(name,bar,val);return row}));
+ if(pairedChart)window.ResearchVisuals.renderPaired(q("rcBars"),r.scenario,names,lang,"pairedAbs","all",id=>selectChainCell(r,id));
+ else{delete q("rcBars").dataset.sampleN;q("rcBars").replaceChildren(...models.map((m,i)=>{let row=chainNode("div"),name=chainNode("span",names[i]),bar=chainNode("progress"),val=chainNode("strong",fmt(mae[i]));row.className="rc-bar";bar.max=maxMAE||1;bar.value=mae[i]??0;bar.setAttribute("aria-label",names[i]+" MAE "+fmt(mae[i]));if(mae[i]==null)bar.hidden=true;row.append(name,bar,val);return row}));}
  const slots=r.support.slots,rows=new Map(r.scenario.rows.map(row=>[row.stable_id,row])),b=r.support.native_scope_bounds;
- const max=Math.max(0,...r.scenario.rows.flatMap(row=>row.errors.map(e=>Math.abs(e?.signed_error??0))));
- const scale=Math.min(210/(b[2]-b[0]),210/(b[3]-b[1])),px=x=>110+(x-(b[0]+b[2])/2)*scale,py=y=>110-(y-(b[1]+b[3])/2)*scale;
+ const value=(row,i)=>row?.errors[i]?(pairedMap?row.errors[i].absolute_error-row.errors[0].absolute_error:row.errors[i].signed_error):null;
+ const max=Math.max(0,...r.scenario.rows.flatMap(row=>row.errors.map((e,i)=>Math.abs(value(row,i)??0))));
+ const select=q("rcCellSelect");select.replaceChildren(new Option(rt("chooseCell"),""),...slots.map(slot=>new Option(slot.slot_id,slot.slot_id)));select.value=rcSelectedCell||"";select.setAttribute("aria-label",rt("inspectCell"));
+ const dx=b[2]-b[0],dy=b[3]-b[1],plotH=Math.max(80,Math.min(220,220*dy/dx)),scale=Math.min(210/dx,(plotH-10)/dy),px=x=>110+(x-(b[0]+b[2])/2)*scale,py=y=>plotH/2-(y-(b[1]+b[3])/2)*scale;
  function color(v){if(v===0||max===0)return "#f6f7f5";const t=Math.abs(v)/max,neutral=[246,247,245],end=v<0?[33,102,172]:[178,71,35];return "rgb("+neutral.map((n,i)=>Math.round(n+(end[i]-n)*t)).join(",")+")"}
  q("rcMaps").replaceChildren(...names.map((name,i)=>{
-  let card=chainNode("figure"),caption=chainNode("figcaption",name),svg=svgNode("svg",{viewBox:"0 0 220 220",role:"img","aria-label":name+" "+rt("mapTitle")});
+  let card=chainNode("figure"),caption=chainNode("figcaption",name),svg=svgNode("svg",{viewBox:"0 0 220 "+plotH,role:"img","aria-label":name+" "+rt(pairedMap?"pairedMap":"mapTitle")});
   let defs=svgNode("defs",{}),pat=svgNode("pattern",{id:"rcMissing"+i,patternUnits:"userSpaceOnUse",width:6,height:6,patternTransform:"rotate(45)"});
   pat.append(svgNode("rect",{width:6,height:6,fill:"#e6eaed"}),svgNode("line",{x1:0,y1:0,x2:0,y2:6,stroke:"#a7b0b6","stroke-width":1.4}));defs.append(pat);svg.append(defs);
-  for(const slot of slots){const row=rows.get(slot.slot_id),e=row?.errors[i]?.signed_error??null,a=slot.native_bounds_xy;
-   const rect=svgNode("rect",{x:px(a[0]),y:py(a[3]),width:(a[2]-a[0])*scale,height:(a[3]-a[1])*scale,fill:e==null?"url(#rcMissing"+i+")":color(e),stroke:"#a5b2b8","stroke-width":.6,"data-slot-id":slot.slot_id,"data-error":e==null?"":e});
+  for(const slot of slots){const row=rows.get(slot.slot_id),e=value(row,i),a=slot.native_bounds_xy;
+   const rect=svgNode("rect",{x:px(a[0]),y:py(a[3]),width:(a[2]-a[0])*scale,height:(a[3]-a[1])*scale,fill:e==null?"url(#rcMissing"+i+")":color(e),stroke:"#a5b2b8","stroke-width":.6,"data-slot-id":slot.slot_id,"data-error":row?.errors[i]?.signed_error??"","data-map-value":e==null?"":e,"data-selected":String(slot.slot_id===rcSelectedCell)});rect.addEventListener("click",()=>selectChainCell(r,slot.slot_id));
    const title=svgNode("title",{});title.textContent=slot.slot_id+" · "+slot.publication_state+" · "+(e==null?rt("missing"):signed(e)+" "+unit);rect.append(title);svg.append(rect)
   }
   card.append(caption,svg);return card
  }));
  q("rcScaleMin").textContent=max===0?"0":signed(-max);q("rcScaleMax").textContent=signed(max);
- q("rcMapCaption").textContent=(zh?"估计值 − 已发布值 · ":"Estimate − published value · ")+unit+" · "+r.support.native_crs+" · "+fmt(b[2]-b[0])+" × "+fmt(b[3]-b[1])+" m · "+(zh?"格网北 ↑ · 中性为 0":"grid N ↑ · neutral = 0");
+ q("rcMapCaption").textContent=(pairedMap?rt("pairedCaption"):(zh?"估计值 − 已发布值":"Estimate − published value"))+" · "+unit+" · "+r.support.native_crs+" · "+fmt(b[2]-b[0])+" × "+fmt(b[3]-b[1])+" m · "+(zh?"中性色 = 0":"neutral = 0");
+ selectChainCell(r,rcSelectedCell);
+
 }
+function selectChainCell(r,id){
+ const slot=r.support.slots.find(c=>c.slot_id===id);
+ rcSelectedCell=slot?.slot_id||null;q("rcCellSelect").value=rcSelectedCell||"";
+ for(const e of q("rcMaps").querySelectorAll("rect[data-slot-id]"))e.dataset.selected=String(e.dataset.slotId===rcSelectedCell);
+ const host=q("rcCellDetail");host.hidden=!slot;if(!slot){host.replaceChildren();return}
+ const lang=document.documentElement.lang,names=["uniform","a","b"].map(rt);
+ window.ResearchVisuals.inspectScenario(host,r.scenario,slot.slot_id,names,lang,"pairedAbs");
+ const text=slot.publication_state==="published_value"?rt("publishedCell"):slot.publication_state==="published_zero_code"?rt("zeroCodeCell"):slot.publication_state==="reported_missing"?rt("reportedMissingCell"):rt("unpublishedCell");
+ const state=chainNode("p",text);state.title=slot.publication_state;state.className="rv-small";host.insertBefore(state,host.children[1]||null);
+}
+q("rcChartMetric").onchange=()=>{if(chain)renderChainVisual(chain.result)};
+q("rcMapMetric").onchange=()=>{if(chain)renderChainVisual(chain.result)};
+q("rcCellSelect").onchange=()=>{if(chain)selectChainCell(chain.result,q("rcCellSelect").value)};
 q("rcEdit").onclick=()=>{chainFormOpen=!chainFormOpen;renderChain();if(chainFormOpen)document.querySelector("#crossScalePanel .cs-form").scrollIntoView({block:"start"});else q("researchChain").scrollIntoView({block:"start"})};
 q("rcPin").onclick=()=>{if(q("rcPin").disabled)return;pinned=chainCurrent();chainInvalidate();renderChain()};
 q("rcClear").onclick=()=>{pinned=null;chainInvalidate();renderChain()};

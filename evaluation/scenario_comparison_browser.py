@@ -80,7 +80,7 @@ def main():
         l("#clearRef").click();l("#confirm").check();l("#run").click();expect(l("#results")).to_be_visible();no=json.loads(download(page,"#evidence",out/"no-reference.json"));assert no["sample"]["reference_scored_n"] is None and no["models"][0]["reference_metrics"] is None
         ctx.close()
         # Restore definitions from actual downloaded evidence and verify exact old source bytes.
-        ctx,page=context();l=page.locator;file(page,model,ref);l("#savedFile").locator("..").locator("summary").click()
+        ctx,page=context();l=page.locator;file(page,model,ref);l("details:has(#savedFile)>summary").click()
         l("#savedFile").set_input_files(out/"evidence.json");expect(l("#restore")).to_be_enabled();l("#restore").click()
         assert not l("#confirm").is_checked() and not l("#refConfirm").is_checked()
         l("#confirm").check();l("#refConfirm").check();l("#verify").click();expect(l("#status")).to_contain_text("recomputed and matched")
