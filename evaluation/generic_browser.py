@@ -92,6 +92,7 @@ def exercise(page, name):
         click("run")
         assert "mapping pending" in loc("#side").inner_text()
     def confirm(row):
+        if loc("#settings").is_hidden():click("focusMap")
         row.locator("select").last.select_option("confirmed")
         if name!="land":
             row.get_by_text("Conditional comparison",exact=True).click()
@@ -179,12 +180,14 @@ def exercise(page, name):
         assert "source mismatch" in loc("#side").inner_text() and not loc("#side textarea").count()
     if name=="forest":
         click("compare")
+        if loc("#settings").is_hidden():click("focusMap")
         loc("#settings > details > summary").click()
         loc("#scope select").first.select_option("zone")
         loc("#scope input").first.fill("0")
         assert "Historical" in loc("#side").inner_text()
         click("run")
         assert loc("#side textarea").input_value()==""
+        if loc("#settings").is_hidden():click("focusMap")
         loc("#rows > details > summary").first.click()
         page.get_by_label("Other unit").fill("m")
         assert "Historical" in loc("#side").inner_text()

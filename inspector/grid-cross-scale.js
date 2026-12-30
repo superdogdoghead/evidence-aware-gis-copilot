@@ -170,10 +170,10 @@ async function run(reopen){if(fileBlocked()||q(reopen?"csVerify":"csRun").disabl
 const rcWords={
  title:["Compare two weights","对照两种权重"],
  researchResult:["RESEARCH RESULTS","科研分析结果"],resultTitle:["Linked method comparison","多方法科研对照"],
- adjust:["Change comparison or verify evidence","调整对照或核验旧证据"],edit:["Edit original inputs","编辑原始输入"],hideEdit:["Hide input settings","收起输入设置"],
- previous:["Single-run map and delivery","单次实验地图及交付"],evidence:["Detailed statistics, sources and evidence","详细统计、来源及证据"],
+ adjust:["Comparison options","对照选项"],edit:["Edit original inputs","编辑原始输入"],hideEdit:["Hide input settings","收起输入设置"],
+ previous:["Single-run experiment","单次实验"],evidence:["Details & evidence","详细证据"],
  maeTitle:["Mean absolute error (MAE)","平均绝对误差（MAE）"],mapTitle:["Spatial signed error · shared scale","空间有符号误差 · 统一色标"],
- commonLegend:["Same numeric sample; bars start at zero.","同一计分样本，柱状图从零开始。"],missing:["Not scored","未计分"], noScore:["No common numeric reference sample.","没有共同有效参考样本。"],
+ commonLegend:["Common sample · zero baseline","同一计分样本 · 零起点"],missing:["Not scored","未计分"], noScore:["No common numeric reference sample.","没有共同有效参考样本。"],
  rangeShort:["Deterministic widths, not probability intervals","确定性范围宽度（非概率区间）"],
 
  hint:["Keep the first completed experiment, change only the weight data and run again. Compare in place without exporting or editing CSV.","保留首次已计算结果，仅更换权重并再次运行；在此直接对照，不必导出或编辑 CSV。"],
@@ -190,7 +190,7 @@ const rcWords={
  saved:["Saved chain selected; select Verify to check exact current sources.","已选择旧证据，点击核验以核对当前原件。"],
  sameSource:["Same-source, not independent validation. Missing ≠ zero.","同源对照，非独立验证；缺失不等于零。"],
  download:["Download research ZIP","下载科研复现包"],share:["Two original parent packages, comparison evidence and optional ranges; review derived data before sharing. Raw files remain separate.","包含两个父科研包、对照证据及可选范围；分享前审查衍生数据，原件另存。"],
- expected:["Expected slots","应有槽位"],published:["Published slots","发布槽位"],unpublished:["Unpublished / reported missing","未发布 / 报告缺失"],common:["Common scored","共同评分样本"],
+ expected:["Expected","应有"],published:["Published","已发布"],unpublished:["Unpublished / missing","未发布 / 缺失"],common:["Scored","计分"],expectedLong:["All expected slots in the declared extent.","声明范围内全部应有格。"],publishedLong:["Published numeric slots, including published zero.","已发布的数值格，含发布的零值。"],unpublishedLong:["Unpublished slots / reported missing slots; neither is treated as zero.","未发布格／报告缺失格，均不按零值处理。"],commonLong:["Common valid reference-scored sample for all displayed methods.","全部展示方法共用的有效参考计分样本。"],
  model:["Method","方法"],uniform:["Uniform","均匀分配"],a:["Weight A","权重 A"],b:["Weight B","权重 B"],total:["Common total","共同样本合计"],width:["Deterministic mean width","确定性平均宽度"],weight:["Weight source","权重来源"]
 };
 const rt=k=>rcWords[k][document.documentElement.lang==="zh-CN"?1:0];
@@ -210,7 +210,7 @@ function renderChain(){
  q("rcKicker").hidden=!chain;q("rcEdit").hidden=!chain;q("rcEdit").textContent=rt(chainFormOpen?"hideEdit":"edit");q("rcEdit").setAttribute("aria-expanded",String(chainFormOpen));q("rcTitle").textContent=rt(chain?"resultTitle":"title");
  if(!chain)return;
  const r=chain.result,tot=r.support.totals,s=r.scenario.sample;
- const cards=q("rcCounts");cards.replaceChildren();for(const [k,v] of [["expected",tot.expected],["published",tot.published],["unpublished",tot.unpublished+" / "+tot.reported_missing],["common",s.reference_scored_n]]){let el=document.createElement("div"),x=document.createElement("span"),y=document.createElement("strong");x.textContent=rt(k);y.textContent=v;el.append(x,y);cards.append(el)}
+ const cards=q("rcCounts");cards.replaceChildren();for(const [k,v] of [["expected",tot.expected],["published",tot.published],["unpublished",tot.unpublished+" / "+tot.reported_missing],["common",s.reference_scored_n]]){let el=document.createElement("details"),sum=document.createElement("summary"),x=document.createElement("span"),y=document.createElement("strong"),d=document.createElement("p");x.textContent=rt(k);y.textContent=v;d.textContent=rt(k+"Long");sum.append(y,x);el.append(sum,d);cards.append(el)}
  table(q("rcMethods"),[rt("model"),rt("total"),"MAE","RMSE","MARE"],r.scenario.models.map((m,i)=>[rt(["uniform","a","b"][i]),fmt(m.common_total),fmt(m.reference_metrics.mae),fmt(m.reference_metrics.rmse),pct(m.reference_metrics.mean_absolute_relative_error)]));
  q("rcRange").hidden=!r.interval;q("rcRange").textContent=r.interval?rt("rangeShort")+": "+r.interval.methods.map((m,i)=>rt(["a","b"][i])+" "+fmt(m.mean_width_common)).join(" / "):"";
  renderChainVisual(r);

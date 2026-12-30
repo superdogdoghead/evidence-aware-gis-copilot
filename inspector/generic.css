@@ -274,3 +274,21 @@ article{overflow-y:auto}
  main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) #count{flex-basis:100%}
  main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) .queue-navigation strong{flex-basis:100%}
 }
+
+/* Result dock: map + review are the default, with parameters on demand. */
+main.map-focused>aside:first-child{display:none!important}
+@media(min-width:1001px){main.map-focused:not(.threshold-mode){grid-template-columns:minmax(0,1fr) clamp(295px,25vw,390px)}}
+@media(max-width:1000px){main.map-focused:not(.threshold-mode){grid-template-columns:minmax(0,1fr)}main.map-focused #focusMap{display:inline-block}main:not(.threshold-mode) #focusMap:not([hidden]){display:inline-block}}
+.review-overview-card{transition:background .12s,border .12s}
+.review-overview-card:hover{background:#e7f2ef;border-color:#8fbcb4}
+.review-overview-note{font-size:11px;text-align:right}
+#side .quality-brief{margin:5px 0;padding:4px 7px}
+#side .quality-brief summary{font-size:12px}
+#side .case-summary{padding:7px 9px;margin:6px 0}
+#side .case-summary strong{font-size:13px}
+#side>h2{font-size:16px;margin-bottom:6px}
+#side>h3{font-size:13px;margin:10px 0 4px}
+#side>p{font-size:12px;margin:4px 0}
+#side>details{margin:3px 0}
+#side #preflightPanel:not([open])>summary{font-size:12px;color:#235d59}
+@media(min-width:1101px) and (max-height:850px){main.map-focused:not(.threshold-mode) article:has(#reviewOverview:not([hidden])){grid-template-columns:minmax(195px,30%) minmax(0,1fr)}}

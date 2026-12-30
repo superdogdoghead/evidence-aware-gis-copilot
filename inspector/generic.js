@@ -150,6 +150,7 @@ async function run(fn) {
   finally { document.body.inert = false; }
 }
 function page(name) {
+  const oldScreen=screen;
   screen = name;
   for (const key of ["import","explore","compare","deliver"]) $(key).setAttribute("aria-current",key===name);
   $("sources").hidden = name!=="import";
@@ -162,6 +163,7 @@ function page(name) {
   $("reviewOverlayLabel").hidden = !view?.project || name==="explore";
   $("focusMap").hidden = !view?.project || name!=="compare";
   if (name!=="compare") setMapFocus(false);
+  else if(oldScreen!=="compare"&&view?.project&&!stale)setMapFocus(true);
   $("rebind").hidden = !savedText;
   if (name==="import" && !view?.project) {
     showWelcomeEvidence();
@@ -648,7 +650,7 @@ function renderReviewOverview(all) {
       else if(first) locateCase(false);
     };
   }
-  const note=node(box,"p",stale?"Historical results · recompute to resume review":"Spatial cues include unresolved geometry relationships; no-candidate records are a subset, not known errors.");
+  const note=node(box,"p",stale?"Historical results · recompute to resume review":I18N.pair("Review cues ≠ confirmed errors","复核线索 ≠ 已确认错误"));
   note.className="review-overview-note";
   renderReviewGuide();
 }
@@ -659,7 +661,7 @@ function renderReviewGuide() {
   const recorded=Boolean(selectedCase && p.reviews[selectedCase.id]);
   const inspectingCue=Boolean(selectedCase && isSpatialReviewCue(selectedCase) && $("filterRelation").value!=="all");
   const mode=stale?"historic":!all.length?"empty":cues.length&&!inspectingCue&&!recorded?"cues":recorded?"next":inspectingCue?"record":"noCues";
-  const guidance={historic:"Historical evidence only. Rebind the original sources or recompute before reviewing.",empty:"No open case. Check the study area or scope.",cues:"Review unresolved geometry first. Then confirm field definitions before attribute comparison.",record:"Open candidate details and record what still needs investigation.",next:"Check attribute readiness, or save the review and export evidence for follow-up.",noCues:"Review a selected case, or check attribute readiness. No spatial cues does not prove equivalence."};
+  const guidance={historic:"Historical evidence only. Rebind the original sources or recompute before reviewing.",empty:"No open case. Check the study area or scope.",cues:I18N.pair("Start with review cues.","先复核空间线索。"),record:I18N.pair("Inspect and record a decision.","检查候选并记录判断。"),next:I18N.pair("Review attributes or export.","核对属性或交付。"),noCues:I18N.pair("No cues ≠ equivalence.","无线索 ≠ 等价。")};
   I18N.set($("guideNote"),guidance[mode]);
   I18N.set($("guideSpatial"),mode==="cues"?"Open review cues":mode==="empty"?"Review setup":"Review current case");
   $("guideSpatial").disabled=Boolean(stale);$("guideAttributes").disabled=Boolean(stale)||!view.preflight;$("guideDeliver").disabled=Boolean(stale);
@@ -676,7 +678,7 @@ function setMapFocus(focus) {
   const main=document.querySelector("main");
   main.classList.toggle("map-focused",focus);
   $("focusMap").setAttribute("aria-pressed",focus);
-  I18N.set($("focusMap"),focus?"Show settings":"Focus map");
+  I18N.set($("focusMap"),focus?I18N.pair("Edit setup","编辑设置"):I18N.pair("Hide setup","收起设置"));
   map?.drawSoon();
 }
 function matchesFilter(c) {
@@ -753,7 +755,7 @@ function renderPreflightPanel(parent, pf) {
         ? pf.summary.conditionally_comparable_mappings + " conditionally comparable (" + pf.summary.expected_comparable_evaluations + " evals)"
         : "0 comparable · N/A"));
   wrap.id = "preflightPanel";
-  wrap.open = !stale && (pf.readiness.length > 0 || view.project.snapshot.result.facts.length === 0);
+  wrap.open = false;
 
   const box = node(wrap, "div");
   box.className = "summary-box";
@@ -866,9 +868,7 @@ function renderSelectedReview(panel, p, s, r) {
   const c=r.cases.find(x=>x.id===selected);
   node(panel,"h2",I18N.pair("Selected case · "+c.relation.replaceAll("_"," "),"选中案例 · "+I18N.code(c.relation.replaceAll("_"," "))));
   const identity=node(panel,"small",selected,true);identity.className="case-id";
-  node(panel,"p",c.relation==="no_candidate"
-    ? "No spatial candidate · does not prove missing data"
-    : "Spatial correspondence candidate · geometric overlap does not establish entity identity");
+  node(panel,"p",c.relation==="no_candidate"?I18N.pair("No candidate ≠ missing data","无候选 ≠ 数据缺失"):I18N.pair("Candidate ≠ verified identity","候选 ≠ 已核验身份"));
   if (c.warnings.length) node(panel,"strong",I18N.pair(c.warnings.map(x=>x.replaceAll("_"," ")).join(" · "),c.warnings.map(x=>I18N.code(x.replaceAll("_"," "))).join(" · ")));
   const edges=r.intersections.filter(edge=>slots.some(slot=>c.members[slot].includes(edge[slot])));
   const inside=edges.filter(edge=>edge.accepted && slots.every(slot=>c.members[slot].includes(edge[slot])));
@@ -882,9 +882,9 @@ function renderSelectedReview(panel, p, s, r) {
       const cell=node(grid,"div");node(cell,"small",label);node(cell,"b",value);
     }
   } else {
-    node(summary,"p",inside.length+" accepted internal pair(s) · no single-pair IoU for this case.");
+    node(summary,"p",I18N.pair(inside.length+" accepted pairs · no single-pair IoU",inside.length+" 个通过阈值的候选对 · 无单对 IoU"));
   }
-  node(summary,"small","Compare original footprints; geometric overlap does not establish entity identity.");
+
   const overlap=details(panel,"Overlap & members");
   const pairText=(en,zh)=>I18N.pair(en,zh);
   const sourceName=slot=>{
@@ -936,7 +936,7 @@ function renderSelectedReview(panel, p, s, r) {
   }
   state.onchange=record;
   note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
-  node(panel,"small","Review does not establish scientific correctness.");
+
   if (historicalReviews.length) {
     dump(panel,"Historical reviews (previous snapshots · read-only)",historicalReviews);
   }
@@ -955,14 +955,14 @@ function evidence() {
   }
   renderSelectedReview(panel,p,s,r);
   if(selected) {
-    const brief=node(panel,"div");brief.className="quality-brief";
-    if(r.summary.attribute_comparison?.mapping_count===0) node(brief,"strong","Geometry-only mode · Attributes not compared.");
+    if(r.summary.attribute_comparison?.mapping_count===0)node(panel,"small","Geometry-only mode · Attributes not compared.");
+    const brief=details(panel,I18N.pair("Interpretation & limits","解释与限制"));brief.className="quality-brief";
     const aoi=r.summary.spatial_summary?.aoi;
     if(aoi) node(brief,"p",I18N.pair("Common study area (AOI): "+aoi.source_name,"共同研究区域（AOI）："+aoi.source_name));
     node(brief,"small","Threshold correspondence proportions are not entity match accuracy. No-candidate records are not proof of missing data.");
+    node(brief,"small","Review does not establish scientific correctness.");
   }
-  const analysis=node(panel,"section");analysis.className="analysis-capabilities quality-brief";
-  node(analysis,"strong",I18N.pair("What you can analyse now","当前可以分析什么"));
+  const analysis=details(panel,I18N.pair("Analysis guide","分析指南"));analysis.className="analysis-capabilities quality-brief";
   const dataStats=r.summary.spatial_summary;
   if(dataStats) node(analysis,"p",I18N.pair("Spatial structure · "+dataStats.pairs.threshold_candidates+" threshold candidate pairs; review overlap, area differences and 1:1 / 1:N / N:M relations.", "空间结构 · "+dataStats.pairs.threshold_candidates+" 个阈值候选对，可复核重叠、面积差及一对一／一对多／多对多关系。"));
   const mappings=r.summary.attribute_comparison?.mapping_count||0;
@@ -1118,7 +1118,7 @@ function accept(data, opts=false) {
   } else {
     listOffset = 0;
   }
-  cases(false); evidence(); draw();
+  cases(false); evidence(); if(!stale)setMapFocus(true);draw();
   const sum=p.snapshot.result.summary, sp=sum.spatial_summary;
   const geomText = sp
     ? sp.pairs.threshold_candidates+" candidate pairs · "+sp.components.total_with_candidates+" candidate components · "+sp.cases.no_candidate_records+" no candidate"
@@ -1357,7 +1357,7 @@ $("referenceFile").onchange=async()=>{
     referenceStatus();map.drawSoon();
   } catch(e){clearReference();message(e.message,true);}
 };
-$("focusMap").onclick=()=>{setMapFocus($("focusMap").getAttribute("aria-pressed")!=="true"); if(view?.map?.bounds) map.fit(view.map.bounds,40);};
+$("focusMap").onclick=()=>{setMapFocus($("focusMap").getAttribute("aria-pressed")!=="true");if(view?.map?.bounds&&!selected)map.fit(view.map.bounds,40);};
 $("fit").onclick=()=>map.fit(view.map.bounds,40);
 $("plus").onclick=()=>map.zoom(1.5);
 $("minus").onclick=()=>map.zoom(1/1.5);

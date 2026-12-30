@@ -192,7 +192,9 @@ def main():
         # Deliberately authored objective survives the synthetic-to-real transition.
         context,page=new_page(browser,new)
         l=page.locator
-        click(page,"demo");l("#objective").fill("User-owned cross-layer research question")
+        click(page,"demo")
+        if not l("#objective").is_visible(): click(page,"focusMap")
+        l("#objective").fill("User-owned cross-layer research question")
         click(page,"import")
         for i,f in enumerate(files):attach(page,i,f)
         click(page,"checkSpatial")
