@@ -15,8 +15,8 @@ Review cues first|优先复核线索
 ← Previous unresolved|← 上一待处理
 Next unresolved →|下一待处理 →
 Threshold comparison results|阈值比较结果
-Download review evidence ZIP|下载复核证据 ZIP
-Project, evidence and Markdown: all cases. GIS layers and CSV: selected export scope. Includes geometries and review history; no original source files.|项目、证据及 Markdown：全部案例。GIS 图层及 CSV：所选范围。包含几何和复核历史，不含原始源文件。
+Download QGIS + evidence ZIP|下载 QGIS 与证据 ZIP
+Extract and open review.qgs in QGIS. GIS layers: selected scope; evidence and notes: all cases. Includes original geometries, no original source files.|解压后用 QGIS 打开 review.qgs。GIS 图层：所选范围；证据及备注：全部案例。包含原始几何，不含原始源文件。
 Threshold sensitivity|阈值敏感性
 Replace the remaining synthetic layer before comparing your own data|比较真实数据前，请替换剩余的合成图层
 Same sources and scope. Minimum intersection area is fixed. Candidate if area passes AND (IoU passes OR both coverage limits pass).|固定数据、范围和最小相交面积。候选须通过面积门槛，且通过 IoU 或同时满足两个覆盖率门槛。

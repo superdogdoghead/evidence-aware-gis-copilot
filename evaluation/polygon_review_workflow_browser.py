@@ -164,7 +164,7 @@ def main():
             m=json.loads(z.read("manifest.json"))
             assert m["snapshot_sha256"]==old_sha and m["project_scope"]=="all_cases"
             assert m["gis_export_scope"]=="filtered" and m["gis_counts"]["cases"]==50
-            assert len(z.namelist())==8 and not m["original_source_file_bytes_included"]
+            assert len(z.namelist())==9 and not m["original_source_file_bytes_included"]
             for name,v in m["files"].items():assert sha(z.read(name))==v["sha256"]
             pr=json.loads(z.read("project.json"))
             assert len(pr["snapshot"]["result"]["cases"])==57

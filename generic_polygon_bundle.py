@@ -7,6 +7,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from generic_export import export_review_csv, export_review_gpkg
 from generic_foundation import canonical
 from generic_snapshot import MODE, markdown, require
+from generic_qgis_project import portable_qgis_project
 
 SCHEMA = "polygon-review-bundle/1"
 # Fixed archive/SQLite metadata makes identical exports reproducible; it is NOT
@@ -31,6 +32,7 @@ def build_polygon_bundle(bundles, p, *, scope="all", case_ids=None):
         "evidence.json": json.dumps(evidence, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8"),
         "report.md": markdown(p).encode("utf-8"),
         "gis/review-layers.gpkg": gpkg,
+        "review.qgs": portable_qgis_project(gpkg, snapshot, counts),
         "gis/review-features.csv": csv["features_csv"].encode("utf-8"),
         "gis/candidate-pairs.csv": csv["pairs_csv"].encode("utf-8"),
         "README.txt": (
@@ -38,12 +40,17 @@ def build_polygon_bundle(bundles, p, *, scope="all", case_ids=None):
             "Full project, evidence and Markdown include ALL cases, raw compared observations, review notes and history. "
             "GIS files alone use the declared GIS export scope. They include original valid geometries, IDs, notes and pair relations, "
             "not unrelated source attributes or original source file bytes. Inspect all files before sharing. "
+            "Source permissions and attribution must be checked before redistribution; this ZIP does not grant data rights. "
             "The 1980 archive and GeoPackage timestamps are fixed reproducibility metadata, NOT acquisition or review times.\n"
+            "Extract the entire ZIP, open review.qgs in QGIS 3.40 (tested version). The relative GIS path must remain intact. "
+            "Primary solid / comparison dashed; colors show review state or geometry cue, not confidence or attribute-conflict status. "
+            "For full evidence, see evidence.json, report.md and project.json beside the QGIS project. "
+            "解压完整 ZIP，在 QGIS 中打开 review.qgs；主图层实线、对比图层虚线。颜色代表复核状态或几何警示，不代表准确率或属性冲突。\n"
             "Reopen project.json and rebind the original source files to restore current evidence. "
             "Hashes check integrity, not scientific truth. Geometric candidates are not verified real-world entity identities. "
             "No-candidate records do not establish missing data.\n"
             "完整项目、证据及 Markdown 包含全部案例、原始比较观测、复核备注及历史；仅 GIS 文件受所选导出范围限制。"
-            "GIS 文件包含有效原始几何及复核字段，不包含无关属性或完整原始源文件字节。分享前请检查敏感内容。"
+            "GIS 文件包含有效原始几何及复核字段，不包含无关属性或完整原始源文件字节。分享前请检查敏感内容、源数据授权及署名要求。"
             "1980 时间戳是固定的可复现元数据，并非采集或复核时间。重新打开 project.json 并绑定原始数据以恢复当前证据。\n"
         ).encode("utf-8"),
     }
@@ -51,6 +58,7 @@ def build_polygon_bundle(bundles, p, *, scope="all", case_ids=None):
         "schema": SCHEMA, "snapshot_sha256": snapshot["sha256"],
         "project_sha256": p["sha256"], "project_scope": "all_cases",
         "gis_export_scope": scope, "gis_counts": counts,
+        "qgis_project": "review.qgs",
         "sources": snapshot["result"]["metadata"]["sources"],
         "fixed_metadata_timestamp_utc": FIXED_TIME,
         "contains_sensitive_possible": ["raw compared observations", "review notes and history", "source identities", "derived original geometries"],

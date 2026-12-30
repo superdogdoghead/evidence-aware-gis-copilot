@@ -9,6 +9,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
+import xml.etree.ElementTree as ET
 
 from generic_example import example
 from generic_polygon_bundle import build_polygon_bundle
@@ -30,13 +31,18 @@ class PolygonBundleTests(unittest.TestCase):
         self.assertEqual(raw, build_polygon_bundle(self.bundles, self.p, scope="filtered", case_ids=self.ids[:1])[0])
         self.assertEqual(counts["cases"], 1)
         with ZipFile(io.BytesIO(raw)) as z:
-            self.assertEqual(len(z.namelist()), 8)
+            self.assertEqual(len(z.namelist()), 9)
             m = json.loads(z.read("manifest.json"))
             self.assertEqual(m["project_scope"], "all_cases")
             self.assertEqual(m["gis_export_scope"], "filtered")
             self.assertEqual(m["snapshot_sha256"], self.p["snapshot"]["sha256"])
             self.assertEqual(m["gis_counts"], counts)
             self.assertFalse(m["original_source_file_bytes_included"])
+            self.assertEqual(m["qgis_project"], "review.qgs")
+            qgs=ET.fromstring(z.read("review.qgs"))
+            self.assertEqual(len(qgs.findall("projectlayers/maplayer")),4)
+            self.assertTrue(all(n.text.startswith("./gis/review-layers.gpkg|layername=") for n in qgs.findall(".//datasource")))
+            self.assertEqual(len(qgs.findall("relations/relation")),2)
             for name, info in m["files"].items():
                 self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(), info["sha256"])
                 self.assertEqual(len(z.read(name)), info["bytes"])
@@ -61,6 +67,9 @@ class PolygonBundleTests(unittest.TestCase):
         raw, counts = build_polygon_bundle(self.bundles, self.p, scope="filtered", case_ids=[])
         self.assertEqual(counts["cases"], 0)
         self.assertTrue(raw)
+        with ZipFile(io.BytesIO(raw)) as z:
+            qgs=ET.fromstring(z.read("review.qgs"))
+            self.assertIsNone(qgs.find("ProjectViewSettings/DefaultViewExtent"))
         with self.assertRaises(ValueError):
             build_polygon_bundle(self.bundles, self.p, scope="filtered", case_ids=["not-a-case"])
 

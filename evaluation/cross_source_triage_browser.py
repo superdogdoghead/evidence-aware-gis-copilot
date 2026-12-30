@@ -144,6 +144,8 @@ def main():
   c=context(new);_,pg=opened(c,new,actual);assert pg.evaluate("view.project.snapshot.sha256")==old_sha
   real=check(pg,actual,False);expect(pg.locator("#mapLocation")).not_to_contain_text("Locating",timeout=10000);pg.screenshot(path=out/"nyc-triage-en.png")
   pg.locator('[data-triage="triage_comparison"]').click();assert "0 primary" in pg.locator("#side .case-summary").inner_text()
+  pg.locator("#deliver").click();pg.locator("#exportScope").select_option("all")
+  download(pg,"#exportBundle",out/"nyc-all.zip");pg.screenshot(path=out/"nyc-qgis-delivery-en.png")
   report.update(nyc_snapshot=old_sha,nyc_groups=real,baseline_clicks_to_comparison_unpaired=clicks,new_clicks_to_comparison_unpaired=1)
   c.close()
   c=context(base);_,old=opened(c,base,synthetic);setup_attributes(old);old_sha=old.evaluate("view.project.snapshot.sha256");old_facts=old.evaluate("view.project.snapshot.result.facts")
@@ -189,6 +191,10 @@ def main():
   pg.set_viewport_size({"width":1440,"height":920});pg.locator("#language").select_option("en")
   pg.locator("#deliver").click();pg.locator("#exportScope").select_option("filtered")
   raw=download(pg,"#exportBundle",out/"triage-filtered.zip")
+  pg.locator("#exportScope").select_option("all");download(pg,"#exportBundle",out/"triage-all.zip");pg.locator("#exportScope").select_option("filtered")
+  pg.locator("#language").select_option("zh-CN");pg.screenshot(path=out/"synthetic-qgis-delivery-zh.png")
+  pg.set_viewport_size({"width":390,"height":844});assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1");pg.locator("#exportBundle").scroll_into_view_if_needed();pg.screenshot(path=out/"qgis-delivery-mobile-zh.png")
+  pg.set_viewport_size({"width":1440,"height":920});pg.locator("#language").select_option("en")
   with zipfile.ZipFile(io.BytesIO(raw)) as z:
    manifest=json.loads(z.read("manifest.json"));proj=json.loads(z.read("project.json"));assert proj["snapshot"]["sha256"]==old_sha
    assert manifest["gis_counts"]["cases"]==2 and len(proj["snapshot"]["result"]["cases"])>2
