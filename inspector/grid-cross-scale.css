@@ -17,3 +17,14 @@
 #csBundleDelivery {margin: .9rem 0; padding:.8rem;border:1px solid #9abbb3;border-radius:10px;background:#f5faf8;}
 #csBundleDelivery p {margin:.35rem 0;}
 @media (max-width:680px) {.rw-steps {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.chain-panel{margin:1rem 0;padding:16px;border:1px solid #9cc4c1;border-radius:12px;background:#f6fbfb;min-width:0}
+.chain-panel h3{margin:0 0 6px;font-size:1.08rem;color:#174e50}
+.chain-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chain-source{overflow-wrap:anywhere;white-space:normal}
+.chain-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0}
+.chain-counts>div{background:white;border:1px solid #d6e5e5;padding:8px 10px;border-radius:8px;display:grid;gap:4px}
+.chain-counts strong{font-size:1.15rem;color:#163d40}.chain-counts span{font-size:.8rem;color:#4f6970}
+#rcSecond label{display:flex;align-items:flex-start;gap:6px;margin:8px 0}
+#rcSecond input[type=checkbox]{width:auto;margin:3px 0 0}
+#rcStatus{overflow-wrap:anywhere}.chain-panel [hidden]{display:none!important}

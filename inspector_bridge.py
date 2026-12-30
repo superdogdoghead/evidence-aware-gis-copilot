@@ -373,6 +373,11 @@ class Handler(BaseHTTPRequestHandler):
             from generic_scenario_comparison import reopen
             if set(value) != {"raw","config","reference_raw","evidence"}: raise ValueError("Original scenario inputs and saved evidence required")
             return reopen(**value)
+        if path == "/api/grid-research-chain":
+            from generic_research_chain import compare
+            if set(value) != {"a","b","sensitivity","evidence"}:
+                raise ValueError("Original parent inputs, fingerprints and explicit range choice required")
+            return compare(**value)
         if path == "/api/grid-controlled-benchmark":
             from generic_controlled_grid_benchmark import run_controlled
             from generic_research_bundle import with_bundle
