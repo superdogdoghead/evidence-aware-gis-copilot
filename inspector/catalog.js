@@ -16,7 +16,7 @@ connected|连贯工作流
 gridGuide|统计格网参考点 → 区域总量
 gridGuideDesc|按已知规范重建格网面，直接复用已核验的支撑，再用面积、面权重或原生栅格权重分配；双法使用同一观测目标评估。
 startGrid|开始格网分配 →
-crossGuide|粗细格网核对与方法验证
+crossGuide|科研工作流：多尺度方法对照
 crossGuideDesc|本地裁剪原始统计 CSV/ZIP、明确对齐格网，对发布格进行面积及栅格权重法对照；官方粗总量只对账。
 startCross|开始跨尺度受控实验 →
 tools|全部分析工作区

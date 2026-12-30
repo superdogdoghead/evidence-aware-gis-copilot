@@ -134,7 +134,7 @@ function sync(){
  if(!current?.result?.paired_import)q("csMapMode").value="publication";
  localize();q("csRun").textContent=t(connected?"connectedRun":"run");q("csControlledArtifacts").hidden=!current?.result?.controlled_benchmark;q("csRunBadge").hidden=!current?.result?.controlled_benchmark;
  for(const id of ["csAllocationJSON","csPairedJSON","csSourceGeo","csTargetGeo","csObservationCSV"])q(id).disabled=!current?.result?.controlled_benchmark||busy;
- if(current)render();else{let c=q("csMap"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);["csTotals","csTable","csMetrics","csLegend","csHash","csSelected"].forEach(x=>q(x).replaceChildren())}
+ window.ResearchWorkflowSync?.({fine:!!key,ready:ok&&connected,blocked:fileBlocked()||phase==="blocked",current:!!current?.result?.controlled_benchmark,busy,stale:phase==="stale",bundle:!!current?.research_bundle_base64&&!busy,error:current?.research_bundle_error}); if(current)render();else{let c=q("csMap"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);["csTotals","csTable","csMetrics","csLegend","csHash","csSelected"].forEach(x=>q(x).replaceChildren())}
 }
 window.CrossScaleSync=sync;
 window.CrossScaleProjectEvidence=()=>current?.result?.controlled_benchmark?current:null;

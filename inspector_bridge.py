@@ -42,7 +42,7 @@ FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
-FILES.update({"/grid-reference.js": ("grid-reference.js", "text/javascript"), "/grid-project.js": ("grid-project.js", "text/javascript"), "/grid-clip.js": ("grid-clip.js", "text/javascript"), "/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
+FILES.update({"/research-workflow.js": ("research-workflow.js", "text/javascript"), "/grid-reference.js": ("grid-reference.js", "text/javascript"), "/grid-project.js": ("grid-project.js", "text/javascript"), "/grid-clip.js": ("grid-clip.js", "text/javascript"), "/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
 FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
               "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
 PREVIEW_SECONDS = 180
@@ -357,12 +357,14 @@ class Handler(BaseHTTPRequestHandler):
             return reopen_workflow(value["payload"], value["evidence"])
         if path == "/api/grid-controlled-benchmark":
             from generic_controlled_grid_benchmark import run_controlled
-            return run_controlled(**value)
+            from generic_research_bundle import with_bundle
+            return with_bundle(run_controlled(**value))
         if path == "/api/grid-controlled-benchmark-reopen":
             from generic_controlled_grid_benchmark import reopen_controlled
             if set(value) != {"payload","evidence"}:
                 raise ValueError("Original controlled inputs and saved evidence required")
-            return reopen_controlled(value["payload"],value["evidence"])
+            from generic_research_bundle import with_bundle
+            return with_bundle(reopen_controlled(value["payload"],value["evidence"]))
         if path == "/api/grid-cross-scale":
             from generic_grid_cross_scale import reconcile
             return reconcile(**value)

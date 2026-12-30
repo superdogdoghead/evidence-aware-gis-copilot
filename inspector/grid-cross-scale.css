@@ -2,3 +2,18 @@
 #csFileStates>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin:6px 0;overflow-wrap:anywhere}#csFileStates span{flex:1;min-width:0}#csFileStates .cs-file-error{color:#8e2d18;background:#fff0e8;padding:6px;border-radius:4px}
 
 #csRefStatus,#csMapBounds,#projectStatus,#clipStatus{overflow-wrap:anywhere}#projectHost label,#clipHost label{display:block;margin:6px 0}#projectHost small{display:block;overflow-wrap:anywhere}#csReferenceLayer input:not([type=checkbox]){max-width:100%;width:100%;min-width:0}#clipHost input:not([type=checkbox]),#clipHost select{max-width:100%;width:100%}#clipHost button,#projectHost button{margin:4px 4px 4px 0}
+
+/* Compact step status only on the existing guided cross-scale route. */
+#researchWorkflow { margin: 0 0 1rem; padding: 1rem; border: 1px solid #cbd9df; border-radius: 12px; background: #f5faf9; }
+#researchWorkflow[hidden] {display:none;}
+#researchWorkflow h2 {margin:0 0 .35rem;font-size:1.15rem;}
+#researchWorkflow p {margin:.3rem 0 .75rem;}
+.rw-steps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;list-style:none;padding:0;margin:0;}
+.rw-steps li {border-radius:8px;border:1px solid #d5e0e5;background:white;padding:.65rem;min-width:0;}
+.rw-steps a {display:block;font-weight:650;color:#234957;text-decoration:none;}
+.rw-steps small {display:inline-block;margin-top:.35rem;padding:.15rem .4rem;border-radius:4px;background:#edf0f2;color:#43515d;font-weight:650;}
+.rw-steps small[data-state=done], .rw-steps small[data-state=confirmed], .rw-steps small[data-state=ready] {background:#d9efe4;color:#205a45;}
+.rw-steps small[data-state=blocked], .rw-steps small[data-state=stale] {background:#f8e6d9;color:#864c24;}
+#csBundleDelivery {margin: .9rem 0; padding:.8rem;border:1px solid #9abbb3;border-radius:10px;background:#f5faf8;}
+#csBundleDelivery p {margin:.35rem 0;}
+@media (max-width:680px) {.rw-steps {grid-template-columns:repeat(2,minmax(0,1fr));}}
