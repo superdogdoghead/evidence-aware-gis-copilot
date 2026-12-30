@@ -1,6 +1,8 @@
 "use strict";
 const zh=Object.fromEntries(`local|本地计算
 projectEntry|项目工作台
+healthTitle|先检查数据
+healthLead|坐标系 · 几何 · 字段 · 稳定 ID · 范围
 caseKicker|科研案例 · 需要本地原件
 caseTitle|弗伦斯堡：空间证据与方法对比
 caseDesc|使用精确归档原件运行真实普查格网实验。

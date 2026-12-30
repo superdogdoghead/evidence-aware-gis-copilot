@@ -17,6 +17,20 @@ Object.assign(words,{
  popup:["Task opened. Record point results with notes or polygon fingerprints; full evidence remains available inside the task.","\u5df2\u6253\u5f00\u4efb\u52a1\u3002\u8bb0\u5f55\u70b9\u9762\u7ed3\u679c\u548c\u5907\u6ce8\u6216\u9762\u9762\u6307\u7eb9\uff0c\u4efb\u52a1\u5185\u4ecd\u53ef\u5bfc\u51fa\u5b8c\u6574\u8bc1\u636e\u3002"],
  compareRuns:["Compare recorded experiments","\u6bd4\u8f83\u5df2\u8bb0\u5f55\u7684\u5b9e\u9a8c"],replay:["Replay & inspect","\u91cd\u73b0\u4e0e\u67e5\u770b"],replayed:["Recomputed in this session","\u672c\u6b21\u7ed3\u679c\u5df2\u91cd\u7b97"],replayPending:["Recomputing from original files...","\u6b63\u4ece\u539f\u4ef6\u91cd\u7b97..."],replayFailed:["Replay failed: ","\u91cd\u73b0\u5931\u8d25\uff1a"],notes:["Saved notes","\u5df2\u4fdd\u5b58\u5907\u6ce8"],radius:["Radius","\u534a\u5f84"],semantics:["Point semantics","\u70b9\u8bed\u4e49"],compareEmpty:["Record two point runs using the same ordered sources and software.","\u8bf7\u8bb0\u5f55\u4e24\u6b21\u76f8\u540c\u539f\u4ef6\u548c\u8f6f\u4ef6\u7248\u672c\u7684\u70b9\u9762\u5b9e\u9a8c\u3002"],before:["Before","\u6bd4\u8f83\u57fa\u51c6"],after:["After","\u6bd4\u8f83\u65b9\u6848"],changedCategory:["Points changed category","\u5206\u7c7b\u53d8\u5316\u7684\u70b9"],transition:["Category changes","\u5206\u7c7b\u8f6c\u6362"],noChange:["No category changes","\u65e0\u5206\u7c7b\u53d8\u5316"],noParam:["No computational setting changes","\u8ba1\u7b97\u8bbe\u7f6e\u672a\u53d8"],sameInput:["Same ordered original files and analysis software","\u76f8\u540c\u987a\u5e8f\u539f\u4ef6\u548c\u5206\u6790\u8f6f\u4ef6"],unverifiedCompare:["Recorded comparison, not yet replayed","\u8bb0\u5f55\u5bf9\u6bd4\uff0c\u5c1a\u672a\u91cd\u7b97"],verifiedCompare:["Both computations reproduced this session","\u672c\u6b21\u5df2\u91cd\u73b0\u4e24\u6b21\u8ba1\u7b97"],noteWarning:["Notes belong to their own run. Candidate change is not an accuracy gain.","\u5907\u6ce8\u53ea\u5c5e\u4e8e\u539f\u5b9e\u9a8c\u3002\u5019\u9009\u53d8\u5316\u4e0d\u4ee3\u8868\u7cbe\u5ea6\u63d0\u5347\u3002"],showChanged:["Changed point keys (first 100)","\u53d8\u5316\u70b9\u7f16\u53f7\uff08\u524d100\u4e2a\uff09"],savedPoint:["Point experiment","\u70b9\u9762\u5b9e\u9a8c"],noNotes:["No notes","\u65e0\u5907\u6ce8"],software:["Software binding","\u8f6f\u4ef6\u7ed1\u5b9a"],referenceOnly:["Reference only","\u4ec5\u5f15\u7528"],exact:["Exact input rebind required","\u9700\u91cd\u65b0\u7ed1\u5b9a\u5b8c\u5168\u76f8\u540c\u539f\u4ef6"],point_crs:["Point CRS override","\u70b9 CRS \u8986\u76d6"],polygon_crs:["Polygon CRS override","\u9762 CRS \u8986\u76d6"],radius_m:["Radius (m)","\u534a\u5f84 (m)"],point_semantics:["Point semantics","\u70b9\u8bed\u4e49"],automatic:["Declared/default","\u58f0\u660e/\u9ed8\u8ba4"],observation:["Observation","\u89c2\u6d4b\u70b9"],representative:["Representative","\u4ee3\u8868\u4f4d\u7f6e"]
 });
+const healthMode=location.pathname==="/health";
+const sourceHealth=new Map(),healthFailures=new Map();
+if(healthMode){
+ document.body.classList.add("health-page");
+ for(const n of document.querySelectorAll("[data-health-only]"))n.hidden=false;
+ Object.assign(words,{
+  page:["Data health","数据健康"],eyebrow:["CHECK FIRST · LOCAL DATA","先检查 · 本地数据"],
+  title:["Check your data before analysis.","分析前先检查数据。"],lead:["Identify risks, then reuse the original source in review.","定位风险，再直接使用原件进入复核。"],
+  privacy:["Read-only diagnosis. No file edits or guessed units. GeoPackage: polygon expert review instead.","只读检查，不修改文件或推断单位。GeoPackage 请使用面复核专家入口。"],
+  sources:["1. Check sources","1. 检查数据源"],analysis:["2. Continue to evidence review","2. 进入证据复核"],
+  add:["Choose local data","选择本地数据"],limits:["GeoJSON Point / Polygon FeatureCollection · ≤16 MiB per file · ≤300 field names","点／面 GeoJSON FeatureCollection · 单文件 ≤16 MiB · 最多300个字段名"],gpkg:["GeoPackage / expert polygon review →","GeoPackage／面复核专家入口 →"],scope:["Checks cover UTF-8 GeoJSON Point or Polygon FeatureCollections only. Imported bytes are held in this tab, not in the manifest. Health results are transient; rebind exact originals to recompute. Bounds do not establish completeness. The analysis workspace handles specific CRS/matching declarations separately.","仅检查 UTF-8 点／面 GeoJSON FeatureCollection。原件保留于本标签页，不写入清单；重绑定相同原件后重查。范围不代表完整性。实际分析另行确认具体 CRS 与匹配定义。"]
+ });
+}
+words.binding=["Confirm roles before opening. Two polygons are suggested in import order. Each task uses original sources, not prior outputs. Polygon tabs are independent.","打开前请确认角色。两个面图层按导入顺序预填建议角色。各任务使用原件而非已有结果；各面复核标签页相互独立。"];
 let lang=localStorage.getItem("gis-copilot-language")==="zh-CN"?"zh-CN":"en",busy=false;
 const tr=k=>words[k]?.[lang==="zh-CN"?1:0]||k;
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!=null)a.textContent=text;if(cls)a.className=cls;return a};
@@ -48,7 +62,13 @@ function render(){
   const top=el("div",null,"source-top"),name=el("strong",s.name),flag=el("span",tr(sourceBound(s)?"ready":"waiting"),"p-pill"+(sourceBound(s)?"":" waiting"));
   top.append(name,flag);card.append(top,el("small",(s.role==="point"?tr("pointRole"):tr("polyRole"))+" · "+s.layer+" · "+s.crs+" · "+s.features+" "+tr("features")+" ("+s.valid+" "+tr("valid")+", "+s.invalid+" "+tr("invalid")+")"));
   const d=el("details"),sum=el("summary",tr("details"));d.append(sum,el("code",s.sha256),el("small",s.size+" B · "+s.crs_source));card.append(d);
-  const remove=el("button",tr("remove"));remove.disabled=busy;remove.onclick=()=>{if(!confirm(tr("confirmRemove")))return;files.delete(s.sha256);for(const r of project.runs)if(r.experiment&&r.sources.includes(s.sha256))verified.delete(r.experiment.sha256);for(const [w,r] of launches)if(r.sources.includes(s.sha256))launches.delete(w);project.sources=project.sources.filter(x=>x.sha256!==s.sha256);changed=true;render()};top.append(remove);inv.append(card);
+  const remove=el("button",tr("remove"));remove.disabled=busy;remove.onclick=()=>{if(!confirm(tr("confirmRemove")))return;files.delete(s.sha256);sourceHealth.delete(s.sha256);for(const r of project.runs)if(r.experiment&&r.sources.includes(s.sha256))verified.delete(r.experiment.sha256);for(const [w,r] of launches)if(r.sources.includes(s.sha256))launches.delete(w);project.sources=project.sources.filter(x=>x.sha256!==s.sha256);changed=true;render()};top.append(remove);
+  if(healthMode&&sourceHealth.has(s.sha256))card.append(DataHealth.card(sourceHealth.get(s.sha256),lang,field=>checkId(s,field)));
+  inv.append(card);
+ }
+ if(healthMode){
+  DataHealth.failures($("healthFailures"),[...healthFailures],lang,k=>{healthFailures.delete(k);render()});
+  DataHealth.overview($("healthOverview"),[...sourceHealth.values(),...healthFailures.values()],lang);
  }
  for(const [id,role] of [["polyA","polygon"],["polyB","polygon"],["pointA","point"],["pointB","polygon"]])renderOptions(id,role);
  updateTasks();
@@ -73,11 +93,11 @@ function render(){
  renderCompare();
  $("saveManifest").disabled=$("openManifest").disabled=$("sourceFiles").disabled=$("newProject").disabled=busy;
 }
-$("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);render()};
+$("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);render();if(healthMode)status(lang==="zh-CN"?"已绑定 "+files.size+" 个 · 阻断 "+healthFailures.size+" 个":"Bound "+files.size+" · blocked "+healthFailures.size)};
 $("projectTitle").oninput=()=>{currentTitle();changed=true};
 for(const id of ["polyA","polyB","pointA","pointB"])$(id).onchange=updateTasks;
 $("sourceFiles").onchange=async e=>{
- const incoming=[...e.target.files];e.target.value="";if(!incoming.length||busy)return;busy=true;render();status(tr("working"));const results=[];
+ const incoming=[...e.target.files];e.target.value="";if(!incoming.length||busy)return;if(healthMode&&incoming.length>12){status(lang==="zh-CN"?"每次最多选择12份数据。":"Choose at most 12 files at a time.",true);return}busy=true;render();status(tr("working"));const results=[];
  for(const f of incoming){
   try{
    if(!f.size||f.size>16*1024*1024)throw Error(tr("tooLarge"));
@@ -86,30 +106,49 @@ $("sourceFiles").onchange=async e=>{
    if(!prior&&(project.sources.length>=12||project.sources.reduce((n,s)=>n+s.size,0)+f.size>48*1024*1024))throw Error(tr("tooLarge"));
    if(!prior&&project.sources.some(s=>s.name===f.name))throw Error(tr("sourceChanged"));
    const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
-   const profile=await call("project-source-preflight",{name:f.name,text});
+   let profile,checkedHealth;
+   if(healthMode){
+    const checked=await call("source-health",{name:f.name,text});
+    if(checked.sha256!==sha||checked.size!==f.size)throw Error(tr("sourceMismatch"));
+    if(!checked.source){healthFailures.set(f.name,checked);results.push(f.name+": "+(lang==="zh-CN"?"已阻断":"Blocked"));continue}
+    profile=checked.source;checkedHealth=checked;
+   }else profile=await call("project-source-preflight",{name:f.name,text});
    if(profile.sha256!==sha||profile.size!==f.size)throw Error(tr("sourceMismatch"));
    if(prior&&Object.keys(prior).some(k=>k!=="name"&&prior[k]!==profile[k]))throw Error(tr("sourceMismatch"));
    if(!prior)project.sources.push(profile);
-   files.set(sha,f);changed=true;results.push(f.name+": "+tr("added"));
-  }catch(error){results.push(f.name+": "+error.message)}
+   files.set(sha,f);if(checkedHealth){sourceHealth.set(sha,checkedHealth);healthFailures.delete(f.name)}changed=true;results.push(f.name+": "+tr("added"));
+  }catch(error){
+   if(healthMode)healthFailures.set(f.name,{name:f.name,message:error.message,issues:[{level:"block",code:"file_rejected"}]});
+   results.push(f.name+": "+error.message)
+  }
  }
  busy=false;render();suggestRoles();status(results.join(" | "));
 };
+async function checkId(s,field){
+ if(busy||!healthMode||!files.has(s.sha256))return;
+ const f=files.get(s.sha256),projectId=project.project_id;busy=true;status(tr("working"));
+ try{
+  const result=await call("source-health",{name:f.name,text:new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer()),id_field:field});
+  if(projectId!==project.project_id||files.get(s.sha256)!==f||!result.source||result.sha256!==s.sha256||Object.keys(s).some(k=>k!=="name"&&result.source[k]!==s[k]))throw Error(tr("sourceMismatch"));
+  sourceHealth.set(s.sha256,result);status(lang==="zh-CN"?"已检查指定 ID 字段。":"Declared ID property checked.");
+ }catch(e){status(e.message,true)}
+ finally{busy=false;render()}
+}
 $("saveManifest").onclick=async()=>{
  if(busy)return;busy=true;render();try{currentTitle();const sealed=await call("project-manifest-seal",project);const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(sealed)],{type:"application/json"}));a.download="gis-workbench-project.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);changed=false;status(tr("sealed"))}catch(e){status(e.message,true)}finally{busy=false;render()}
 };
 $("openManifest").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f||busy)return;if(changed&&!confirm(tr("confirmOpen")))return;busy=true;render();
- try{if(f.size>2*1024*1024)throw Error(tr("tooLarge"));const v=await call("project-manifest-open",{text:await f.text()});delete v.sha256;project=v;files.clear();launches.clear();verified.clear();compareChoice=[];$("projectTitle").value=project.title;changed=false;status(tr("opened"))}catch(e){status(e.message,true)}finally{busy=false;render()}
+ try{if(f.size>2*1024*1024)throw Error(tr("tooLarge"));const v=await call("project-manifest-open",{text:await f.text()});delete v.sha256;project=v;files.clear();sourceHealth.clear();healthFailures.clear();launches.clear();verified.clear();compareChoice=[];$("projectTitle").value=project.title;changed=false;status(tr("opened"))}catch(e){status(e.message,true)}finally{busy=false;render()}
 };
-$("newProject").onclick=()=>{if((project.sources.length||project.runs.length)&&!confirm(tr("confirmNew")))return;project=initial();files.clear();launches.clear();verified.clear();compareChoice=[];$("projectTitle").value=project.title;changed=false;status("");status("",false,"taskStatus");render()};
+$("newProject").onclick=()=>{if((project.sources.length||project.runs.length)&&!confirm(tr("confirmNew")))return;project=initial();files.clear();sourceHealth.clear();healthFailures.clear();launches.clear();verified.clear();compareChoice=[];$("projectTitle").value=project.title;changed=false;status("");status("",false,"taskStatus");render()};
 function launch(task,saved=null){
  const refs=saved?saved.sources:task==="polygon"?[$("polyA").value,$("polyB").value]:[$("pointA").value,$("pointB").value];
  if(refs.some(s=>!files.has(s))||refs[0]===refs[1])return;
  // Task route is fixed, same-origin and explicitly opened by the user.
  const child=window.open(task==="polygon"?"/generic?project=1":"/point-review?guided=1&project=1","_blank");
  if(!child){status(tr("blocked"),true,"taskStatus");return}
- if(task==="polygon")for(const [w,r] of launches)if(r.task==="polygon")launches.delete(w);
+
  const nonce=random();launches.set(child,{task,nonce,project:project.project_id,sources:refs,experiment:saved?.experiment||null});
  status(tr(saved?"replayPending":"popup"),false,"taskStatus");
 }

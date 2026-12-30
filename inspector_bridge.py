@@ -39,7 +39,8 @@ FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation
 FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
-FILES.update({"/project": ("project-workbench.html", "text/html"),
+FILES.update({"/project": ("project-workbench.html", "text/html"), "/health": ("project-workbench.html", "text/html"),
+              "/source-health.js": ("source-health.js", "text/javascript"), "/source-health.css": ("source-health.css", "text/css"),
               "/project-workbench.css": ("project-workbench.css", "text/css"),
               "/project-workbench.js": ("project-workbench.js", "text/javascript"),
               "/project-link.js": ("project-link.js", "text/javascript"),
@@ -450,6 +451,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/project-point-record", "/api/project-point-replay"):
             from project_experiment import record, replay
             return (record if path.endswith("-record") else replay)(value)
+        if path == "/api/source-health":
+            from source_health import inspect_health
+            return inspect_health(value)
         if path in ("/api/project-source-preflight", "/api/project-manifest-seal", "/api/project-manifest-open"):
             from project_workbench import profile_source, seal_manifest, open_manifest_text
             return {"/api/project-source-preflight": profile_source,
