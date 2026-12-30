@@ -21,7 +21,7 @@ def main():
                 ctx.route("**/*",lambda r:r.continue_() if r.request.url.startswith(url+"/") else (external.append(r.request.url),r.abort()))
                 page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(url+"/home");page.wait_for_load_state("networkidle");page.locator("#lang").select_option(lang)
-                assert page.locator(".tool-trigger:visible").count()==7 and page.locator(".guided-card:visible").count()==3
+                assert page.locator(".tool-trigger:visible").count()==7 and page.locator(".guided-card:visible").count()==4
                 assert page.locator(".tool-detail:visible").count()==0
                 assert page.locator(".boundary-body").is_hidden()
                 assert page.locator(".tool-card").evaluate_all("(els)=>els.every(e=>e.querySelector('.tool-trigger').innerText.length<100)")

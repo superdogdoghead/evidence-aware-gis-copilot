@@ -45,6 +45,7 @@ FILES.update({"/observation-validation.js": ("observation-validation.js", "text/
 FILES.update({"/research-workflow.js": ("research-workflow.js", "text/javascript"), "/grid-reference.js": ("grid-reference.js", "text/javascript"), "/grid-project.js": ("grid-project.js", "text/javascript"), "/grid-clip.js": ("grid-clip.js", "text/javascript"), "/grid-cross-scale.js": ("grid-cross-scale.js", "text/javascript"), "/grid-cross-scale.css": ("grid-cross-scale.css", "text/css")})
 FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
               "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
+FILES.update({"/scenario-comparison": ("scenario.html", "text/html"), "/scenario.js": ("scenario.js", "text/javascript"), "/scenario.css": ("scenario.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 
@@ -355,6 +356,14 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"payload", "evidence"}:
                 raise ValueError("Original workflow payload and sealed evidence required")
             return reopen_workflow(value["payload"], value["evidence"])
+        if path == "/api/scenario-comparison":
+            from generic_scenario_comparison import comparison
+            if set(value) != {"raw","config","reference_raw"}: raise ValueError("Scenario table, declaration and optional reference required")
+            return comparison(**value)
+        if path == "/api/scenario-comparison-reopen":
+            from generic_scenario_comparison import reopen
+            if set(value) != {"raw","config","reference_raw","evidence"}: raise ValueError("Original scenario inputs and saved evidence required")
+            return reopen(**value)
         if path == "/api/grid-controlled-benchmark":
             from generic_controlled_grid_benchmark import run_controlled
             from generic_research_bundle import with_bundle

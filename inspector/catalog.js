@@ -5,7 +5,7 @@ eyebrow|空间分析 · 证据复核
 title|你想用空间数据解决什么问题？
 lead|选择功能，查看方法、输入与输出。
 scopes|个分析工作区
-scopeNote|三条引导流程 · 本地文件
+scopeNote|四条引导式任务 · 本地文件
 guided|引导式任务
 guidedNote|常见的完整工作流程，从这里开始。
 twoFiles|双文件预检
@@ -17,6 +17,7 @@ gridGuide|统计格网参考点 → 区域总量
 gridGuideDesc|按已知规范重建格网面，直接复用已核验的支撑，再用面积、面权重或原生栅格权重分配；双法使用同一观测目标评估。
 startGrid|开始格网分配 →
 crossGuide|科研工作流：多尺度方法对照
+scenarioGuide|科研工作流：预计算情景对照
 crossGuideDesc|本地裁剪原始统计 CSV/ZIP、明确对齐格网，对发布格进行面积及栅格权重法对照；官方粗总量只对账。
 startCross|开始跨尺度受控实验 →
 tools|全部分析工作区
