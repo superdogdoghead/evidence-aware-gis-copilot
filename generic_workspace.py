@@ -132,6 +132,18 @@ class LocalResearch:
                 "Stale snapshot: configuration does not match active snapshot",
             )
             return dict(mode=MODE, preflight=preflight_report(bundles, cfg, self.current["result"]))
+        if action == "project_reference":
+            require(type(data) is dict and set(data) == {"snapshot", "sources"}, "Invalid project reference")
+            require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
+            require(set(bundles) == set(ROLES.values()) and not self.demo_roles, "Original project sources required")
+            refs = [engine.layer_identity(bundles[slot])["fingerprint"] for slot in ROLES.values()]
+            require(refs == data["sources"], "Project source mismatch")
+            result = self.current["result"]
+            return dict(task="polygon", sources=refs, result_sha256=self.current["sha256"],
+                        method_sha256=result["metadata"]["configuration_sha256"],
+                        counts=dict(cases=len(result["cases"]),
+                                    candidate_pairs=result["summary"]["spatial"]["candidate_pairs"],
+                                    no_candidate=sum(c["relation"] == "no_candidate" for c in result["cases"])))
         if action == "deliver":
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
             p = project(self.current, data["reviews"], data["selected"], data.get("history"))

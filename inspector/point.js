@@ -80,3 +80,20 @@ $("guidedCancel").onclick=()=>{if(busy||pendingProject)return;resetGuidedPair();
 $("guidedExpert").onclick=()=>{if(busy||pendingProject)return;guidedManual=!guidedManual;if(!guidedManual&&guidedPair&&($("pointCrs").value.trim()||$("polygonCrs").value.trim())){resetGuidedPair();guidedState="guidedNoPrevious";guidedError=""}$("guidedAdvanced").open=guidedManual;guidedUI()};
 if(guidedPage){document.body.classList.add("point-guided");$("pointTitle").dataset.t="guidedTitle";$("pointIntro").dataset.t="guidedIntro";$("pointInputsTitle").dataset.t="guidedInputs";let opt=new Option("","");opt.dataset.t="guidedSelectSemantics";$("semantics").prepend(opt);$("semantics").value="";$("guidedAdvanced").open=false;$("semantics").addEventListener("change",guidedUI);$("semantics").addEventListener("input",guidedUI)}
 window.addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});localize();
+
+window.projectLinkedImport=async(files)=>{
+  if(!guidedPage||files.length!==2)throw Error("Project guided point workspace unavailable");
+  const input=$("guidedFiles"),transfer=new DataTransfer();files.forEach(f=>transfer.items.add(f));input.files=transfer.files;
+  await input.onchange({target:input});
+  if(!guidedPair||!pointsFile||!polyFile)throw Error("Project input preflight failed");
+};
+window.projectLinkedReference=async(refs)=>{
+  if(busy||stale||!result||!boundPayload||runKind!=="imported"||!pointsFile||!polyFile)throw Error("Run a current point review first");
+  const r=result,p=pointsFile,g=polyFile,sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+  const raw=await Promise.all([p.arrayBuffer().then(sha),g.arrayBuffer().then(sha)]);
+  if(JSON.stringify(raw)!==JSON.stringify(refs)||result!==r||busy||stale||p!==pointsFile||g!==polyFile)throw Error("Project source mismatch");
+  const m=r.metadata,tally={good:0,review:0,unmatched:0,invalid:0};r.cases.forEach(c=>tally[group(c)]++);
+  const method=await sha(new TextEncoder().encode(JSON.stringify([m.point_crs,m.polygon_crs,m.point_semantics,m.radius_m,m.point_source_sha256,m.polygon_source_sha256])));
+  if(result!==r||busy||stale||p!==pointsFile||g!==polyFile)throw Error("Point review changed");
+  return {task:"point",sources:raw,result_sha256:r.sha256,method_sha256:method,counts:{points:r.cases.length,eligible:tally.good,review:tally.review,unmatched:tally.unmatched,invalid:tally.invalid}};
+};

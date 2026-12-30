@@ -39,6 +39,12 @@ FILES.update({"/workstation.css": ("workstation.css", "text/css"), "/workstation
 FILES.update({"/raster-zonal": ("zonal.html", "text/html"), "/zonal.js": ("zonal.js", "text/javascript"), "/zonal.css": ("zonal.css", "text/css")})
 FILES.update({"/ancillary-area": ("weighted.html", "text/html"), "/weighted.js": ("weighted.js", "text/javascript"), "/weighted.css": ("weighted.css", "text/css")})
 FILES.update({"/attribute-transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript"), "/transfer.css": ("transfer.css", "text/css")})
+FILES.update({"/project": ("project-workbench.html", "text/html"),
+              "/project-workbench.css": ("project-workbench.css", "text/css"),
+              "/project-workbench.js": ("project-workbench.js", "text/javascript"),
+              "/project-link.js": ("project-link.js", "text/javascript"),
+              "/generic?project=1": ("generic.html", "text/html"),
+              "/point-review?guided=1&project=1": ("point.html", "text/html")})
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
@@ -412,6 +418,11 @@ class Handler(BaseHTTPRequestHandler):
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)
             return {"result": result, "csv": export_area_csv(result)}
+        if path in ("/api/project-source-preflight", "/api/project-manifest-seal", "/api/project-manifest-open"):
+            from project_workbench import profile_source, seal_manifest, open_manifest_text
+            return {"/api/project-source-preflight": profile_source,
+                    "/api/project-manifest-seal": seal_manifest,
+                    "/api/project-manifest-open": open_manifest_text}[path](value)
         if path == "/api/guided-point-preflight":
             from generic_guided_preflight import guided_point_preflight
             return guided_point_preflight(value)

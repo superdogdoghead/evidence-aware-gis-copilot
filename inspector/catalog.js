@@ -1,5 +1,6 @@
 "use strict";
 const zh=Object.fromEntries(`local|本地计算
+projectEntry|项目工作台
 language|语言
 eyebrow|空间分析 · 证据复核
 title|你想用空间数据解决什么问题？

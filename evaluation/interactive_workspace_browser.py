@@ -3,7 +3,7 @@
 NYC polygon and point data are existing public fixtures; the grid path uses the
 exact representative synthetic 8-cell fixture from test_research_chain.
 """
-import argparse, base64, hashlib, json, zipfile, sys
+import argparse, base64, hashlib, json, zipfile, sys, io
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from guided_point_browser import serve
@@ -15,9 +15,43 @@ from test_controlled_grid_benchmark import raster
 
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 
+def verified_provenance_only(before, after, baseline):
+ """Allow only exact, independently verified source-code provenance updates."""
+ allowed={"generic_workspace.py","inspector_bridge.py"}
+ def checked(raw):
+  z=zipfile.ZipFile(io.BytesIO(raw));m=json.loads(z.read("manifest.json"))
+  for name,info in m["artifacts"].items():
+   assert len(z.read(name))==info["bytes"] and digest(z.read(name))==info["sha256"]
+  return z,m
+ with zipfile.ZipFile(before) as a,zipfile.ZipFile(after) as b:
+  assert a.namelist()==b.namelist()
+  am,bm=json.loads(a.read("manifest.json")),json.loads(b.read("manifest.json"))
+  for z,m in ((a,am),(b,bm)):
+   for n,info in m["artifacts"].items():
+    assert len(z.read(n))==info["bytes"] and digest(z.read(n))==info["sha256"]
+  for n in a.namelist():
+   if n=="manifest.json":continue
+   if n not in ("parents/A.zip","parents/B.zip"):assert a.read(n)==b.read(n),n;continue
+   x,xm=checked(a.read(n));y,ym=checked(b.read(n))
+   with x,y:
+    assert x.namelist()==y.namelist()
+    for member in x.namelist():
+     if member!="manifest.json":assert x.read(member)==y.read(member),(n,member)
+    hx=xm["runtime"]["code_sha256"];hy=ym["runtime"]["code_sha256"]
+    assert {k for k in hx if hx[k]!=hy[k]}==allowed
+    for k in allowed:
+     assert hx[k]==digest((baseline/k).read_bytes())
+     assert hy[k]==digest((ROOT/k).read_bytes())
+     del hx[k],hy[k]
+    assert xm==ym,n
+   del am["artifacts"][n],bm["artifacts"][n]
+  assert am==bm
+ return sorted(allowed)
+
 def main():
  a=argparse.ArgumentParser()
  for k in ["out","baseline","polygon","point","chrome"]:a.add_argument(k,type=Path)
+ a.add_argument("--allow-project-provenance-change",action="store_true")
  p=a.parse_args();out=p.out.resolve();out.mkdir(parents=True,exist_ok=True)
  fine=out/"synthetic-fine.csv";fine.write_bytes(D)
  coarse=out/"synthetic-coarse.csv";coarse.write_bytes(b"id;x;y;count\nc1;4321100;3210100;8\nc2;4321300;3210100;10\n")
@@ -161,9 +195,13 @@ def main():
     assert l("#rcEvidence").is_visible() and not l("#rcEvidence").evaluate("(e)=>e.open")
    ctx.close()
   b.close()
- assert signatures["before"]==signatures["after"],signatures
+ provenance_changes=[]
+ if p.allow_project_provenance_change:
+  assert {k:v for k,v in signatures["before"].items() if k!="grid_zip"}=={k:v for k,v in signatures["after"].items() if k!="grid_zip"},signatures
+  provenance_changes=verified_provenance_only(out/"before-grid.zip",out/"after-grid.zip",p.baseline.resolve())
+ else:assert signatures["before"]==signatures["after"],signatures
  assert not errors and not external,(errors,external)
- result=dict(metrics=records,signatures=signatures["after"],errors=errors,external=external)
+ result=dict(metrics=records,signatures=signatures["after"],verified_provenance_changes=provenance_changes,errors=errors,external=external)
  (out/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(result,ensure_ascii=False,indent=2))
 

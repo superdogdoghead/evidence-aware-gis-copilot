@@ -206,7 +206,7 @@ function importBox(slot,i) {
       file.value = "";syncFileChooser(file);
       return;
     }
-    run(async()=>{
+    return run(async()=>{
       if (autoDemoObjective && $("objective").value===DEMO_OBJECTIVE) $("objective").value="";
       autoDemoObjective=false;
       invalidate("Source changed");
@@ -1388,4 +1388,21 @@ enhanceFileChooser($("aoiFile"),"Choose file…","Choose AOI file");
 enhanceFileChooser($("referenceFile"),"Choose file…","Choose local reference file");
 enhanceFileChooser($("thresholdReopen"),"Choose file…","Choose sensitivity evidence file");
 page("import");
-run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});
+const projectOwnerReady=run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});
+window.projectLinkedImport=async(files)=>{
+  await projectOwnerReady;
+  if(!owner||files.length!==2)throw Error("Project import unavailable");
+  for(const [i,f] of files.entries()){
+    const box=$("uploads").children[i],input=box.querySelector('input[type="file"]');
+    const transfer=new DataTransfer();transfer.items.add(f);input.files=transfer.files;syncFileChooser(input);
+    await input.onchange();
+    const open=box.querySelector("button");
+    if(!open||!box.querySelector("select")||box.querySelector("select").value!=="Features")throw Error("Project GeoJSON layer unavailable");
+    await open.onclick();
+    if(!loaded.has(slots[i]))throw Error("Project layer did not open");
+  }
+};
+window.projectLinkedReference=async(refs)=>{
+  if(document.body.inert||stale||!view?.project||loaded.size!==2)throw Error("Run a current comparison first");
+  return await api("project_reference",{snapshot:view.project.snapshot.sha256,sources:refs});
+};

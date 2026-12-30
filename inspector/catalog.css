@@ -20,3 +20,5 @@ html[lang=zh-CN] h1,html[lang=zh-CN] h2,html[lang=zh-CN] h3,html[lang=zh-CN] .ca
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}.tool-trigger:hover{transform:none}}
 .detail-guides{border-top:1px solid var(--line);margin-top:15px;padding-top:9px}.detail-guides h3{margin:0 0 7px}.detail-guides a{color:var(--brand);font-weight:680;display:block;font-size:12px;margin:9px 0 4px}.detail-guides p{font-size:12px;margin:0 0 6px}
 body:has(.tool-detail[open]) .tool-trigger:hover{transform:none;box-shadow:0 3px 12px #15304408;border-color:#d4dfe5}body:has(.tool-detail[open]) .tool-trigger:hover .illustration{background:#eef4f3}body:has(.tool-detail[open]) .tool-trigger:hover .card-arrow{background:#edf5f2;color:#126e66}
+
+.project-entry{color:#e3fcf7;background:#215b60;border:1px solid #78aaa6;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;text-decoration:none}.project-entry:hover,.project-entry:focus-visible{background:#32716e;color:white}
