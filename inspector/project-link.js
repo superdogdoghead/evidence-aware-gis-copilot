@@ -7,7 +7,7 @@ if(new URLSearchParams(location.search).get("project")==="1" && window.opener){
  bar.className="project-link-bar";bar.setAttribute("role","region");bar.append(label,controls);controls.append(back,button,message);back.type="button";back.id="returnToProject";back.onclick=()=>{if(!home.closed)home.focus()};
  button.type="button";button.id="recordProjectRun";button.disabled=true;message.setAttribute("role","status");message.setAttribute("aria-live","polite");message.id="projectLinkStatus";
  const t=(en,zh)=>document.documentElement.lang==="zh-CN"?zh:en;
- function localize(){label.textContent=t("Linked project · original selected sources · download full evidence here","关联项目 · 原始所选图层 · 请在此下载完整证据");button.textContent=t("Record current result ↗","记录当前结果 ↗");back.textContent=t("Return to project","返回项目");bar.setAttribute("aria-label",t("Linked research project","关联科研项目"))}
+ function localize(){label.textContent=t("Linked project · original selected sources · download full evidence here","关联项目 · 原始所选图层 · 请在此下载完整证据");button.textContent=task==="point"?t("Record result + notes \u2197","\u8bb0\u5f55\u7ed3\u679c\u548c\u5907\u6ce8 \u2197"):t("Record current result ↗","记录当前结果 ↗");back.textContent=t("Return to project","返回项目");bar.setAttribute("aria-label",t("Linked research project","关联科研项目"))}
  document.querySelector("header").after(bar);localize();new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
  message.textContent=t("Waiting for project sources…","等待项目源文件…");
  window.addEventListener("message",async e=>{
@@ -16,8 +16,20 @@ if(new URLSearchParams(location.search).get("project")==="1" && window.opener){
    if(m.type==="gis-project-ack"&&bound&&m.nonce===bound.nonce){message.textContent=m.message;button.disabled=false;return}
    if(m.type!=="gis-project-sources"||attempted||m.task!==task||!Array.isArray(m.files)||m.files.length!==2||!m.files.every(f=>f instanceof File)||!Array.isArray(m.refs)||m.refs.length!==2)return;
    attempted=true;
-   try{await window.projectLinkedImport(m.files);bound={nonce:m.nonce,project:m.project,refs:m.refs};message.textContent=t("Sources ready; run the check.","源已就绪，请运行检查。");button.disabled=false}
-   catch(error){message.textContent=error.message}
+   try{
+     if(m.experiment){
+       if(task!=="point")throw Error("Unsupported replay task");
+       const verified=await window.projectLinkedRestore(m.files,m.experiment,m.refs);
+       bound={nonce:m.nonce,project:m.project,refs:m.refs};
+       message.textContent=t("Recomputed result matches; saved notes restored.","\u91cd\u7b97\u7ed3\u679c\u4e00\u81f4\uff1b\u5df2\u6062\u590d\u8be5\u6b21\u5907\u6ce8\u3002");
+       home.postMessage({type:"gis-project-replayed",nonce:m.nonce,...verified},origin);
+     }else{
+       await window.projectLinkedImport(m.files);bound={nonce:m.nonce,project:m.project,refs:m.refs};
+       message.textContent=t("Sources ready; run the check.","\u6e90\u5df2\u5c31\u7eea\uff0c\u8bf7\u8fd0\u884c\u68c0\u67e5\u3002");
+     }
+     button.disabled=false
+   }
+   catch(error){message.textContent=error.message;if(m.experiment)home.postMessage({type:"gis-project-replay-failed",nonce:m.nonce,message:error.message},origin)}
  });
  button.onclick=async()=>{
    if(!bound||button.disabled||home.closed)return;

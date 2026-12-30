@@ -20,6 +20,7 @@ def check_stats(got,expected):
 def main():
  a=argparse.ArgumentParser()
  for k in ("out","baseline","bundle","flensburg","chrome"):a.add_argument(k,type=Path)
+ a.add_argument("--allow-handoff-provenance-change",action="store_true")
  p=a.parse_args();out=p.out.resolve();out.mkdir(parents=True,exist_ok=True)
  with zipfile.ZipFile(p.bundle) as z:
   pair=json.loads(z.read("evidence/paired-validation.json"))
@@ -161,8 +162,13 @@ def main():
     report["real_grid_support"]=r["support"]["totals"];report["real_grid_models"]=[m["reference_metrics"] for m in r["scenario"]["models"]]
    c.close()
   b.close()
- assert signatures["before"]==signatures["after"],signatures
+ provenance=[]
+ if p.allow_handoff_provenance_change:
+  from interactive_workspace_browser import verified_provenance_only
+  assert {k:v for k,v in signatures["before"].items() if k!="grid_zip"}=={k:v for k,v in signatures["after"].items() if k!="grid_zip"},signatures
+  provenance=verified_provenance_only(out/"before-linked.zip",out/"after-linked.zip",p.baseline.resolve(),{"inspector_bridge.py"})
+ else:assert signatures["before"]==signatures["after"],signatures
  assert not errors and not external,(errors,external)
- report.update(signatures=signatures["after"],errors=errors,external=external)
+ report.update(signatures=signatures["after"],verified_provenance_changes=provenance,errors=errors,external=external)
  (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8");print(json.dumps(report,indent=2))
 if __name__=="__main__":main()

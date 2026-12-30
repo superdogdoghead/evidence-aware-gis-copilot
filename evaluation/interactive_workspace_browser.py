@@ -15,9 +15,9 @@ from test_controlled_grid_benchmark import raster
 
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 
-def verified_provenance_only(before, after, baseline):
+def verified_provenance_only(before, after, baseline, allowed=None):
  """Allow only exact, independently verified source-code provenance updates."""
- allowed={"generic_workspace.py","inspector_bridge.py"}
+ if allowed is None:allowed={"generic_workspace.py","inspector_bridge.py"}
  def checked(raw):
   z=zipfile.ZipFile(io.BytesIO(raw));m=json.loads(z.read("manifest.json"))
   for name,info in m["artifacts"].items():

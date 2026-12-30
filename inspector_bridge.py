@@ -418,6 +418,9 @@ class Handler(BaseHTTPRequestHandler):
             from generic_area_allocation import allocate_area, export_area_csv
             result = allocate_area(**value)
             return {"result": result, "csv": export_area_csv(result)}
+        if path in ("/api/project-point-record", "/api/project-point-replay"):
+            from project_experiment import record, replay
+            return (record if path.endswith("-record") else replay)(value)
         if path in ("/api/project-source-preflight", "/api/project-manifest-seal", "/api/project-manifest-open"):
             from project_workbench import profile_source, seal_manifest, open_manifest_text
             return {"/api/project-source-preflight": profile_source,

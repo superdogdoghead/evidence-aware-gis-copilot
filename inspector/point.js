@@ -136,5 +136,30 @@ window.projectLinkedReference=async(refs)=>{
   const m=r.metadata,tally={good:0,review:0,unmatched:0,invalid:0};r.cases.forEach(c=>tally[group(c)]++);
   const method=await sha(new TextEncoder().encode(JSON.stringify([m.point_crs,m.polygon_crs,m.point_semantics,m.radius_m,m.point_source_sha256,m.polygon_source_sha256])));
   if(result!==r||busy||stale||p!==pointsFile||g!==polyFile)throw Error("Point review changed");
-  return {task:"point",sources:raw,result_sha256:r.sha256,method_sha256:method,counts:{points:r.cases.length,eligible:tally.good,review:tally.review,unmatched:tally.unmatched,invalid:tally.invalid}};
+  const config=Object.fromEntries(["point_crs","polygon_crs","radius_m","point_semantics"].map(k=>[k,boundPayload[k]]));
+  const review_notes={...notes},ui={filter:$("filter").value,selected,secondary:selectedFace};
+  const sourceFiles=await projectRawFiles([p,g]);
+  const experiment=await projectApi("/api/project-point-record",{files:sourceFiles,sources:raw,config,audit_sha256:r.sha256,review_notes,ui});
+  if(result!==r||busy||stale||p!==pointsFile||g!==polyFile||JSON.stringify(review_notes)!==JSON.stringify(notes)||ui.filter!==$("filter").value||ui.selected!==selected||ui.secondary!==selectedFace)throw Error("Point review changed during recording");
+  return {task:"point",sources:raw,result_sha256:r.sha256,method_sha256:method,counts:{points:r.cases.length,eligible:tally.good,review:tally.review,unmatched:tally.unmatched,invalid:tally.invalid},experiment};
+};
+
+async function projectRawFiles(files){
+ return Promise.all(files.map(async f=>({name:f.name,text:new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())})));
+}
+window.projectLinkedRestore=async(files,experiment,refs)=>{
+ if(!guidedPage||!experiment||JSON.stringify(experiment.sources)!==JSON.stringify(refs))throw Error("Experiment source binding mismatch");
+ await window.projectLinkedImport(files);
+ const p=pointsFile,g=polyFile,config=experiment.review_project.config;
+ lockInputs(true);
+ try{
+  const verified=await projectApi("/api/project-point-replay",{files:await projectRawFiles([p,g]),experiment});
+  if(verified.experiment_sha256!==experiment.sha256||verified.result.sha256!==experiment.review_project.audit_sha256)throw Error("Experiment reproduction mismatch");
+  const payload={point_collection:await parseFile(p),polygon_collection:await parseFile(g),...config};
+  $("pointCrs").value=config.point_crs||"";$("polygonCrs").value=config.polygon_crs||"";$("radius").value=String(config.radius_m);$("semantics").value=config.point_semantics;
+  result=verified.result;csv=verified.csv;notes={...verified.project.review_notes};runKind="imported";boundPayload=payload;bound={mode:runKind,points:p.name,polygons:g.name};
+  $("filter").value=verified.project.ui.filter;selected=verified.project.ui.selected;selectedFace=verified.project.ui.secondary;dirty=false;stale=false;frame=null;
+  $("status").className="";$("status").textContent=tr("done");setProjectStatus("projectVerified");
+  return {experiment_sha256:verified.experiment_sha256,result_sha256:result.sha256};
+ }finally{lockInputs(false);render();if(result&&!stale){$("binding").open=false;viewport.fit()}}
 };

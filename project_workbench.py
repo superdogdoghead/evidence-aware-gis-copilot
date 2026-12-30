@@ -2,7 +2,9 @@
 from hashlib import sha256
 import re
 from generic_guided_preflight import _decode_file, _role, _profile
-from generic_foundation import digest
+from generic_foundation import digest, canonical
+
+MAX_MANIFEST = 2 * 1024 * 1024
 
 MAX_SOURCES = 12
 MAX_RUNS = 24
@@ -59,7 +61,7 @@ def validate_body(body):
     runs = body["runs"]
     require(type(runs) is list and len(runs) <= MAX_RUNS)
     for r in runs:
-        require(type(r) is dict and set(r) == RUN_KEYS and r["task"] in ("polygon", "point"))
+        require(type(r) is dict and set(r) in (RUN_KEYS, RUN_KEYS | {"experiment"}) and r["task"] in ("polygon", "point"))
         require(type(r["sources"]) is list and len(r["sources"]) == 2 and r["sources"][0] != r["sources"][1])
         require(all(isinstance(x, str) and HASH.fullmatch(x) for x in r["sources"]))
         # Removed sources may exist only as historical hashes, never as current.
@@ -72,6 +74,10 @@ def validate_body(body):
         require(all(type(v) is int and 0 <= v <= 100000000 for v in r["counts"].values()))
         if r["task"] == "point":
             require(r["counts"]["points"] == sum(r["counts"][x] for x in ("eligible", "review", "unmatched", "invalid")))
+        if "experiment" in r:
+            from project_experiment import validate
+            validate(r["experiment"],r)
+    require(len(canonical(body).encode("utf8")) <= MAX_MANIFEST - 100, "Project handoff exceeds 2 MiB")
     return body
 
 
@@ -92,5 +98,5 @@ def open_manifest_text(value):
     from transport import decode
     require(type(value) is dict and set(value) == {"text"} and isinstance(value["text"], str))
     raw = value["text"].encode("utf8")
-    require(0 < len(raw) <= 256 * 1024, "Project manifest too large or empty")
+    require(0 < len(raw) <= MAX_MANIFEST, "Project manifest too large or empty")
     return reopen_manifest(decode(raw))

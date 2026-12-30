@@ -22,3 +22,6 @@
 .project-page #status,.project-page #taskStatus{margin:6px 0;font-size:12px}
 .project-page #status:empty,.project-page #taskStatus:empty{display:none}
 @media(max-width:850px){.project-page main{padding:8px}.project-page header{padding:8px}.project-page .p-card{padding:10px}}
+
+.p-compare-selects{display:grid;grid-template-columns:1fr 1fr;gap:8px}.p-compare-selects label{display:grid;gap:3px;font-size:12px;color:#526b77}.p-compare-selects select{min-width:0;width:100%;padding:7px;border:1px solid #bdcdd5;border-radius:7px}.p-compare-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.p-compare-kpi div{display:grid;gap:3px;background:#f0f7f5;border:1px solid #cfe0da;padding:9px;border-radius:8px}.p-compare-kpi strong{font-size:23px;color:#12695c}.p-compare-kpi small{color:#46646d}.p-delta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.p-delta p{margin:0;padding:5px 8px;background:#f2f6f8;border-radius:6px;color:#244b5a}.p-note,.p-compare code{overflow-wrap:anywhere;white-space:pre-wrap}.p-compare details{margin-top:8px}.p-compare code{font:11px/1.5 ui-monospace,monospace}.p-compare h2{margin-bottom:9px}
+@media(max-width:500px){.p-compare-selects{grid-template-columns:1fr}.p-compare-kpi strong{font-size:19px}}
