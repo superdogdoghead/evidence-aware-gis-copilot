@@ -1,6 +1,9 @@
 "use strict";
 const zh=Object.fromEntries(`local|本地计算
 projectEntry|项目工作台
+caseKicker|科研案例 · 公开数据
+caseTitle|弗伦斯堡：空间证据与方法对比
+caseDesc|运行源于建筑热需求研究的真实普查格网实验。
 language|语言
 eyebrow|空间分析 · 证据复核
 title|你想用空间数据解决什么问题？

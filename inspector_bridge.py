@@ -45,6 +45,7 @@ FILES.update({"/project": ("project-workbench.html", "text/html"),
               "/project-link.js": ("project-link.js", "text/javascript"),
               "/generic?project=1": ("generic.html", "text/html"),
               "/point-review?guided=1&project=1": ("point.html", "text/html")})
+FILES.update({"/grid-support?cross-scale=1&case=flensburg": ("grid.html", "text/html"), "/flensburg-case.js": ("flensburg-case.js", "text/javascript")})
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
@@ -174,6 +175,7 @@ class Bridge(ThreadingHTTPServer):
         self.state_lock = Lock()
         self.generic = None
         self.owner = None
+        self.public_case_dir = os.environ.get("GIS_COPILOT_PUBLIC_CASE_DIR")
         self.authority = f"127.0.0.1:{self.server_port}"
         self.origin = "http://" + self.authority
 
@@ -206,6 +208,17 @@ class Handler(BaseHTTPRequestHandler):
             self.json(200, self.server.session.info())
         elif self.path == "/api/audit":
             self.json(200, self.server.session.audit())
+        elif self.path == "/api/public-case":
+            from public_case import case_manifest
+            self.json(200, case_manifest(self.server.public_case_dir))
+        elif self.path.startswith("/api/public-case/file/"):
+            from public_case import case_file
+            try:
+                raw = case_file(self.server.public_case_dir, self.path.removeprefix("/api/public-case/file/"))
+            except (ValueError, OSError):
+                self.json(404, {"error": "Frozen public case file unavailable or changed"})
+            else:
+                self.answer(200, raw, "application/octet-stream")
         elif self.path in FILES:
             name, content_type = FILES[self.path]
             self.answer(200, (HERE / "inspector" / name).read_bytes(), content_type)
