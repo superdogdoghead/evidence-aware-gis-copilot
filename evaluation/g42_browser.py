@@ -5,6 +5,7 @@ Usage:
   python -B evaluation/g42_browser.py OUTPUT_DIRECTORY --real-data PRIMARY COMPARISON
 """
 import argparse
+import os
 import json
 from pathlib import Path
 import sys
@@ -180,7 +181,8 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert_case_highlighted_in_list(page, excluded_id)
 
     # --- P0.3: Unsaved review guard when changing threshold + stale export block + historical archive ---
-    loc("#settings > details > summary").click()
+    if loc("#settings").is_hidden():loc("#focusMap").click()
+    if loc("#iou").is_hidden():loc("#settings > details > summary").click()
     loc("#iou").fill("0.9")
     loc("#iou").dispatch_event("input")
     assert "Historical" in loc("#side").inner_text()
@@ -224,6 +226,8 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert page.evaluate("Object.keys(view.project.reviews).length") == 1
 
     # Restore original threshold (iou=0.5 -> snapshot A)
+    if loc("#settings").is_hidden():loc("#focusMap").click()
+    if loc("#iou").is_hidden():loc("#settings > details > summary").click()
     loc("#iou").fill("0.5")
     loc("#iou").dispatch_event("input")
     loc("#run").click()
@@ -284,7 +288,8 @@ def verify_dataset(page, url: str, out: Path, p_path: Path, c_path: Path, tag: s
     assert page.evaluate("(sha) => historicalReviews[0].snapshot === sha", sha_changed)
 
     # --- P0.5: A -> B -> A -> B cycle ---
-    loc("#settings > details > summary").click()
+    if loc("#settings").is_hidden():loc("#focusMap").click()
+    if loc("#iou").is_hidden():loc("#settings > details > summary").click()
     loc("#iou").fill("0.9")
     loc("#iou").dispatch_event("input")
     loc("#run").click()
@@ -354,7 +359,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         url = server.origin
         browser = pw.chromium.launch(
-            channel="chrome", headless=True,
+            **({"executable_path":os.environ["GIS_COPILOT_CHROME"]} if os.environ.get("GIS_COPILOT_CHROME") else {"channel":"chrome"}), headless=True,
             args=["--disable-background-networking", "--no-proxy-server"],
         )
         context = browser.new_context(viewport={"width": 1440, "height": 940}, accept_downloads=True)

@@ -58,7 +58,7 @@ if ($LiveAI -or ($Mode -eq 'Inspector' -and $Budget -and -not $Mock)) {
     Remove-Variable credential
     if ($LiveAI) { $start.ArgumentList.Add('--live-planner') }
 }
-Write-Host "$Mode · http://127.0.0.1:$Port/"
+if ($Mode -eq 'Inspector') { Write-Host "$Mode · http://127.0.0.1:$Port/home" } else { Write-Host "$Mode · http://127.0.0.1:$Port/" }
 Write-Host 'Keep this terminal open. Press Ctrl+C here to stop the local service.'
 try {
     $process = [Diagnostics.Process]::Start($start)

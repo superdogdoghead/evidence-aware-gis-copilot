@@ -1,4 +1,4 @@
-"""One local Inspector tab owns the active generic source pair."""
+"""A local polygon workspace owns its isolated active source pair."""
 import base64
 from collections import Counter
 import json

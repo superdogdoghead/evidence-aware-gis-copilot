@@ -1,8 +1,13 @@
 "use strict";
 (()=>{
-if(new URLSearchParams(location.search).get("case")!=="flensburg")return;
+const mode=new URLSearchParams(location.search).get("case");
+if(!["flensburg","teaching"].includes(mode))return;
+const teaching=mode==="teaching", endpoint=teaching?"/api/teaching-case":"/api/public-case";
 const q=id=>document.getElementById(id);
 const words={
+  prepare:["How to obtain and verify exact inputs","获取与核验原件的步骤"],
+  tryTeaching:["Run fictional teaching case without data","无需数据，直接运行教学案例"],
+  downloadTeaching:["Download fictional originals","下载虚构原始文件"],
   title:["Research case: Flensburg","科研案例：弗伦斯堡"],
   badge:["Thesis-inspired • public data • reproducible subset","源于硕士研究 · 公开数据 · 可复现子实验"],
   purpose:["Can building-footprint weights improve redistribution of published building-age counts?","建筑轮廓权重能否改善已发布建筑年代数量的空间分配？"],
@@ -41,9 +46,27 @@ const words={
   methodKey:["Weight A = mapped footprint density · Weight B = square root of A, predeclared","权重 A = 已绘制建筑轮廓密度 · 权重 B = A 的平方根（预设）"],
   dataNote:["No raw source files are included in the exported evidence ZIP. Exact inputs must be retained for replay.","证据 ZIP 不包含原始文件，复现需保留精确原件。"]
 };
+if(teaching)Object.assign(words,{
+ title:["Teaching case: fictional grid","教学案例：虚构格网"],
+ badge:["SYNTHETIC · NO REAL OBSERVATIONS","合成数据 · 无真实观测"],
+ purpose:["Compare three methods on six fictional published values and expose missing cells.","在六个虚构发布值上比较三种方法，区分未发布格。"],
+ limits:["No real-world census, building or heat-demand records; learn the method, not the thesis results.","无真实普查、建筑或供热需求数据；仅用于学习方法，不是论文结果。"],
+ run:["Run teaching experiment","运行教学实验"],
+ ready:["Fictional inputs are included and ready. No internet requests.","附带的虚构数据已就绪，无外网请求。"],
+ unavailable:["Teaching inputs unavailable. Install the generic requirements.","教学数据不可用，请安装通用分析依赖。"],
+ sources:["Six invented grid values, two invented coarse counts and two synthetic density TIFFs. No external records or source attribution needed.","六个虚构细格值、两个虚构粗格值、两份合成权重 TIFF，未使用外部数据。"],
+ methodKey:["Weight A = fictional density · Weight B = square root of A","权重 A = 虚构密度 · 权重 B = A 的平方根"],
+ dataNote:["Re-run the same teaching originals or download them here. The result is not a real observation.","可在此下载原始合成数据并重跑。结果不代表真实观测。"]
+});
 let manifest=null, picked=null, running=false, finished=false, rejectedInput=false, statusKey="preparing";
 const t=k=>words[k]?.[document.documentElement.lang==="zh-CN"?1:0]??k;
 const panel=q("flensburgCase");panel.hidden=false;
+if(teaching){
+ q("caseHelpLinks").hidden=true;q("teachingHelp").hidden=false;
+ q("realCaseAttribution").hidden=true;q("thesisCaseMapping").hidden=true;
+ q("caseFiles").parentElement.hidden=true;
+ panel.querySelector("[data-case-text=reset]").href="/grid-support?cross-scale=1&case=teaching";
+}
 const methodKey=document.createElement("p");methodKey.className="flow-bound";methodKey.hidden=true;q("rcResults").insertBefore(methodKey,q("rcScope").nextSibling);
 function localize(){
  for(const el of panel.querySelectorAll("[data-case-text]"))el.textContent=t(el.dataset.caseText);
@@ -81,7 +104,7 @@ async function verify(files){
 }
 async function localFiles(){
  return Promise.all(manifest.files.map(async spec=>{
-  const res=await fetch("/api/public-case/file/"+spec.name,{cache:"no-store"});
+  const res=await fetch(endpoint+"/file/"+spec.name,{cache:"no-store"});
   if(!res.ok)throw Error("local file unavailable");
   return new File([await res.arrayBuffer()],spec.name);
  }));
@@ -121,17 +144,20 @@ q("caseRun").onclick=async()=>{
   const profile=verified.pack==="dec29-expanded-residential"?"expanded residential tags":"residential tags";
   q("casePack").textContent=verified.pack;
   processing=true;
-  report("reconstruct");click("csvZensus");field("csvScope","[42820,35190,42850,35200]");click("clipBoundsPreset");
-  fillFile("clipFile",files.get("census.zip"));
-  await clip("fine","Gebaeude_nach_Baujahr/Zensus2022_Baujahr_JZ_100m-Gitter.csv",141);
+  report("reconstruct");click("csvZensus");
+  if(teaching){for(const [id,v] of Object.entries({csvID:"id",csvX:"x",csvY:"y",csvValue:"count",csvZero:"[]",metadata:"Fictional 100 m centre lattice; EPSG:3035. Teaching only."}))field(id,v);}
+  field("csvScope",teaching?"[43210,32100,43230,32110]":"[42820,35190,42850,35200]");click("clipBoundsPreset");
+  fillFile("clipFile",files.get(teaching?"teaching-grid.zip":"census.zip"));
+  await clip("fine",teaching?"fine.csv":"Gebaeude_nach_Baujahr/Zensus2022_Baujahr_JZ_100m-Gitter.csv",teaching?6:141);
   check("confirm");check("csvConfirmed");await wait(()=>!q("run").disabled,"fine grid ready");click("run");
   await wait(()=>!q("crossScalePanel").hidden&&!q("csPreset").disabled,"fine grid");
   report("reconcile");click("csPreset");
-  field("csIndicator","Buildings constructed before 1919");field("csUnit","buildings");field("csDate","2022-05-15");field("csReference","Destatis Zensus 2022 published grid");
-  await clip("coarse","Gebaeude_nach_Baujahr/Zensus2022_Baujahr_JZ_1km-Gitter.csv",3);
+  if(teaching){for(const [id,v] of Object.entries({csID:"id",csX:"x",csY:"y",csValue:"count",csZero:"[]",csCoarseReference:"Fictional 1 km aligned centre lattice; teaching only"}))field(id,v);}
+  field("csIndicator",teaching?"Fictional count":"Buildings constructed before 1919");field("csUnit",teaching?"fictional counts":"buildings");field("csDate",teaching?"2000-01-01":"2022-05-15");field("csReference",teaching?"Fictional teaching values; same-source illustration":"Destatis Zensus 2022 published grid");
+  await clip("coarse",teaching?"coarse.csv":"Gebaeude_nach_Baujahr/Zensus2022_Baujahr_JZ_1km-Gitter.csv",teaching?2:3);
   if(!q("csConnectedMode").checked)check("csConnectedMode");
-  report("first");await model(files.get("residential-footprint-density.tif"),"OSM mapped footprint density, "+profile+", Dec 29 2026, predeclared");click("rcPin");
-  report("second");await model(files.get("sqrt-residential-density.tif"),"Square root of the same OSM density, "+profile+", deterministic transform, no fitting");
+  report("first");await model(files.get(teaching?"teaching-density.tif":"residential-footprint-density.tif"),teaching?"Fictional density A, preset teaching weights":"OSM mapped footprint density, "+profile+", Dec 29 2026, predeclared");click("rcPin");
+  report("second");await model(files.get(teaching?"teaching-root.tif":"sqrt-residential-density.tif"),teaching?"Square root of fictional density A, deterministic transform":"Square root of the same OSM density, "+profile+", deterministic transform, no fitting");
   report("compare");check("rcSensitivity");click("rcCompare");
   await wait(()=>!q("rcBundle").disabled&&!q("rcResults").hidden,"comparison");
   finished=true;report("done");
@@ -149,8 +175,8 @@ document.querySelector("main").addEventListener("change",e=>{
 });
 (async()=>{
  try{
-  const res=await fetch("/api/public-case",{cache:"no-store"});if(!res.ok)throw Error("manifest");
-  manifest=await res.json();if(manifest.case_id!=="flensburg-public-building-era-v1"||manifest.packs.length!==2)throw Error("manifest");
+  const res=await fetch(endpoint,{cache:"no-store"});if(!res.ok)throw Error("manifest");
+  manifest=await res.json();if(manifest.case_id!==(teaching?"synthetic-teaching-v1":"flensburg-public-building-era-v1")||manifest.packs.length!==(teaching?1:2))throw Error("manifest");
   for(const pack of manifest.packs){let title=document.createElement("li");title.textContent=pack.id;q("caseHashes").append(title);for(const s of pack.files){let li=document.createElement("li");li.textContent=s.name+" · "+s.bytes.toLocaleString("en")+" B · "+s.sha256;q("caseHashes").append(li);}}
   q("casePack").textContent=manifest.local_pack||"";
   report(manifest.provided_locally?"ready":"unavailable");

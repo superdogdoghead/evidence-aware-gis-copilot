@@ -39,7 +39,7 @@ def fixture(name, side):
 
 def exercise(page, name):
     a,b,_,_,u,v,expected = domains[name]
-    page.goto(url+"/")
+    page.goto(url+"/legacy")
     page.locator('a.generic-link[href="/generic"]').click()
     page.wait_for_url(url+"/generic")
     page.get_by_text("Choose two local polygon sources",exact=False).wait_for()

@@ -82,11 +82,11 @@ window.ResearchTable={parseHeader,setResultFocus};
    for(const s of r.series){
       const d=s.stats,row=el("div",null,"rv-dist-row");row.dataset.methodIndex=s.index;row.dataset.stats=JSON.stringify(d);
       const info=el("div",null,"rv-dist-label");info.append(el("strong",labels[s.index]),el("small",T(lang,"Median","中位数")+" "+num(d.median,lang)+" · IQR "+num(d.q1,lang)+"–"+num(d.q3,lang)));row.append(info,boxChart(d,domain,lang,unit,true));
-      const data=el("div",null,"rv-dist-counts");data.append(el("span","− "+d.negative,"rv-neg"),el("span","= "+d.tie),el("span","+ "+d.positive,"rv-pos"));
+      const data=el("div",null,"rv-dist-counts");data.append(el("span",d.negative+" "+(metric==="signedDelta"?T(lang,"lower","降低"):T(lang,"improved","改善")),"rv-neg"),el("span",d.tie+" "+T(lang,"unchanged","不变")),el("span",d.positive+" "+(metric==="signedDelta"?T(lang,"higher","升高"):T(lang,"worsened","变差")),"rv-pos"));
       if(s.extreme){const inspect=el("button",T(lang,"Inspect max |Δ|","查看最大 |Δ|"));inspect.type="button";inspect.dataset.inspectId=s.extreme.id;inspect.title=s.extreme.id+" · "+num(s.extreme.value,lang)+" "+unit;inspect.onclick=()=>{if(onInspect)onInspect(s.extreme.id);else{detail.hidden=false;inspectScenario(detail,result,s.extreme.id,labels,lang,metric)}};data.append(inspect)}
       row.append(data);host.append(row);
    }
-   host.append(el("small",T(lang,"Whiskers: min–max; box: Q1–Q3; line: median; counts: negative / exact zero / positive. Not a probability interval.","线须：最小–最大；箱体：Q1–Q3；竖线：中位数；计数：负 / 精确零 / 正。并非概率区间。")+(metric==="signedDelta"?"":T(lang," Negative = smaller absolute error on these IDs; positive = larger."," 负值表示这些 ID 的绝对误差更小，正值表示更大。")),"rv-small"));
+   host.append(el("small",T(lang,"Whiskers: min–max; box: Q1–Q3; line: median; Not a probability interval.","线须：最小–最大；箱体：Q1–Q3；竖线：中位数；并非概率区间。")+(metric==="signedDelta"?"":T(lang," Improved / worsened = smaller / larger absolute error against this reference, not independent accuracy."," 改善／变差指相对此参考值的绝对误差变小／变大，不代表独立准确率。")),"rv-small"));
    if(!onInspect)host.append(detail);
    return r;
  }

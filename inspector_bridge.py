@@ -22,7 +22,7 @@ from transport import (DEEPSEEK_HOST, DEEPSEEK_KEY, DEEPSEEK_MODEL, DEEPSEEK_PAT
                        MappingError, decode, deepseek_transport, read_deepseek_output)
 
 ENDPOINT = f"https://{DEEPSEEK_HOST}{DEEPSEEK_PATH}"
-FILES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+FILES = {"/": ("catalog.html", "text/html"), "/legacy": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/styles.css": ("styles.css", "text/css"), **{
              "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
          }}
@@ -45,7 +45,7 @@ FILES.update({"/project": ("project-workbench.html", "text/html"),
               "/project-link.js": ("project-link.js", "text/javascript"),
               "/generic?project=1": ("generic.html", "text/html"),
               "/point-review?guided=1&project=1": ("point.html", "text/html")})
-FILES.update({"/grid-support?cross-scale=1&case=flensburg": ("grid.html", "text/html"), "/flensburg-case.js": ("flensburg-case.js", "text/javascript")})
+FILES.update({"/grid-support?cross-scale=1&case=flensburg": ("grid.html", "text/html"), "/grid-support?cross-scale=1&case=teaching": ("grid.html", "text/html"), "/public-case-inputs": ("public-case-inputs.html", "text/html"), "/case-help.js": ("case-help.js", "text/javascript"), "/flensburg-case.js": ("flensburg-case.js", "text/javascript")})
 FILES.update({"/home": ("catalog.html", "text/html"), "/catalog": ("catalog.html", "text/html"),
               "/catalog.css": ("catalog.css", "text/css"), "/catalog.js": ("catalog.js", "text/javascript")})
 FILES.update({"/observation-validation.js": ("observation-validation.js", "text/javascript"), "/observation-validation.css": ("observation-validation.css", "text/css")})
@@ -173,11 +173,15 @@ class Bridge(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
         self.session = session
         self.state_lock = Lock()
-        self.generic = None
-        self.owner = None
+        from generic_sessions import GenericSessions
+        self.generic_sessions = GenericSessions(session.workspace.path)
         self.public_case_dir = os.environ.get("GIS_COPILOT_PUBLIC_CASE_DIR")
         self.authority = f"127.0.0.1:{self.server_port}"
         self.origin = "http://" + self.authority
+
+    def server_close(self):
+        self.generic_sessions.clear()
+        super().server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -208,6 +212,21 @@ class Handler(BaseHTTPRequestHandler):
             self.json(200, self.server.session.info())
         elif self.path == "/api/audit":
             self.json(200, self.server.session.audit())
+        elif self.path in ("/api/teaching-case", "/api/teaching-case/download") or self.path.startswith("/api/teaching-case/file/"):
+            from teaching_case import teaching_manifest, teaching_files, teaching_archive
+            try:
+                if self.path == "/api/teaching-case":
+                    self.json(200, teaching_manifest())
+                elif self.path == "/api/teaching-case/download":
+                    self.answer(200, teaching_archive(), "application/zip")
+                else:
+                    raw = teaching_files().get(self.path.removeprefix("/api/teaching-case/file/"))
+                    if raw is None:
+                        self.json(404, {"error": "Unknown fictional input"})
+                    else:
+                        self.answer(200, raw, "application/octet-stream")
+            except (ModuleNotFoundError, OSError, ValueError):
+                self.json(400, {"error": "Install requirements-generic.txt to use the teaching case."})
         elif self.path == "/api/public-case":
             from public_case import case_manifest
             self.json(200, case_manifest(self.server.public_case_dir))
@@ -264,18 +283,15 @@ class Handler(BaseHTTPRequestHandler):
         self.json(200, result)
 
     def generic_action(self, parts, size):
-        try:
-            from generic_workspace import LocalResearch
-        except ModuleNotFoundError as error:
-            raise ValueError("Install requirements-generic.txt to use Generic Spatial Research.") from error
         action = parts.path.removeprefix("/api/generic/")
-        if action == "start":
-            self.server.owner = token_urlsafe(24)
-            self.server.generic = LocalResearch(self.server.session.workspace.path)
-            return {"owner": self.server.owner}
-        if not self.server.owner or self.headers.get("X-Workspace") != self.server.owner:
-            raise ValueError("Another generic tab opened. Reload and rebind your sources.")
-        local = self.server.generic
+        owner = self.headers.get("X-Workspace")
+        if action in ("start", "close"):
+            if not 0 < size <= 1024 or self.headers.get_content_type() != "application/json" or decode(self.rfile.read(size)) != {}:
+                raise ValueError("Invalid workspace request")
+            if action == "start":
+                return {"owner": self.server.generic_sessions.start()}
+            return {"closed": self.server.generic_sessions.close(owner)}
+        local = self.server.generic_sessions.get(owner)
         if action == "stage":
             query = parse_qs(parts.query)
             return local.stage(query["role"][0], query["name"][0], self.rfile, size)
@@ -491,7 +507,7 @@ def main(argv):
     os.environ["PROJ_NETWORK"] = "OFF"
     with TemporaryDirectory(prefix="spatial-inspector-alpha-") as scratch, \
             Bridge(args.port, Session(args.budget, args.mock, Workspace(scratch))) as server:
-        print(f"Spatial Inspector · {server.origin}/ · {server.session.mode} · budget {args.budget}", flush=True)
+        print(f"GIS Copilot · {server.origin}/home · {server.session.mode} · budget {args.budget}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

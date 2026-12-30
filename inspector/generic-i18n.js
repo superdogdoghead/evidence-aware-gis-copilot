@@ -59,7 +59,7 @@ Open project|打开项目
 2   Explore|2   探索
 3   Compare|3   比较
 4   Deliver|4   交付
-Local only · AI interpretation pending|仅本地运行 · AI 解读待开发
+Local deterministic analysis · AI not enabled|本地确定性分析 · 未启用 AI
 Starting local workspace…|正在启动本地工作区…
 Polygon layers|多边形图层
 GeoJSON or GeoPackage · up to 64 MiB each|GeoJSON 或 GeoPackage · 每个文件最多 64 MiB
@@ -246,7 +246,8 @@ No-candidate records|无候选记录
 Total review cases|复核案例总数
 Attribute comparison: Geometry-only mode (0 mappings · 0 evaluations · disagreement rate N/A, not 0%).|属性比较：仅几何模式（0 个映射 · 0 次评估 · 差异率不适用，而非 0%）。
 Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. Features outside the AOI, no-candidate records, and coverage differences are not proof of missing data.|几何重叠不能证明实体身份。达到阈值的对应比例不等于实体匹配准确率。AOI 外要素、无候选记录与覆盖差异均不能证明数据缺失。
-Spatial review cues|空间复核线索
+Spatial review cues|待复核线索
+Restore matching draft|恢复对应草稿
 No threshold candidate|无阈值候选
 Review recorded|已记录复核
 Historical results · recompute to resume review|历史结果 · 重新计算后恢复复核
@@ -459,12 +460,12 @@ Export filter references unknown case IDs.|导出筛选包含未知案例 ID。
   // Match trusted, fully controlled UI sentences; capture variable data rather than
   // performing global word substitutions on a raw field name or category.
   const rules = [
-    [/^([\d]+) cases \((\d+) candidates · (\d+) no candidate\)$/,(_,a,b,c)=>`${a} 个案例（${b} 个候选分组 · ${c} 个无候选）`],
+    [/^([\d]+) cases \((\d+) candidate groups · (\d+) unpaired records\)$/,(_,a,b,c)=>`${a} 个案例（${b} 个候选分组 · ${c} 个无候选）`],
     [/^(\d+) of (\d+) cases$/,(_,a,b)=>`${a} / ${b} 个案例`],
     [/^(\d+) cases$/,(_,a)=>`${a} 个案例`],
     [/^(\d+)–(\d+) of (\d+)$/,(_,a,b,c)=>`${a}–${b} / ${c}`],
     [/^Selected case (.*) is excluded by the current filter\.$/,(_,a)=>`当前筛选不包含已选案例 ${a}。`],
-    [/^Quality summary · (\d+) candidate components · (\d+) no candidate$/,(_,a,b)=>`质量摘要 · ${a} 个候选分组 · ${b} 个无候选`],
+    [/^Quality summary · (\d+) candidate (?:components|groups) · (\d+) (?:no candidate|no-candidate records)$/,(_,a,b)=>`质量摘要 · ${a} 个候选分组 · ${b} 个无候选`],
     [/^Quality summary · (\d+) cases$/,(_,a)=>`质量摘要 · ${a} 个案例`],
     [/^Snapshot · (.*)$/,(_,a)=>`快照 · ${a}`],
     [/^Historical · (.*)$/,(_,a)=>`历史 · ${code(a)}`],

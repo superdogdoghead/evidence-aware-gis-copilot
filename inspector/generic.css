@@ -311,3 +311,5 @@ main.map-focused>aside:first-child{display:none!important}
 
 @media(min-width:1101px){main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])):has(#mapReviewLegend:not([hidden])){grid-template-rows:auto auto auto auto auto minmax(0,1fr);grid-template-areas:"bar bar" "overview overview" "guide guide" "geo geo" "legend legend" "queue map"}main:not(.threshold-mode) article>#mapReviewLegend{grid-area:legend}}
 .map-review-legend .map-swatch{border-radius:2px;border-style:solid;background:var(--swatch)}.map-review-legend .map-swatch.one_to_one_no_cue{background:white}
+
+.draft-recovery{padding:7px 14px;background:#fff3dd;border-bottom:1px solid #d5b577;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.draft-recovery[hidden]{display:none}.draft-recovery button{padding:5px 9px}

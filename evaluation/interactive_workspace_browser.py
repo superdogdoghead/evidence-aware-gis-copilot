@@ -38,11 +38,12 @@ def verified_provenance_only(before, after, baseline, allowed=None):
     for member in x.namelist():
      if member!="manifest.json":assert x.read(member)==y.read(member),(n,member)
     hx=xm["runtime"]["code_sha256"];hy=ym["runtime"]["code_sha256"]
-    assert {k for k in hx if hx[k]!=hy[k]}==allowed
+    assert {k for k in hx.keys()|hy.keys() if hx.get(k)!=hy.get(k)}==allowed
     for k in allowed:
-     assert hx[k]==digest((baseline/k).read_bytes())
+     if (baseline/k).exists():assert hx[k]==digest((baseline/k).read_bytes())
+     else:assert k not in hx
      assert hy[k]==digest((ROOT/k).read_bytes())
-     del hx[k],hy[k]
+     hx.pop(k,None);hy.pop(k,None)
     assert xm==ym,n
    del am["artifacts"][n],bm["artifacts"][n]
   assert am==bm

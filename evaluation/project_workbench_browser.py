@@ -88,11 +88,11 @@ def main():
   assert sha(download(repeat,"#jsonExport","project-point-25.json"))==repeat_evidence
   repeat.locator("#recordProjectRun").click();expect(repeat.locator("#projectLinkStatus")).to_contain_text("Recorded result",timeout=20000);expect(pg.locator("#runs .run-row")).to_have_count(3)
   repeat_manifest=json.loads(download(pg,"#saveManifest","project-repeat.json"));assert repeat_manifest["runs"][-1]["sources"]==[refs[2],refs[0]]
-  # New polygon owner invalidates the first child. Also an unrelated tab cannot send a run.
+  # New polygon owner does not invalidate the first child; its changed snapshot is still stale. Also an unrelated tab cannot send a run.
   with c.expect_page() as popup:pg.locator("#launchPolygon").click()
   newer=popup.value;expect(newer.locator("#projectLinkStatus")).to_contain_text("Sources ready",timeout=60000)
   old_attack=poly.evaluate("async refs=>{try{return await api('project_reference',{snapshot:view.project.snapshot.sha256,sources:refs})}catch(e){return e.message}}",refs[:2])
-  assert "Another generic tab opened" in old_attack
+  assert "Stale snapshot" in old_attack or "stale" in old_attack.lower(), old_attack
   foreign=c.new_page();foreign.goto(new+"/project")
   foreign.evaluate("window.postMessage({type:'gis-project-record',nonce:'invalid',run:{}},location.origin)")
   expect(foreign.locator("#runs .run-row")).to_have_count(0)

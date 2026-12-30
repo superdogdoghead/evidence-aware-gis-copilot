@@ -5,7 +5,7 @@ const defaults = {min_area_m2:4, iou:0.5, larger_fraction:0.65, smaller_fraction
 const terms = ["definition","statistical_object","aggregation","temporal_basis","conditions","uncertainty"];
 let prior;
 let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listOffset = 0;
-let savedReviewsDigest = "{}", historicalReviews = [], activeAoi = null;
+let savedReviewsDigest = "[]", savedHistoryDigest = "[]", historicalReviews = [], activeAoi = null;
 const PAGE_SIZE = 200;
 const loaded = new Set(), rows = [], scopes = {};
 const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
@@ -29,14 +29,67 @@ function canonicalReviews(reviews) {
 }
 function hasUnsavedReviews() {
   const rev = view?.project?.reviews;
-  return Boolean(rev && Object.keys(rev).length > 0 && canonicalReviews(rev) !== savedReviewsDigest);
+  return Boolean(rev && (canonicalReviews(rev) !== savedReviewsDigest || JSON.stringify(historicalReviews) !== savedHistoryDigest));
 }
+// Browser recovery stores only notes/history + matching snapshot hash, never source
+// bytes or geometries. A duplicated tab gets a new server workspace; copied
+// session storage cannot bind anything until the same snapshot is recomputed.
+const DRAFT_KEY="gis-polygon-review-drafts-v1", DRAFT_LIMIT=1024*1024;
+let draftProblem=false, restoringDraft=false;
+const ownedDrafts=new Set();
+function readDrafts(){
+  try {const raw=sessionStorage.getItem(DRAFT_KEY);if(!raw)return {};
+    const d=JSON.parse(raw);return d&&typeof d==="object"&&!Array.isArray(d)?d:{};
+  }catch(_){draftProblem=true;return {};}
+}
+function updateDraftBanner(){
+  const entries=readDrafts(), sha=view?.project?.snapshot?.sha256, match=sha&&entries[sha]&&!stale;
+  const count=Object.keys(entries).length;
+  $("draftRecovery").hidden=!count&&!draftProblem;
+  $("draftRestore").hidden=!match||ownedDrafts.has(sha);
+  const info=draftProblem?I18N.pair("Draft storage unavailable, full, or an earlier draft needs recovery. Save your current project before leaving.","草稿存储不可用、已满或有待恢复的旧草稿。离开前请保存当前项目。"):match&&ownedDrafts.has(sha)?I18N.pair("Draft retained in this tab. Save the project to keep it.","草稿保留于本标签页，请保存项目以长期保留。") :match
+    ?I18N.pair("A tab draft matches this snapshot. Restore replaces its recorded notes; inspect before saving.","本标签页草稿匹配此快照。恢复将替换该快照的备注，请复核后保存。")
+    :I18N.pair("Tab draft retained. Reopen or recompute the exact original snapshot to restore notes.","本标签页保留草稿，请重开或重算完全一致的原始快照后恢复备注。");
+  I18N.set($("draftInfo"),info);
+}
+function persistDraft(){
+  if(restoringDraft||!view?.project||!hasUnsavedReviews())return;
+  try{
+    const p=view.project, entries=readDrafts(), sha=p.snapshot.sha256;
+    if(entries[sha]&&!ownedDrafts.has(sha))throw Error("Restore existing draft before replacing it");
+    entries[sha]={reviews:p.reviews,selected:selected??null,history:historicalReviews};
+    const raw=JSON.stringify(entries);
+    if(raw.length>DRAFT_LIMIT)throw Error("Draft capacity");
+    sessionStorage.setItem(DRAFT_KEY,raw);ownedDrafts.add(sha);draftProblem=false;
+  }catch(_){draftProblem=true;}
+  updateDraftBanner();
+}
+function clearSavedDraft(){
+  try{
+    const entries=readDrafts(),p=view.project,d=entries[p.snapshot.sha256];
+    if(d&&canonicalReviews(d.reviews)===canonicalReviews(p.reviews)&&JSON.stringify(d.history||[])===JSON.stringify(historicalReviews)){delete entries[p.snapshot.sha256];ownedDrafts.delete(p.snapshot.sha256);}
+    for(const entry of historicalReviews){const d=entries[entry.snapshot];
+      if(d&&canonicalReviews(d.reviews)===canonicalReviews(entry.reviews))delete entries[entry.snapshot];
+    }
+    sessionStorage.setItem(DRAFT_KEY,JSON.stringify(entries));draftProblem=false;
+  }catch(_){draftProblem=true;}
+  updateDraftBanner();
+}
+window.addEventListener("beforeunload",e=>{
+  if(hasUnsavedReviews()){persistDraft();e.preventDefault();e.returnValue="";}
+});
+window.addEventListener("pagehide",e=>{
+  if(e.persisted)return;
+  persistDraft();
+  if(owner)fetch("/api/generic/close",{method:"POST",headers:{"X-Workspace":owner,"Content-Type":"application/json"},body:"{}",keepalive:true}).catch(()=>{});
+});
 function promptUnsaved(reasonText) {
   if (!hasUnsavedReviews()) return Promise.resolve("proceed");
   const dlg = $("unsavedDialog");
   const count = Object.keys(view.project.reviews).length;
   I18N.set($("unsavedMessage"),"You have " + count + " unsaved review" + (count > 1 ? "s" : "") + ". " + reasonText);
   const canSave = Boolean(view?.project && !stale);
+  persistDraft();
   $("unsavedSave").hidden = !canSave;
   $("unsavedHint").hidden = canSave;
   I18N.set($("unsavedHint"),canSave ? "" : "Current snapshot is historical/stale and cannot be exported. Cancel to keep reviewing or continue to archive prior reviews as read-only history.");
@@ -187,7 +240,7 @@ function invalidate(reason) {
   if (stale && reason!=="Source changed") return;
   stale = reason;
   if (reason!=="Source changed") api("dirty").catch(()=>{});
-  message("Historical only · "+reason+" · recompute before review or export",true);
+  message("Historical only · "+reason+" · recompute before review or export",true);updateDraftBanner();
   if (screen!=="explore") evidence();
   if (screen==="import" && reason==="Source changed") $("candidates").hidden=true;
   renderReviewOverview(view.project.snapshot.result.cases);
@@ -218,6 +271,8 @@ function importBox(slot,i) {
       status.replaceChildren();
       $("demo").hidden=true;
       if(!view?.map?.bounds) showMapEmptyStatus("Open both polygon layers, then click Check spatial correspondence.");
+      await projectOwnerReady;
+      if(!owner)throw Error("Polygon workspace unavailable. Reopen this tab after saving your work.");
       const f = file.files[0];
       const staged = await api("stage?role="+slot+"&name="+encodeURIComponent(f.name),f);
       const layers = staged.layers.filter(l=>l.supported).map(l=>l.name);
@@ -767,7 +822,7 @@ function cases(resetPage=false) {
   listOffset = Math.max(0, Math.min(listOffset, maxOffset));
   const sp=view.project.snapshot.result.summary.spatial_summary;
   I18N.set($("count"),filtered.length===all.length
-    ? (sp ? all.length+" cases ("+sp.components.total_with_candidates+" candidates · "+sp.cases.no_candidate_records+" no candidate)" : all.length+" cases")
+    ? (sp ? all.length+" cases ("+sp.components.total_with_candidates+" candidate groups · "+sp.cases.no_candidate_records+" unpaired records)" : all.length+" cases")
     : filtered.length+" of "+all.length+" cases");
   const visible = filtered.slice(listOffset, listOffset + PAGE_SIZE);
   const paginated = filtered.length > PAGE_SIZE;
@@ -987,7 +1042,7 @@ function renderSelectedReview(panel, p, s, r) {
   function record() {
     if (state.value==="Not reviewed") delete p.reviews[selected];
     else p.reviews[selected]={snapshot:s.sha256,case:selected,state:state.value,note:note.value};
-    cases(false);
+    cases(false);persistDraft();
   }
   state.onchange=record;
   note.oninput=()=>{if(state.value==="Not reviewed") state.value="Needs investigation";record();};
@@ -1125,6 +1180,7 @@ function accept(data, opts=false) {
       ? JSON.parse(JSON.stringify(data.project.history))
       : [];
     savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
+    savedHistoryDigest = JSON.stringify(historicalReviews);
   } else if (preservedSame) {
     data.project.reviews = prior.reviews;
     if (prior.selected && validIds.has(prior.selected)) {
@@ -1145,7 +1201,7 @@ function accept(data, opts=false) {
     if (restoredFromHistory > 0 || reviewConflicts.length > 0) {
       const firstReviewed = Object.keys(data.project.reviews)[0];
       if (firstReviewed && validIds.has(firstReviewed)) data.project.selected = firstReviewed;
-      savedReviewsDigest = "{}";
+      savedReviewsDigest = "[]";
     } else {
       savedReviewsDigest = canonicalReviews(data.project?.reviews || {});
     }
@@ -1173,10 +1229,10 @@ function accept(data, opts=false) {
   } else {
     listOffset = 0;
   }
-  cases(false); evidence(); if(!stale)setMapFocus(true);draw();
+  cases(false); evidence(); if(!stale)setMapFocus(true);draw();updateDraftBanner();
   const sum=p.snapshot.result.summary, sp=sum.spatial_summary;
   const geomText = sp
-    ? sp.pairs.threshold_candidates+" candidate pairs · "+sp.components.total_with_candidates+" candidate components · "+sp.cases.no_candidate_records+" no candidate"
+    ? sp.pairs.threshold_candidates+" candidate pairs · "+sp.components.total_with_candidates+" candidate groups · "+sp.cases.no_candidate_records+" no-candidate records"
     : sum.case_count+" cases";
   const attrText = sum.attribute_comparison?.mapping_count===0
     ? "geometry-only (0 attribute evaluations)"
@@ -1256,7 +1312,7 @@ async function download(kind) {
   }
   link.href=URL.createObjectURL(blob);
   link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-  if (kind==="project" || kind==="bundle") savedReviewsDigest = canonicalReviews(p.reviews);
+  if (kind==="project" || kind==="bundle") {savedReviewsDigest=canonicalReviews(p.reviews);savedHistoryDigest=JSON.stringify(historicalReviews);clearSavedDraft();}
   const c = result.counts;
   message(c
     ? "Local " + kind + " downloaded · " + c.export_scope + " (" + c.cases + " cases · " +
@@ -1444,7 +1500,20 @@ enhanceFileChooser($("aoiFile"),"Choose file…","Choose AOI file");
 enhanceFileChooser($("referenceFile"),"Choose file…","Choose local reference file");
 enhanceFileChooser($("thresholdReopen"),"Choose file…","Choose sensitivity evidence file");
 page("import");
-const projectOwnerReady=run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});
+$("draftRestore").onclick=()=>run(async()=>{
+  const p=view?.project, sha=p?.snapshot?.sha256, d=readDrafts()[sha];
+  if(!d||stale)throw Error("Draft requires the exact current snapshot");
+  restoringDraft=true;
+  const oldSaved=savedReviewsDigest, oldHistory=savedHistoryDigest;
+  try{
+    const saved=await api("deliver",{kind:"project",snapshot:sha,reviews:d.reviews,selected:d.selected,history:d.history||[]});
+    const result=await api("reopen",{text:saved.text});
+    if(result.status!=="current")throw Error("Draft source mismatch");
+    accept(result,true);ownedDrafts.add(sha);savedReviewsDigest=oldSaved;savedHistoryDigest=oldHistory;
+    message(I18N.pair("Matching draft restored · download project to retain it.","已恢复对应草稿 · 请下载项目保留记录。"));
+  }finally{restoringDraft=false;persistDraft();updateDraftBanner();}
+});
+const projectOwnerReady=run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");updateDraftBanner();});
 window.projectLinkedImport=async(files)=>{
   await projectOwnerReady;
   if(!owner||files.length!==2)throw Error("Project import unavailable");

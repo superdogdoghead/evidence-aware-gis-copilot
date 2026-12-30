@@ -1,9 +1,12 @@
 "use strict";
 const zh=Object.fromEntries(`local|本地计算
 projectEntry|项目工作台
-caseKicker|科研案例 · 公开数据
+caseKicker|科研案例 · 需要本地原件
 caseTitle|弗伦斯堡：空间证据与方法对比
-caseDesc|运行源于建筑热需求研究的真实普查格网实验。
+caseDesc|使用精确归档原件运行真实普查格网实验。
+teachingKicker|快速入门 · 虚构数据
+teachingTitle|运行合成教学案例
+teachingDesc|无需下载，无真实个人或地理观测数据。
 language|语言
 eyebrow|空间分析 · 证据复核
 title|你想用空间数据解决什么问题？
