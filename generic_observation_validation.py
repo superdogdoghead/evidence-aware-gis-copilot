@@ -33,7 +33,7 @@ def _stable_id(value):
         value=str(value)
     return _label(value,"stable target ID",200)
 
-def _observations(raw,id_col,value_col):
+def _observations(raw,id_col,value_col,*,nonnegative=True):
     if not isinstance(raw,str) or len(raw.encode("utf-8"))>LIMIT:
         raise ValueError("Observation CSV must be UTF-8 and at most 4 MiB")
     try:
@@ -54,8 +54,8 @@ def _observations(raw,id_col,value_col):
             if not cell:values[key]=None;continue
             try:value=float(cell)
             except ValueError as exc:raise ValueError(f"Non-numeric observation: {key}") from exc
-            if not math.isfinite(value) or value<0 or abs(value)>2**53:
-                raise ValueError(f"Observation must be finite, nonnegative and within exact double integer range: {key}")
+            if not math.isfinite(value) or (nonnegative and value<0) or abs(value)>2**53:
+                raise ValueError(f"Observation must be finite{', nonnegative' if nonnegative else ''} and within exact double integer range: {key}")
             values[key]=value
         if not values:raise ValueError("Observation CSV has no rows")
         return values

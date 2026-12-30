@@ -46,6 +46,7 @@ FILES.update({"/research-workflow.js": ("research-workflow.js", "text/javascript
 FILES.update({"/threshold-sensitivity.js": ("threshold-sensitivity.js", "text/javascript"),
               "/threshold-sensitivity.css": ("threshold-sensitivity.css", "text/css")})
 FILES.update({"/scenario-comparison": ("scenario.html", "text/html"), "/scenario.js": ("scenario.js", "text/javascript"), "/scenario.css": ("scenario.css", "text/css")})
+FILES.update({"/research-table.js": ("research-table.js", "text/javascript"), "/interval-diagnostics": ("interval.html", "text/html"), "/interval.js": ("interval.js", "text/javascript"), "/interval.css": ("interval.css", "text/css")})
 PREVIEW_SECONDS = 180
 
 
@@ -356,6 +357,14 @@ class Handler(BaseHTTPRequestHandler):
             if set(value) != {"payload", "evidence"}:
                 raise ValueError("Original workflow payload and sealed evidence required")
             return reopen_workflow(value["payload"], value["evidence"])
+        if path == "/api/interval-diagnostics":
+            from generic_interval_diagnostics import comparison
+            if set(value) != {"raw","config","reference_raw"}: raise ValueError("Interval table, declarations and optional reference required")
+            return comparison(**value)
+        if path == "/api/interval-diagnostics-reopen":
+            from generic_interval_diagnostics import reopen
+            if set(value) != {"raw","config","reference_raw","evidence"}: raise ValueError("Original interval inputs and saved evidence required")
+            return reopen(**value)
         if path == "/api/scenario-comparison":
             from generic_scenario_comparison import comparison
             if set(value) != {"raw","config","reference_raw"}: raise ValueError("Scenario table, declaration and optional reference required")

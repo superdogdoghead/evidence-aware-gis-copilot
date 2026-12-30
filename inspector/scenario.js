@@ -31,10 +31,7 @@ function buildVariants(chosen=[]){let id=q("idColumn").value,host=q("variants");
  for(const h of headers.filter(v=>v!==id)){let label=document.createElement("label"),ch=document.createElement("input"),text=document.createElement("span");ch.type="checkbox";ch.value=h;ch.checked=chosen.includes(h);text.textContent=h;label.append(ch,text);host.append(label);ch.onchange=()=>{updateBaseline();dirty()}}
  updateBaseline();
 }
-function parseHeader(text){let row=[],cell="",quoted=false,started=false,src=text.replace(/^\uFEFF/,"");for(let i=0;i<src.length;i++){let c=src[i];if(quoted){if(c==='"'&&src[i+1]==='"'){cell+='"';i++}else if(c==='"')quoted=false;else cell+=c;continue}if(c==='"'&&!started){quoted=true;started=true;continue}if(c===','){row.push(cell);cell="";started=false;continue}if(c==='\n'||c==='\r'){row.push(cell);break}cell+=c;started=true;if(i===src.length-1)row.push(cell)}
- if(quoted||!row.length||row.length>100||row.some(x=>!x||x.trim()!==x||/[\r\n]/.test(x))||new Set(row).size!==row.length)throw Error("CSV header invalid");
- return row;
-}
+const parseHeader=ResearchTable.parseHeader;
 async function load(kind,file){let token=++readGeneration[kind],isRef=kind==="ref",status=isRef?"refStatus":"fileStatus";pending.add(kind);if(isRef){refRaw=null;refHeaders=[];refError=!!file}else{raw=null;headers=[];sourceError=!!file}dirty();setStatus(status,file?t("loading"):"");try{
  if(!file)return;if(file.size>4*1024*1024)throw Error("CSV exceeds 4 MiB");
  let text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());let fields=parseHeader(text);if(fields.length<(isRef?2:4))throw Error("Not enough columns");
