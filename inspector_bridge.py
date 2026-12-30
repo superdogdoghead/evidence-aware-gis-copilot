@@ -26,6 +26,7 @@ FILES = {"/": ("catalog.html", "text/html"), "/legacy": ("index.html", "text/htm
          "/styles.css": ("styles.css", "text/css"), **{
              "/" + name: (name, "text/javascript") for name in ("probe.js", "map.js", "assistant.js", "alpha.js")
          }}
+FILES.update({"/evidence-check": ("evidence-check.html", "text/html"), "/evidence-check.js": ("evidence-check.js", "text/javascript"), "/evidence-check.css": ("evidence-check.css", "text/css")})
 FILES.update({"/generic": ("generic.html", "text/html"), "/generic.js": ("generic.js", "text/javascript"),
               "/generic.css": ("generic.css", "text/css"), "/generic-i18n.js": ("generic-i18n.js", "text/javascript"), "/review-triage.js": ("review-triage.js", "text/javascript")})
 FILES.update({"/point-review": ("point.html", "text/html"), "/point-review?guided=1": ("point.html", "text/html"), "/point.css": ("point.css", "text/css"),
@@ -254,7 +255,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             size = int(self.headers.get("Content-Length", "0"))
-            if parts.path.startswith("/api/generic/"):
+            if parts.path == "/api/evidence-check":
+                from generic_evidence_reception import check, MAX_UPLOAD
+                if not 0 < size <= MAX_UPLOAD or self.headers.get_content_type() != "application/octet-stream":
+                    raise ValueError("Choose ZIP or JSON evidence up to 64 MiB.")
+                raw=self.rfile.read(size)
+                if len(raw)!=size:
+                    raise ValueError("Incomplete evidence upload.")
+                result=check(raw)
+            elif parts.path.startswith("/api/generic/"):
                 with self.server.state_lock:
                     result = self.generic_action(parts, size)
             elif parts.path == "/api/stage":

@@ -96,7 +96,7 @@ def main():
      assert not any(x.lower().endswith((".zip",".tif",".tiff")) for x in inner.namelist())
      for m in inner.namelist():assert digest(inner.read(m)) not in originals
  from interactive_workspace_browser import verified_provenance_only
- assert verified_provenance_only(out/"manual-baseline.zip",out/"local.zip",args.baseline_root.resolve(),{"inspector_bridge.py","generic_workspace.py","generic_sessions.py","generic_polygon_bundle.py","generic_qgis_project.py","generic_version_review.py"})==["generic_polygon_bundle.py","generic_qgis_project.py","generic_sessions.py","generic_version_review.py","generic_workspace.py","inspector_bridge.py"]
+ assert verified_provenance_only(out/"manual-baseline.zip",out/"local.zip",args.baseline_root.resolve(),{"inspector_bridge.py","generic_workspace.py","generic_sessions.py","generic_polygon_bundle.py","generic_qgis_project.py","generic_version_review.py","generic_evidence_reception.py"})==["generic_evidence_reception.py","generic_polygon_bundle.py","generic_qgis_project.py","generic_sessions.py","generic_version_review.py","generic_workspace.py","inspector_bridge.py"]
  assert not errors and not external,(errors,external)
  report={"chain_sha256":newchain["sha256"],"bundle_sha256":digest(raw),"prior_chain_exact":True,
          "two_fresh_sessions_and_repeat_bundle_bytes_exact":True,"wrong_same_name_rejected":True,
