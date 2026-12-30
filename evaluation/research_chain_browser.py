@@ -6,6 +6,24 @@ from guided_point_browser import serve
 
 def sha(x):return hashlib.sha256(x).hexdigest()
 def eq(a,b):return math.isclose(a,b,abs_tol=1e-8,rel_tol=1e-8)
+def capture(pg,d,name):
+ pg.locator("#researchChain").evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+ pg.screenshot(path=d/(name+".png"))
+ stats=pg.evaluate(r"""() => {
+ const text=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(w.nextNode()){
+  const t=w.currentNode,p=t.parentElement,s=t.textContent.trim().replace(/\s+/g,' ');
+  if(!s||p.closest('script,style,svg title,[hidden]')||!p.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))continue;
+  const closed=p.closest('details:not([open])');if(closed&&!closed.querySelector(':scope > summary')?.contains(p))continue;
+  const r=document.createRange();r.selectNodeContents(t);
+  const onScreen=[...r.getClientRects()].some(b=>{let l=Math.max(b.left,0),rr=Math.min(b.right,innerWidth),top=Math.max(b.top,0),bb=Math.min(b.bottom,innerHeight);if(rr<=l||bb<=top)return false;const hit=document.elementFromPoint((l+rr)/2,(top+bb)/2);return hit===p||p.contains(hit)});
+  if(onScreen)text.push(s)
+ }
+ let visible={};for(const id of ['rcCounts','rcMethods','rcInsight','rcBars','rcMaps','rcBundle','rcScope']){let e=document.getElementById(id);if(e){let b=e.getBoundingClientRect();visible[id]=b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight}}
+ return {chars:text.join(' ').length,words:text.join(' ').split(/\s+/).length,viewport:[innerWidth,innerHeight],visible,text}
+ }""")
+ (d/(name+".json")).write_text(json.dumps(stats,ensure_ascii=False,indent=2))
+
 def main():
  a=argparse.ArgumentParser()
  for name in ("out","archive","case","chrome"):a.add_argument(name,type=Path)
@@ -68,18 +86,25 @@ def main():
    assert all(eq(x["mean_width_common"],y) for x,y in zip(ir["methods"],prior["interval_width"]))
    assert json.loads(z.read("scenario/evidence.json"))==s and json.loads(z.read("interval/evidence.json"))==ir
    (d/"chain.json").write_bytes(z.read("chain.json"))
-  l("#researchChain").scroll_into_view_if_needed();pg.screenshot(path=d/"chain-desktop.png")
-  pg.set_viewport_size({"width":390,"height":844});l("#lang").select_option("zh-CN");l("#researchChain").scroll_into_view_if_needed();assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1");pg.screenshot(path=d/"chain-mobile.png")
+  capture(pg,d,"chain-desktop")
+  assert not l("#rcControls").evaluate("(e)=>e.open") and not l("#csPrevious").evaluate("(e)=>e.open") and not l("#rcEvidence").evaluate("(e)=>e.open")
+  assert l("#rcMaps svg").count()==3 and l("#rcMaps svg rect[data-slot-id]").count()==300
+  assert l("#rcMaps svg rect[data-slot-id][data-error=\"\"]").count()==102
+  for i in range(3):
+   cells=l("#rcMaps svg").nth(i).locator("rect[data-slot-id]").evaluate_all("(els)=>els.map(e=>[e.dataset.slotId,e.dataset.error])")
+   expected={row["stable_id"]:row["errors"][i]["signed_error"] if row["errors"][i] else None for row in s["rows"]}
+   assert all((v=="" and expected[k] is None) or (v!="" and eq(float(v),expected[k])) for k,v in cells)
+  pg.set_viewport_size({"width":390,"height":844});l("#lang").select_option("zh-CN");assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth+1");capture(pg,d,"chain-mobile")
   l("#lang").select_option("en")
   # Changing a declaration clears the linked output immediately; after recompute incompatible context cannot compare.
-  l("#csUnit").fill("kWh");assert l("#rcBundle").is_disabled() and l("#rcResults").is_hidden();l("#csConfirm").check();l("#csRun").click();expect(l("#csBundle")).to_be_enabled(timeout=60000);assert l("#rcCompare").is_disabled();expect(l("#rcPinned")).to_contain_text("changed")
+  l("#rcEdit").click();l("#csUnit").fill("kWh");assert l("#rcBundle").is_disabled() and l("#rcResults").is_hidden();l("#csConfirm").check();l("#csRun").click();expect(l("#csBundle")).to_be_enabled(timeout=60000);assert l("#rcCompare").is_disabled();expect(l("#rcPinned")).to_contain_text("changed")
   c.close()
   # Fresh session: exact original archive and both weights; restore saved chain.
   c,pg=start("reopen");l=pg.locator;prepare(pg,"reopen")
   steps(pg,"reopen",[("click","#rcReopen summary"),("set_input_files","#rcSaved",d/"chain.json")]);expect(l("#rcVerify")).to_be_enabled();assert l("#rcCompare").is_disabled()
   act(pg,"reopen","click","#rcVerify");expect(l("#rcBundle")).to_be_enabled(timeout=120000);expect(l("#rcStatus")).to_contain_text("matches saved evidence")
   assert download(pg,"reopen","#rcBundle","reopened.zip")==data
-  tampered=json.loads((d/"chain.json").read_text());tampered["support"]["totals"]["expected"]=2;(d/"tampered.json").write_text(json.dumps(tampered))
+  l("#rcControls > summary").click();tampered=json.loads((d/"chain.json").read_text());tampered["support"]["totals"]["expected"]=2;(d/"tampered.json").write_text(json.dumps(tampered))
   l("#rcSaved").set_input_files(d/"tampered.json");expect(l("#rcVerify")).to_be_enabled();l("#rcVerify").click();expect(l("#rcStatus")).to_contain_text("seal mismatch");assert l("#rcBundle").is_disabled()
   l("#rcSaved").set_input_files(d/"chain.json");expect(l("#rcVerify")).to_be_enabled();l("#rcSensitivity").uncheck();l("#rcVerify").click();expect(l("#rcStatus")).to_contain_text("differs");assert l("#rcBundle").is_disabled()
   l("#rcClearSaved").click();l("#rcCompare").click();expect(l("#rcBundle")).to_be_enabled(timeout=120000)

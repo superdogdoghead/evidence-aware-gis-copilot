@@ -28,3 +28,45 @@
 #rcSecond label{display:flex;align-items:flex-start;gap:6px;margin:8px 0}
 #rcSecond input[type=checkbox]{width:auto;margin:3px 0 0}
 #rcStatus{overflow-wrap:anywhere}.chain-panel [hidden]{display:none!important}
+
+/* Completed results replace the crowded setup view; all original evidence remains expandable. */
+#researchChain{scroll-margin-top:12px}
+#rcControls>summary,#csPrevious>summary,#rcEvidence>summary{cursor:pointer;font-weight:650;color:#385761}
+#rcControls[open]>summary{margin-bottom:8px}
+#crossScalePanel:not(.rc-complete) #rcControls>summary,#crossScalePanel:not(.rc-complete) #csPrevious>summary{display:none}
+#crossScalePanel.rc-complete:not(.rc-editing) .cs-form{display:none}
+#crossScalePanel.rc-complete:not(.rc-editing)>.cs-layout{grid-template-columns:minmax(0,1fr)}
+#crossScalePanel.rc-complete>p[data-cs="notice"]{display:none}
+#crossScalePanel.rc-complete #researchChain{background:#fff;margin:4px 0 14px;padding:20px;border-color:#d6e0e4}
+#crossScalePanel.rc-complete #rcControls{border:0;border-top:1px solid #e1e9ed;margin-top:8px;padding:6px 0}
+#crossScalePanel.rc-complete #rcControls:not([open])>summary{font-size:.85rem;color:#54727f}
+#crossScalePanel.rc-complete #rcStatus{font-size:.78rem;color:#597580;margin:6px 0}
+#crossScalePanel.rc-complete .rc-heading h3{font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.15;margin:0;color:#173b47}
+.rc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rc-kicker{font-size:.72rem;letter-spacing:.08em;color:#527a82;margin:0 0 4px;font-weight:700}
+.rc-results-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0}
+.rc-results-header p{margin:0;color:#234957;font-size:1.04rem;font-weight:650}
+.rc-results-header button{min-width:170px;width:auto!important}
+.rc-science{font-size:.83rem;color:#815622;margin:6px 0;background:#fff8e9;border-radius:6px;padding:7px 10px}
+.rc-visual{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:14px;margin:12px 0}
+.rc-visual section{min-width:0;padding:13px;border:1px solid #e0e8eb;border-radius:10px;background:#fcfdfd}
+.rc-visual h4{font-size:.95rem;color:#244957;margin:0 0 10px}
+.rc-bar{display:grid;grid-template-columns:94px minmax(60px,1fr) 68px;gap:8px;align-items:center;margin:15px 0;font-size:.86rem}
+.rc-bar progress{border:0;width:100%;height:13px;accent-color:#247d7a;border-radius:6px;overflow:hidden}
+.rc-bar progress::-webkit-progress-bar{background:#e5efee;border-radius:6px}
+.rc-bar progress::-webkit-progress-value{background:#247d7a;border-radius:6px}
+.rc-bar:first-child progress::-webkit-progress-value{background:#426478}
+.rc-bar strong{text-align:right;font-size:.9rem;font-variant-numeric:tabular-nums}
+.rc-map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.rc-map-grid figure{margin:0;min-width:0}
+.rc-map-grid figcaption{font-size:.8rem;font-weight:650;text-align:center;margin:0 0 4px}
+.rc-map-grid svg{display:block;width:100%;height:auto;background:#f3f6f7;border-radius:6px}
+.rc-legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.72rem;color:#52666e;margin:7px 0}
+.rc-gradient{display:inline-block;width:100px;height:9px;border-radius:3px;background:linear-gradient(90deg,#2166ac,#f6f7f5,#b24723);border:1px solid #aeb9bd}
+.rc-missing-swatch{display:inline-block;width:15px;height:12px;background:repeating-linear-gradient(45deg,#e6eaed,#e6eaed 3px,#a7b0b6 4px,#e6eaed 5px)}
+.rc-visual p.muted{font-size:.75rem;margin:.5rem 0 0}
+.rc-range{padding:9px 10px;border-radius:7px;background:#eff5f5;font-size:.83rem;margin:10px 0}
+#rcEvidence{border-top:1px solid #e1e9ed;padding-top:9px;margin:12px 0 0}
+#csPrevious{border:1px solid #d6e0e4;border-radius:8px;padding:7px 10px}
+#crossScalePanel:not(.rc-complete) #csPrevious{border:0;padding:0}
+@media(max-width:850px){.rc-visual{grid-template-columns:1fr}.rc-results-header button{width:100%!important}.rc-bar{margin:8px 0}.rc-visual section{padding:10px}#crossScalePanel.rc-complete #researchChain{padding:12px}.rc-maps{order:1}.rc-map-grid{gap:4px}}

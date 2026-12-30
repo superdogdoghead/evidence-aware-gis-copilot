@@ -110,7 +110,7 @@ observationArtifact|Derived observations CSV|派生观测 CSV`.split("\n").map(l
 const t=k=>words[k]?.[document.documentElement.lang==="zh-CN"?1:0]??k;
 const ids=["csSize","csPosition","csOX","csOY","csCoarseReference","csIndicator","csUnit","csDate","csReference","csEncoding","csDelimiter","csDecimal","csID","csX","csY","csValue","csMissing","csZero"];
 let key=null,opened=false,current=null,busy=false,gen=0,phase="ready",err="",coarse=null,pair=null,target=null,saved=null,selected=null;
-let completedPayload=null,pinned=null,chain=null,chainBusy=false,chainGen=0,chainError="",chainSaved=null,chainSavedBlocked=false,chainRead=0,chainVerified=false;
+let completedPayload=null,pinned=null,chain=null,chainBusy=false,chainGen=0,chainError="",chainSaved=null,chainSavedBlocked=false,chainRead=0,chainVerified=false,chainFormOpen=false;
 let loadIndex={coarse:0,pair:0,target:0,saved:0,weight:0},weight=null,weightMeta=null,coarseClipReceipt=null;
 const fileState={coarse:null,pair:null,target:null,saved:null,weight:null};
 const controls={coarse:["csCoarseFile","csCoarseName","coarseCSV"],pair:["csPairFile","csPairName","pairEvidence"],target:["csTargetFile","csTargetName","target"],saved:["csSavedFile",null,"reopen"],weight:["csWeightFile","csWeightName","weightRaster"]};
@@ -168,7 +168,14 @@ function payload(){let e=result.evidence,coarseConfig={crs:e.native_crs,size_m:q
 }
 async function run(reopen){if(fileBlocked()||q(reopen?"csVerify":"csRun").disabled)return;let token=++gen,oldKey=key;busy=true;chainInvalidate();completedPayload=null;current=null;phase="busy";err="";sync();try{let p=payload(),connected=q("csConnectedMode").checked;if(connected){delete p.paired_evidence;delete p.target_raw;p={reconciliation:p,raster_base64:weight,raster_config:{raster_crs:weightMeta.raster_crs,band:Number(q("csWeightBand").value),weight_mode:q("csWeightMode").value,weight_unit:q("csWeightUnit").value,metadata_reference:q("csWeightReference").value,not_fitted:q("csWeightConfirm").checked,confirmed:q("csWeightConfirm").checked}}}let route=connected?"/api/grid-controlled-benchmark":"/api/grid-cross-scale",res=await fetch(reopen?route+"-reopen":route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reopen?{payload:p,evidence:saved}:p)}),d=await res.json();if(token!==gen||key!==oldKey)return;if(!res.ok)throw Error(d.error??"Check failed");current=d;completedPayload=connected?p:null;phase=reopen?"verified":"done"}catch(e){if(token===gen){phase="blocked";err=e.message}}finally{if(token===gen){busy=false;sync()}}}
 const rcWords={
- title:["Compare another weight · one research package","追加权重对照 · 一个科研包"],
+ title:["Compare two weights","对照两种权重"],
+ researchResult:["RESEARCH RESULTS","科研分析结果"],resultTitle:["Linked method comparison","多方法科研对照"],
+ adjust:["Change comparison or verify evidence","调整对照或核验旧证据"],edit:["Edit original inputs","编辑原始输入"],hideEdit:["Hide input settings","收起输入设置"],
+ previous:["Single-run map and delivery","单次实验地图及交付"],evidence:["Detailed statistics, sources and evidence","详细统计、来源及证据"],
+ maeTitle:["Mean absolute error (MAE)","平均绝对误差（MAE）"],mapTitle:["Spatial signed error · shared scale","空间有符号误差 · 统一色标"],
+ commonLegend:["Same numeric sample; bars start at zero.","同一计分样本，柱状图从零开始。"],missing:["Not scored","未计分"], noScore:["No common numeric reference sample.","没有共同有效参考样本。"],
+ rangeShort:["Deterministic widths, not probability intervals","确定性范围宽度（非概率区间）"],
+
  hint:["Keep the first completed experiment, change only the weight data and run again. Compare in place without exporting or editing CSV.","保留首次已计算结果，仅更换权重并再次运行；在此直接对照，不必导出或编辑 CSV。"],
  pin:["Keep current as Weight A","保留当前结果为权重 A"],clear:["Clear retained result","清除保留结果"],
  waiting:["Run a controlled experiment first.","请先运行一次受控实验。"],retained:["Weight A retained. Select a different weight and confirm it using the fields above.","已保留权重 A。请在上方选择不同权重并完成确认。"],
@@ -181,13 +188,13 @@ const rcWords={
  clearSaved:["Clear saved chain","清除旧证据"],verify:["Recompute and verify chain","重算核验整条证据链"],
  running:["Recomputing both originals…","正在从原件重算两次实验…"],done:["Linked comparison computed.","联动对照完成。"],verified:["Recomputed chain matches saved evidence.","重算证据链与保存结果一致。"],
  saved:["Saved chain selected; select Verify to check exact current sources.","已选择旧证据，点击核验以核对当前原件。"],
- sameSource:["Same-source controlled comparison; not independent validation. No estimates for absent slots.","同源受控对照，不是独立验证；未发布槽位不作估值。"],
- download:["Download linked research package (.zip)","下载联动科研包 (.zip)"],share:["Two original parent packages, comparison evidence and optional ranges; review derived data before sharing. Raw files remain separate.","包含两个父科研包、对照证据及可选范围；分享前审查衍生数据，原件另存。"],
+ sameSource:["Same-source, not independent validation. Missing ≠ zero.","同源对照，非独立验证；缺失不等于零。"],
+ download:["Download research ZIP","下载科研复现包"],share:["Two original parent packages, comparison evidence and optional ranges; review derived data before sharing. Raw files remain separate.","包含两个父科研包、对照证据及可选范围；分享前审查衍生数据，原件另存。"],
  expected:["Expected slots","应有槽位"],published:["Published slots","发布槽位"],unpublished:["Unpublished / reported missing","未发布 / 报告缺失"],common:["Common scored","共同评分样本"],
  model:["Method","方法"],uniform:["Uniform","均匀分配"],a:["Weight A","权重 A"],b:["Weight B","权重 B"],total:["Common total","共同样本合计"],width:["Deterministic mean width","确定性平均宽度"],weight:["Weight source","权重来源"]
 };
 const rt=k=>rcWords[k][document.documentElement.lang==="zh-CN"?1:0];
-function chainInvalidate(){++chainGen;chain=null;chainBusy=false;chainError="";chainVerified=false}
+function chainInvalidate(){++chainGen;chain=null;chainBusy=false;chainError="";chainVerified=false;chainFormOpen=false;q("rcControls").open=true;q("csPrevious").open=true}
 function chainReady(){return !!(pinned&&completedPayload&&current?.result?.controlled_benchmark&&!busy&&!chainBusy&&
  current.result.sha256!==pinned.expected_sha256&&JSON.stringify(pinned.payload.reconciliation)===JSON.stringify(completedPayload.reconciliation))}
 function chainCurrent(){return current?.result?.controlled_benchmark&&completedPayload?{payload:completedPayload,expected_sha256:current.result.sha256}:null}
@@ -199,14 +206,43 @@ function renderChain(){
  q("rcCompare").disabled=!ready||!!chainSaved||chainSavedBlocked;q("rcVerify").disabled=!ready||!chainSaved||chainSavedBlocked;
  q("rcStatus").textContent=chainBusy?rt("running"):chainError|| (chain?rt(chainVerified?"verified":"done"):chainSaved?rt("saved"):"");
  q("rcResults").hidden=!chain;q("rcBundle").disabled=!chain||!ready;
+ const panel=q("crossScalePanel");panel.classList.toggle("rc-complete",!!chain);panel.classList.toggle("rc-editing",!!chain&&chainFormOpen);
+ q("rcKicker").hidden=!chain;q("rcEdit").hidden=!chain;q("rcEdit").textContent=rt(chainFormOpen?"hideEdit":"edit");q("rcEdit").setAttribute("aria-expanded",String(chainFormOpen));q("rcTitle").textContent=rt(chain?"resultTitle":"title");
  if(!chain)return;
  const r=chain.result,tot=r.support.totals,s=r.scenario.sample;
  const cards=q("rcCounts");cards.replaceChildren();for(const [k,v] of [["expected",tot.expected],["published",tot.published],["unpublished",tot.unpublished+" / "+tot.reported_missing],["common",s.reference_scored_n]]){let el=document.createElement("div"),x=document.createElement("span"),y=document.createElement("strong");x.textContent=rt(k);y.textContent=v;el.append(x,y);cards.append(el)}
  table(q("rcMethods"),[rt("model"),rt("total"),"MAE","RMSE","MARE"],r.scenario.models.map((m,i)=>[rt(["uniform","a","b"][i]),fmt(m.common_total),fmt(m.reference_metrics.mae),fmt(m.reference_metrics.rmse),pct(m.reference_metrics.mean_absolute_relative_error)]));
- q("rcRange").textContent=r.interval?rt("width")+": "+r.interval.methods.map((m,i)=>rt(["a","b"][i])+" "+fmt(m.mean_width_common)).join(" / "):"";
+ q("rcRange").hidden=!r.interval;q("rcRange").textContent=r.interval?rt("rangeShort")+": "+r.interval.methods.map((m,i)=>rt(["a","b"][i])+" "+fmt(m.mean_width_common)).join(" / "):"";
+ renderChainVisual(r);
  q("rcSources").replaceChildren(...r.parents.map(parent=>{let el=document.createElement("p");el.className="muted chain-source";el.textContent=rt("weight")+" "+parent.label+": "+parent.weight_config.metadata_reference+" · SHA "+parent.sha256.slice(0,12);return el}));
  q("rcHash").textContent=r.sha256;
 }
+function chainNode(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function svgNode(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
+function renderChainVisual(r){
+ const names=["uniform","a","b"].map(rt),models=r.scenario.models,unit=r.support.agreement.unit,zh=document.documentElement.lang==="zh-CN";
+ const mae=models.map(m=>m.reference_metrics?.mae??null),base=mae[0],maxMAE=Math.max(0,...mae.map(v=>v??0));
+ const signed=v=>v==null?"—":(v>0?"+":"")+fmt(v);
+ q("rcInsight").textContent=base==null?rt("noScore"):zh?"相较均匀法，A 的 MAE "+signed(mae[1]==null?null:mae[1]-base)+"，B "+signed(mae[2]==null?null:mae[2]-base)+"（"+unit+"）。":"MAE vs uniform: A "+signed(mae[1]==null?null:mae[1]-base)+", B "+signed(mae[2]==null?null:mae[2]-base)+" "+unit+".";
+ q("rcBars").replaceChildren(...models.map((m,i)=>{let row=chainNode("div"),name=chainNode("span",names[i]),bar=chainNode("progress"),val=chainNode("strong",fmt(mae[i]));row.className="rc-bar";bar.max=maxMAE||1;bar.value=mae[i]??0;bar.setAttribute("aria-label",names[i]+" MAE "+fmt(mae[i]));if(mae[i]==null)bar.hidden=true;row.append(name,bar,val);return row}));
+ const slots=r.support.slots,rows=new Map(r.scenario.rows.map(row=>[row.stable_id,row])),b=r.support.native_scope_bounds;
+ const max=Math.max(0,...r.scenario.rows.flatMap(row=>row.errors.map(e=>Math.abs(e?.signed_error??0))));
+ const scale=Math.min(210/(b[2]-b[0]),210/(b[3]-b[1])),px=x=>110+(x-(b[0]+b[2])/2)*scale,py=y=>110-(y-(b[1]+b[3])/2)*scale;
+ function color(v){if(v===0||max===0)return "#f6f7f5";const t=Math.abs(v)/max,neutral=[246,247,245],end=v<0?[33,102,172]:[178,71,35];return "rgb("+neutral.map((n,i)=>Math.round(n+(end[i]-n)*t)).join(",")+")"}
+ q("rcMaps").replaceChildren(...names.map((name,i)=>{
+  let card=chainNode("figure"),caption=chainNode("figcaption",name),svg=svgNode("svg",{viewBox:"0 0 220 220",role:"img","aria-label":name+" "+rt("mapTitle")});
+  let defs=svgNode("defs",{}),pat=svgNode("pattern",{id:"rcMissing"+i,patternUnits:"userSpaceOnUse",width:6,height:6,patternTransform:"rotate(45)"});
+  pat.append(svgNode("rect",{width:6,height:6,fill:"#e6eaed"}),svgNode("line",{x1:0,y1:0,x2:0,y2:6,stroke:"#a7b0b6","stroke-width":1.4}));defs.append(pat);svg.append(defs);
+  for(const slot of slots){const row=rows.get(slot.slot_id),e=row?.errors[i]?.signed_error??null,a=slot.native_bounds_xy;
+   const rect=svgNode("rect",{x:px(a[0]),y:py(a[3]),width:(a[2]-a[0])*scale,height:(a[3]-a[1])*scale,fill:e==null?"url(#rcMissing"+i+")":color(e),stroke:"#a5b2b8","stroke-width":.6,"data-slot-id":slot.slot_id,"data-error":e==null?"":e});
+   const title=svgNode("title",{});title.textContent=slot.slot_id+" · "+slot.publication_state+" · "+(e==null?rt("missing"):signed(e)+" "+unit);rect.append(title);svg.append(rect)
+  }
+  card.append(caption,svg);return card
+ }));
+ q("rcScaleMin").textContent=max===0?"0":signed(-max);q("rcScaleMax").textContent=signed(max);
+ q("rcMapCaption").textContent=(zh?"估计值 − 已发布值 · ":"Estimate − published value · ")+unit+" · "+r.support.native_crs+" · "+fmt(b[2]-b[0])+" × "+fmt(b[3]-b[1])+" m · "+(zh?"格网北 ↑ · 中性为 0":"grid N ↑ · neutral = 0");
+}
+q("rcEdit").onclick=()=>{chainFormOpen=!chainFormOpen;renderChain();if(chainFormOpen)document.querySelector("#crossScalePanel .cs-form").scrollIntoView({block:"start"});else q("researchChain").scrollIntoView({block:"start"})};
 q("rcPin").onclick=()=>{if(q("rcPin").disabled)return;pinned=chainCurrent();chainInvalidate();renderChain()};
 q("rcClear").onclick=()=>{pinned=null;chainInvalidate();renderChain()};
 q("rcSensitivity").onchange=()=>{chainInvalidate();renderChain()};
@@ -219,9 +255,9 @@ async function compareChain(reopen){
  try{
   let res=await fetch("/api/grid-research-chain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:pinned,b:second,sensitivity:q("rcSensitivity").checked,evidence:reopen?chainSaved:null})}),d=await res.json();
   if(token!==chainGen)return;if(!res.ok)throw Error(d.error??"Linked comparison failed");
-  chain=d;chainVerified=reopen;
+  chain=d;chainVerified=reopen;chainFormOpen=false;q("rcControls").open=false;q("csPrevious").open=false;
  }catch(e){if(token===chainGen)chainError=e.message}
- finally{if(token===chainGen){chainBusy=false;renderChain()}}
+ finally{if(token===chainGen){chainBusy=false;renderChain();if(chain)q("researchChain").scrollIntoView({block:"start"})}}
 }
 q("rcCompare").onclick=()=>compareChain(false);q("rcVerify").onclick=()=>compareChain(true);
 q("rcBundle").onclick=()=>{if(q("rcBundle").disabled||!chain)return;save(Uint8Array.from(atob(chain.bundle_base64),c=>c.charCodeAt(0)),"gis-linked-research.zip","application/zip")};

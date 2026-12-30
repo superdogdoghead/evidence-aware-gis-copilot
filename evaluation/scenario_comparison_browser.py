@@ -74,7 +74,7 @@ def main():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.screenshot(path=out/"scenario-mobile.png")
         l("#lang").select_option("en")
-        l("#refUnit").fill("kWh");assert l("#results").is_hidden() and l("#run").is_disabled()
+        l("#editSetup").click();l("#refUnit").fill("kWh");assert l("#results").is_hidden() and l("#run").is_disabled()
         l("#confirm").check();l("#refConfirm").check();l("#run").click();expect(l("#status")).to_contain_text("exactly match");assert l("#results").is_hidden()
         l("#refFile").set_input_files({"name":"bad.csv","mimeType":"text/csv","buffer":b"single\n"});expect(l("#refStatus")).to_contain_text("Blocked");l("#confirm").check();assert l("#run").is_disabled()
         l("#clearRef").click();l("#confirm").check();l("#run").click();expect(l("#results")).to_be_visible();no=json.loads(download(page,"#evidence",out/"no-reference.json"));assert no["sample"]["reference_scored_n"] is None and no["models"][0]["reference_metrics"] is None
@@ -85,7 +85,7 @@ def main():
         assert not l("#confirm").is_checked() and not l("#refConfirm").is_checked()
         l("#confirm").check();l("#refConfirm").check();l("#verify").click();expect(l("#status")).to_contain_text("recomputed and matched")
         assert download(page,"#evidence",out/"verified.json")==evidence
-        bad=json.loads(evidence);bad["sample"]["common_n"]=1;(out/"tampered.json").write_text(json.dumps(bad),encoding="utf-8")
+        l("#editSetup").click();bad=json.loads(evidence);bad["sample"]["common_n"]=1;(out/"tampered.json").write_text(json.dumps(bad),encoding="utf-8")
         l("#savedFile").set_input_files(out/"tampered.json");expect(l("#savedStatus")).to_contain_text("tampered.json");l("#verify").click();expect(l("#status")).to_contain_text("seal mismatch");assert l("#results").is_hidden()
         # valid schema but changed source bytes cannot verify
         changed=out/"changed.csv";changed.write_bytes(model.read_bytes().replace(b"Uniform",b"Uniform",1)+b"extra,1,1,1\r\n")
@@ -98,7 +98,7 @@ def main():
         ctx,page=context();l=page.locator;file(page,synthetic,synthetic_ref);declarations(page,["A","B","C"],"independent");l("#refSource").fill("Synthetic independent-reference test fixture; not a measured dataset");l("#confirm").check();l("#refConfirm").check();l("#run").click();expect(l("#results")).to_be_visible()
         rr=json.loads(download(page,"#evidence",out/"synthetic-evidence.json"));assert (rr["sample"]["roster_n"],rr["sample"]["common_n"],rr["sample"]["reference_scored_n"])==(6,4,2);assert rr["sample"]["reference_outside_roster_ids"]==["999"]
         assert rr["models"][0]["reference_metrics"]["relative_count"]==1 and all(m["reference_metrics"]["mae"]==1.5 for m in rr["models"])
-        l("#sort").select_option("missing");assert l("#rows tbody tr").count()==4
+        l("#rowDetails summary").click();l("#sort").select_option("missing");assert l("#rows tbody tr").count()==4
         ctx.close();b.close()
     assert not errors and not external,(errors,external)
     print(json.dumps({"public_same_source":r["sample"],"metrics":expected,"synthetic_reference":rr["sample"],"browser_errors":errors,"external_requests":external},indent=2))
