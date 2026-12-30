@@ -4,6 +4,7 @@ const roles = ["primary","comparison"], slots = ["alkis","osm"];
 const defaults = {min_area_m2:4, iou:0.5, larger_fraction:0.65, smaller_fraction:0.1};
 const terms = ["definition","statistical_object","aggregation","temporal_basis","conditions","uncertainty"];
 let prior;
+let versionReport=null, versionIndex=new Map();
 let owner, view, map, selected, savedText, stale = "", screen, serial = 0, listOffset = 0;
 let savedReviewsDigest = "[]", savedHistoryDigest = "[]", historicalReviews = [], activeAoi = null;
 const PAGE_SIZE = 200;
@@ -213,6 +214,7 @@ function page(name) {
   $("locate").hidden = !selected || name==="explore";
   $("reviewOverview").hidden = !view?.project || name!=="compare";
   $("workflowGuide").hidden = !view?.project || name!=="compare";
+  $("versionPanel").hidden = !view?.project || name!=="compare" || Boolean(stale);
   $("reviewOverlayLabel").hidden = !view?.project || name==="explore";
   $("mapReviewLegend").hidden = !view?.project || name!=="compare" || Boolean(stale) || !view?.map?.bounds;
   $("fitFiltered").hidden = !view?.project || name!=="compare";
@@ -227,6 +229,7 @@ function page(name) {
   if (map) map.drawSoon();
 }
 function invalidate(reason) {
+  clearVersion(false);$("versionPanel").hidden=true;
   window.thresholdSensitivity?.invalidate();
   if (reason==="Source changed" && view) {
     view.explore=null;
@@ -829,7 +832,10 @@ function setMapFocus(focus) {
 }
 function matchesFilter(c) {
   const rel = $("filterRelation").value;
-  if (rel.startsWith("triage_")) {
+  if (rel.startsWith("version_")) {
+    const entry=versionIndex.get(c.id);if(!entry||!versionReport||stale||versionReport.current_snapshot_sha256!==view.project.snapshot.sha256)return false;
+    if(rel==="version_review"?entry.status==="unchanged":entry.status!==rel.slice(8))return false;
+  } else if (rel.startsWith("triage_")) {
     if(!ReviewTriage.matches(currentTriage(),c.id,rel))return false;
   } else if (rel === "anomalies") {
     if (!isSpatialReviewCue(c)) return false;
@@ -857,6 +863,7 @@ function matchesFilter(c) {
   return true;
 }
 function cases(resetPage=false) {
+  for(const chip of $("versionChips").querySelectorAll("button"))chip.setAttribute("aria-pressed",String($("filterRelation").value==="version_"+chip.dataset.version));
   if (resetPage) listOffset = 0;
   const all=view.project.snapshot.result.cases;
   const filtered=orderCases(all.filter(matchesFilter));
@@ -1021,6 +1028,15 @@ function renderSelectedReview(panel, p, s, r) {
   node(panel,"h2",I18N.pair("Selected case · "+c.relation.replaceAll("_"," "),"选中案例 · "+I18N.code(c.relation.replaceAll("_"," "))));
   const identity=node(panel,"small",selected,true);identity.className="case-id";
   node(panel,"p",c.relation==="no_candidate"?I18N.pair("No candidate ≠ missing data","无候选 ≠ 数据缺失"):I18N.pair("Candidate ≠ verified identity","候选 ≠ 已核验身份"));
+  const oldVersion=versionReport&&!stale&&versionIndex.get(c.id);
+  if(oldVersion){
+    const ref=details(panel,I18N.pair("Version: "+versionLabels[oldVersion.status][0],"版本："+versionLabels[oldVersion.status][1]));
+    node(ref,"small",I18N.pair("Previous snapshot "+versionReport.previous_snapshot_sha256.slice(0,12)+" · reference only","旧快照 "+versionReport.previous_snapshot_sha256.slice(0,12)+" · 仅参考"));
+    node(ref,"small",versionKeys(oldVersion.current_members),true);
+    node(ref,"p",I18N.pair(oldVersion.reason.map(k=>versionReasons[k]?.[0]||k).join(" · "),oldVersion.reason.map(k=>versionReasons[k]?.[1]||k).join(" · ")));
+    for(const rev of oldVersion.previous_reviews){node(ref,"strong",I18N.pair("Previous review (not transferred): "+rev.state,"旧复核（未迁移）："+I18N.translate(rev.state)));node(ref,"p",rev.note||"—",true);}
+    if(!oldVersion.previous_reviews.length)node(ref,"small",I18N.pair("No previous note for this record group.","此记录组没有旧备注。"));
+  }
   const cue=currentTriage().byCase.get(c.id);
   if(cue?.groups.size){
     const hint=node(panel,"div");hint.className="case-triage";hint.dataset.cueGroups=[...cue.groups].join(" ");
@@ -1229,6 +1245,7 @@ function restoreHistoryForSnapshot(history, targetSha, targetReviews, validIds) 
   return {remaining, restored, conflicts};
 }
 function accept(data, opts=false) {
+  clearVersion(false);
   window.thresholdSensitivity?.reset();
   const restore = typeof opts === "boolean" ? opts : Boolean(opts.restore);
   const syncSettings = typeof opts === "boolean" ? opts : Boolean(opts.syncSettings);
@@ -1464,6 +1481,66 @@ $("run").onclick=async()=>{
   }
   run(async()=>{checkSourcePair();accept(await api("compare",request()));});
 };
+const versionLabels={new:["New records","新增记录"],changed:["Changed evidence","证据变化"],unchanged:["Unchanged evidence","证据不变"],incomparable:["Not comparable","不可比"],disappeared:["Previous-only disappeared","仅旧版本消失记录"],review:["Review changes","复核变化"]};
+const versionReasons={geometry:["Geometry differs","几何不同"],mapped_attributes:["Mapped observation differs","所配属性不同"],candidate_evidence:["Candidate evidence differs","候选证据不同"],attribute_evidence:["Attribute evidence differs","属性证据不同"],same_review_evidence:["Same compared evidence","比较证据相同"],membership_changed:["Membership changed (split/merge or changed candidate group)","成员变化（拆分、合并或候选组不同）"],entered_scope:["Entered scope","进入范围"],left_scope:["Left scope","离开范围"],stable_ids_not_in_previous_source:["IDs absent from previous source","旧源中无该 ID"],stable_ids_not_in_current_source:["IDs absent from current source","当前源中无该 ID"]};
+function clearVersion(redraw=true){
+  versionReport=null;versionIndex=new Map();document.querySelector("main").classList.remove("version-active");
+  $("versionResults").hidden=true;$("versionChips").replaceChildren();$("versionOldList").replaceChildren();
+  for(const opt of $("filterRelation").options)if(opt.value.startsWith("version_")){opt.hidden=true;opt.disabled=true;}
+  if($("filterRelation").value.startsWith("version_"))$("filterRelation").value="all";
+  if(redraw&&view?.project){cases(true);evidence();}
+}
+function chooseVersionFilter(kind){
+  $("filterRelation").value="version_"+kind;$("filterReview").value="all";$("find").value="";$("queueOrder").value="cues";
+  for(const chip of $("versionChips").querySelectorAll("button"))chip.setAttribute("aria-pressed",String(chip.dataset.version===kind));
+  cases(true);
+  const target=filteredCases().find(isUnresolved)||filteredCases()[0];if(target)choose(target.id,{pan:true});
+}
+function versionKeys(members){return members.slice(0,6).map(([role,key])=>(role==="alkis"?"P: ":"C: ")+String(JSON.parse(key)[1])).join(" · ")+(members.length>6?" …":"");}
+function showVersion(report){
+  versionReport=report;document.querySelector("main").classList.add("version-active");versionIndex=new Map(report.rows.filter(r=>r.current_case!==null).map(r=>[r.current_case,r]));
+  $("versionResults").hidden=false;$("versionDetails").open=false;
+  const counts=report.current_counts,review=counts.new+counts.changed+counts.incomparable;
+  const labels=[["review",review],...["new","changed","incomparable","unchanged"].map(k=>[k,counts[k]])];
+  for(const [key,n] of labels){
+    const o=[...$("filterRelation").options].find(o=>o.value==="version_"+key);o.hidden=false;o.disabled=false;
+    const b=node($("versionChips"),"button",I18N.pair(versionLabels[key][0]+" · "+n,versionLabels[key][1]+" · "+n));b.type="button";b.dataset.version=key;b.disabled=n===0;b.onclick=()=>chooseVersionFilter(key);
+  }
+  const old=report.previous_only_counts;
+  I18N.set($("versionSummary"),I18N.pair("Previous-only: "+old.disappeared+" absent IDs · "+old.incomparable+" not comparable. Unchanged ≠ reviewed. "+(report.source_versions_changed?"Source bytes changed.":"Same source bytes."),
+    "仅旧版本："+old.disappeared+" 记录 ID 消失 · "+old.incomparable+" 不可比。证据不变 ≠ 已复核。"+(report.source_versions_changed?"源文件字节变化。":"源文件字节相同。")));
+  for(const row of report.rows.filter(r=>r.current_case===null).slice(0,20)){
+    const line=node($("versionOldList"),"div");node(line,"strong",I18N.pair(versionLabels[row.status][0],"旧记录 · "+versionLabels[row.status][1]));
+    node(line,"small",row.previous_cases.join(" · "),true);node(line,"small",versionKeys(Object.values(row.previous_members).flat()),true);
+    for(const rev of row.previous_reviews)node(line,"p",rev.note||rev.state,true);
+  }
+  if(old.disappeared+old.incomparable>20)node($("versionOldList"),"small",I18N.pair("First 20 shown. Full list in version evidence JSON.","仅显示前 20 项；完整列表见版本证据 JSON。"));
+  chooseVersionFilter(review?"review":"unchanged");
+}
+async function raw64(file){
+  if(!file||file.size>16*1024*1024)throw Error("Choose each exact previous GeoJSON under 16 MiB");
+  const a=new Uint8Array(await file.arrayBuffer());let binary="";
+  for(let i=0;i<a.length;i+=32768)binary+=String.fromCharCode(...a.subarray(i,i+32768));
+  return btoa(binary);
+}
+$("versionRun").onclick=()=>run(async()=>{
+  clearVersion();
+  const p=$("versionProject").files[0],a=$("versionPrimary").files[0],b=$("versionComparison").files[0],expected=$("versionReopen").files[0];
+  if(!p||!a||!b||!$("versionDeclare").checked)throw Error("Choose previous project, both exact GeoJSON files and confirm stable IDs/coverage");
+  if(stale||!view?.project)throw Error("Current comparison required");
+  if(p.size+a.size*1.35+b.size*1.35+(expected?.size||0)>24*1024*1024)throw Error("Version comparison request exceeds local size limit; use a smaller region");
+  const data={snapshot:view.project.snapshot.sha256,previous_project:await p.text(),previous_sources:{alkis:await raw64(a),osm:await raw64(b)},stable_id_fields:{primary:$("versionPrimaryId").value.trim(),comparison:$("versionComparisonId").value.trim()},same_coverage:$("versionDeclare").checked,expected_report:expected?await expected.text():null};
+  const r=await api("version_review",data);showVersion(r.report);
+  I18N.set($("versionHint"),I18N.pair("Exact previous inputs rechecked. No reviews moved.","已重新核验旧输入；未迁移复核记录。"));message(I18N.pair("Version evidence compared locally","已在本地比较版本证据"));
+});
+$("versionClear").onclick=()=>clearVersion();
+$("versionDownload").onclick=()=>{
+  if(!versionReport||stale||versionReport.current_snapshot_sha256!==view?.project?.snapshot.sha256)return;
+  const u=URL.createObjectURL(new Blob([JSON.stringify(versionReport,null,2)],{type:"application/json"})),a=document.createElement("a");
+  a.href=u;a.download="polygon-version-review-"+versionReport.current_snapshot_sha256.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+};
+for(const id of ["versionProject","versionPrimary","versionComparison","versionPrimaryId","versionComparisonId","versionDeclare","versionReopen"])$(id).addEventListener("change",()=>{clearVersion();I18N.set($("versionHint"),"");});
+
 $("compare").onclick=()=>{
   if (!view?.project) return message("Check spatial correspondence or explore fields first",true);
   page("compare");evidence();

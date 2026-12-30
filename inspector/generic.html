@@ -86,6 +86,17 @@
 <div class="workflow-guide-row">
 <div class="workflow-guide-text"><strong id="guideHeadline">What to do next</strong><p id="guideNote"></p></div>
 <div class="workflow-actions"><button id="guideSpatial" type="button">Review spatial cues</button><button id="guideAttributes" type="button">Check attributes</button><button id="guideDeliver" type="button">Save / export evidence</button></div></div></div>
+<section id="versionPanel" class="card" hidden>
+<details id="versionDetails"><summary>Compare with previous version</summary>
+<p>Use the exact previous project and GeoJSON files. Same coverage, rules and stable record IDs required. No decisions transfer.</p>
+<label>Previous project JSON<input type="file" id="versionProject" accept=".json"></label>
+<div class="grid"><label>Previous primary GeoJSON<input type="file" id="versionPrimary" accept=".geojson,.json"></label><label>Previous comparison GeoJSON<input type="file" id="versionComparison" accept=".geojson,.json"></label></div>
+<div class="grid"><label>Primary stable ID property<input type="text" id="versionPrimaryId" placeholder="OBJECTID"></label><label>Comparison stable ID property<input type="text" id="versionComparisonId" placeholder="osm_way"></label></div>
+<label><input type="checkbox" id="versionDeclare"> I confirm the same coverage, source roles and persistent record IDs.</label>
+<label>Verify saved version report (optional)<input type="file" id="versionReopen" accept=".json"></label>
+<button id="versionRun" class="primary" type="button">Compare versions →</button><small id="versionHint" role="status"></small>
+</details><div id="versionResults" hidden><div id="versionChips" class="triage-facets"></div><small id="versionSummary"></small><div class="export-actions"><button id="versionDownload" type="button">Download version evidence JSON</button><button id="versionClear" type="button">Clear version view</button></div><details id="versionOld"><summary>Previous-only records</summary><div id="versionOldList"></div></details></div>
+</section>
 <section id="thresholdResults" hidden aria-label="Threshold comparison results"></section>
 <div class="geo-context" id="geoContext" hidden>
 <div class="geo-location"><span id="mapLocation">Locating map centre locally...</span><a id="openOsmLocation" target="_blank" rel="noopener noreferrer" hidden>Open location in OpenStreetMap ↗</a><small id="externalPrivacy" hidden>External site · location and IP shared</small></div>
@@ -111,6 +122,11 @@
 <div id="candidates" hidden><div class="queue-navigation"><strong id="queueProgress"></strong><button id="prevUnresolved" type="button">← Previous unresolved</button><button id="nextUnresolved" type="button">Next unresolved →</button></div><div class="bar filters"><strong id="count"></strong>
 <select id="filterRelation" aria-label="Filter by relation">
 <option value="all">All cases</option>
+<option value="version_review" hidden disabled>Version changes to review</option>
+<option value="version_new" hidden disabled>New records</option>
+<option value="version_changed" hidden disabled>Changed evidence</option>
+<option value="version_unchanged" hidden disabled>Unchanged evidence</option>
+<option value="version_incomparable" hidden disabled>Not comparable</option>
 <option value="triage_all">All flagged cases</option>
 <option value="triage_primary">Primary unpaired</option>
 <option value="triage_comparison">Comparison unpaired</option>

@@ -348,3 +348,23 @@ main.map-focused>aside:first-child{display:none!important}
 .review-overview-card span{margin:0;font-size:11px}
 .review-overview:has(+.workflow-guide #reviewTriage:not([hidden])) .review-overview-note{display:none}
 @media(min-width:1001px) and (min-height:851px){main:not(.threshold-mode) article #stage{min-height:265px}}
+#versionPanel {margin:.3rem .6rem;padding:.45rem .65rem;background:var(--surface,#fff);border:1px solid #d5e0e6;border-radius:8px;min-width:0;}
+#versionPanel summary{font-weight:650;cursor:pointer}
+#versionPanel .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+#versionPanel .grid input{width:100%;min-width:0;}
+#versionPanel label{display:block;margin:.25rem 0;}
+#versionResults .triage-facets{overflow-x:auto;display:flex;gap:.3rem;margin:.35rem 0;}
+#versionResults .triage-facets button {white-space:nowrap;flex-shrink:0;}
+#versionOldList {max-height:12rem;overflow:auto;overflow-wrap:anywhere;}
+#versionOldList small {display:block;}
+@media(max-width:600px){#versionPanel .grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Version mode keeps the existing next-pending control but avoids showing two
+   long competing cue lists above the map. Standard triage returns when cleared. */
+main.version-active #reviewTriage>.triage-facets,
+main.version-active #reviewTriage>#triageLimit,
+main.version-active #workflowGuide>.workflow-guide-row{display:none}
+#versionChips button{transition:none}
+#versionChips button[aria-pressed="true"]{background:#e2f4ee;color:#075644;border-color:#08725f;box-shadow:inset 0 -2px #08725f}
+main.version-active #versionDetails:not([open]){margin:0;padding:0}
+main.version-active #versionPanel #versionOld:not([open]){padding:.1rem 0;margin:.15rem 0 0}

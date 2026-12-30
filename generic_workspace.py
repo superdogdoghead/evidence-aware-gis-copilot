@@ -132,6 +132,10 @@ class LocalResearch:
                 "Stale snapshot: configuration does not match active snapshot",
             )
             return dict(mode=MODE, preflight=preflight_report(bundles, cfg, self.current["result"]))
+        if action == "version_review":
+            from generic_version_review import evaluate
+            require(set(bundles)==set(ROLES.values()) and not self.demo_roles,"Open both current original sources first")
+            return dict(mode=MODE, report=evaluate(self.current,bundles,data))
         if action == "project_reference":
             require(type(data) is dict and set(data) == {"snapshot", "sources"}, "Invalid project reference")
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")

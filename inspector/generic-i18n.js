@@ -15,6 +15,24 @@ Review cues first|优先复核线索
 ← Previous unresolved|← 上一待处理
 Next unresolved →|下一待处理 →
 Threshold comparison results|阈值比较结果
+Compare with previous version|与上一版本比较
+Use the exact previous project and GeoJSON files. Same coverage, rules and stable record IDs required. No decisions transfer.|使用完全一致的旧项目及 GeoJSON。范围、规则和稳定记录 ID 必须相同。不迁移复核决定。
+Previous project JSON|旧项目 JSON
+Previous primary GeoJSON|旧主图层 GeoJSON
+Previous comparison GeoJSON|旧对比图层 GeoJSON
+Primary stable ID property|主图层稳定 ID 字段
+Comparison stable ID property|对比图层稳定 ID 字段
+I confirm the same coverage, source roles and persistent record IDs.|我确认范围、源角色及持久记录 ID 相同。
+Verify saved version report (optional)|核验已保存的版本报告（可选）
+Compare versions →|比较版本 →
+Download version evidence JSON|下载版本证据 JSON
+Clear version view|清除版本视图
+Previous-only records|仅旧版本的记录
+Version changes to review|待复核版本变化
+New records|新增记录
+Changed evidence|证据变化
+Unchanged evidence|证据不变
+Not comparable|不可比
 Download QGIS + evidence ZIP|下载 QGIS 与证据 ZIP
 Extract and open review.qgs in QGIS. GIS layers: selected scope; evidence and notes: all cases. Includes original geometries, no original source files.|解压后用 QGIS 打开 review.qgs。GIS 图层：所选范围；证据及备注：全部案例。包含原始几何，不含原始源文件。
 Threshold sensitivity|阈值敏感性
