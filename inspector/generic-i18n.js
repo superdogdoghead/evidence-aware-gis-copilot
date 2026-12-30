@@ -3,11 +3,21 @@
 // project payloads or raw JSON. Switching updates existing text nodes in place.
 const I18N = (() => {
   const pairs = `
+Queue order|队列排序
+Source order|源顺序
+Review cues first|优先复核线索
+← Previous unresolved|← 上一待处理
+Next unresolved →|下一待处理 →
+Threshold comparison results|阈值比较结果
+Download review evidence ZIP|下载复核证据 ZIP
+Project, evidence and Markdown: all cases. GIS layers and CSV: selected export scope. Includes geometries and review history; no original source files.|项目、证据及 Markdown：全部案例。GIS 图层及 CSV：所选范围。包含几何和复核历史，不含原始源文件。
 Threshold sensitivity|阈值敏感性
+Replace the remaining synthetic layer before comparing your own data|比较真实数据前，请替换剩余的合成图层
 Same sources and scope. Minimum intersection area is fixed. Candidate if area passes AND (IoU passes OR both coverage limits pass).|固定数据、范围和最小相交面积。候选须通过面积门槛，且通过 IoU 或同时满足两个覆盖率门槛。
 + Scheme|+ 方案
 Compare schemes →|对照方案 →
 Reopen sensitivity JSON|重开敏感性证据 JSON
+Choose sensitivity evidence file|选择敏感性证据文件
 Explore all GIS Copilot tools|浏览 GIS Copilot 全部功能
 Choose an analysis by data, purpose and output.|按输入数据、目的和输出选择分析。
 Other guided task|其他引导任务

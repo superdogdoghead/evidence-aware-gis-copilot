@@ -9,6 +9,7 @@
     relation_changed:T("Component relation changed","关系类别变化"), competition_changed:T("Competition changed","竞争变化"),
     one_to_one:T("1:1","1:1"),one_to_many:T("1:N","1:N"),many_to_one:T("N:1","N:1"),ambiguous_many_to_many:T("N:N","N:N"),no_candidate:T("No candidate","无候选")
   };
+  const featureLabels={added:T("Features with added links","新增候选关系的要素"),removed:T("Features with removed links","移除候选关系的要素"),mixed:T("Features with added + removed links","候选关系增减的要素"),relation_changed:T("Features with relation changes","关系类别变化的要素"),competition_changed:T("Features with competition changes","竞争变化的要素")};
   const colors={added:"#087c78",removed:"#b74b26",mixed:"#8253a6",relation_changed:"#aa7b09",competition_changed:"#aa7b09"};
   const rule=()=>view?.project?.snapshot?.result?.metadata?.configuration?.rule;
   const good=()=>!!view?.project&&!stale&&screen==="compare";
@@ -32,7 +33,7 @@
   }
   function invalidate() {
     report=null;mapOn=false;selectedFeature=null;legend.hidden=true;
-    results.hidden=true;results.replaceChildren();document.querySelector("main").classList.remove("threshold-mode");map?.drawSoon();
+    results.hidden=true;results.replaceChildren();document.querySelector("main").classList.remove("threshold-mode","threshold-editing");I18N.set($("thresholdOpen"),"Threshold sensitivity");map?.drawSoon();
   }
   function renumber() {
     [...schemes.children].forEach((c,i)=>I18N.set(c.querySelector("strong"),T("Scheme "+(i+1),"方案 "+(i+1))));
@@ -63,15 +64,17 @@
   function reset() {invalidate();baselineKey=null;schemes.replaceChildren();detail.open=false;renumber();}
   function sync() {
     panel.hidden=$("thresholdOpen").hidden=!good();
-    if(!good()) {legend.hidden=true;document.querySelector("main").classList.remove("threshold-mode");return;}
+    if(!good()) {results.hidden=true;legend.hidden=true;document.querySelector("main").classList.remove("threshold-mode","threshold-editing");return;}
     const key=view.project.snapshot.sha256;
     if(baselineKey!==key){reset();baselineKey=key;baseline();distinctDefaults();}
-    if(report) renderLegend();
+    if(report) {results.hidden=false;renderLegend();}
   }
   function openPanel() {
     if(!good())return;
-    if(document.querySelector("main").classList.contains("map-focused"))setMapFocus(false);
-    detail.open=true;panel.scrollIntoView({block:"start"});detail.querySelector("summary").focus();
+    const main=document.querySelector("main");
+    if(main.classList.contains("map-focused"))setMapFocus(false);
+    if(report && mapOn)main.classList.add("threshold-editing");
+    detail.open=true;panel.scrollIntoView({block:"start"});detail.querySelector("summary").focus();map?.drawSoon();
   }
   $("thresholdOpen").onclick=openPanel;
   $("thresholdAdd").onclick=()=>add({...rule(),iou:.95,larger_fraction:.95,smaller_fraction:.9});
@@ -86,12 +89,13 @@
   function renderLegend(){
     legend.replaceChildren();legend.hidden=!active();
     document.querySelector("main").classList.toggle("threshold-mode",active());
+    I18N.set($("thresholdOpen"),report?T("Edit thresholds","编辑阈值"):"Threshold sensitivity");
     if(!active()){map?.drawSoon();return;}
     node(legend,"b",T("Scheme "+(alternative+1)+" vs baseline · candidate changes","方案 "+(alternative+1)+" 对比基准 · 候选变化"));
     for(const [key,c] of Object.entries(colors)){
       if(!(selectedAlt().feature_counts[key]>0))continue;
       const span=node(legend,"span");const dot=node(span,"i");dot.style.backgroundColor=c;
-      I18N.append(span,labels[key]);node(span,"b",String(selectedAlt().feature_counts[key]));
+      I18N.append(span,featureLabels[key]);node(span,"b",String(selectedAlt().feature_counts[key]));
     }
     if(!Object.keys(colors).some(k=>selectedAlt().feature_counts[k]))node(legend,"span",T("No changes","无变化"));
     node(legend,"span",T("Turn off highlight to return to baseline review.","取消高亮后返回基准复核。"));
@@ -114,8 +118,8 @@
   function selectHit(hits){
     if(!hits.length){selectedFeature=null;displaySelected();return;}
     const old=hits.findIndex(h=>h.source===selectedFeature?.slot&&h.id===selectedFeature?.uid);
-    const h=hits[(old+1)%hits.length];selectedFeature={slot:h.source,uid:h.id};displaySelected();
-    detail.open=true;$("thresholdPick").scrollIntoView({block:"nearest"});
+    const h=hits[(old+1)%hits.length];selectedFeature={slot:h.source,uid:h.id};displaySelected();const d=$("thresholdPickDetails");if(d)d.open=true;
+    detail.open=true;
   }
   function table(parent,header,rows) {
     const t=node(parent,"table");t.className="threshold-table";
@@ -136,17 +140,30 @@
       [T("Competing groups/records","竞争组/记录"),a=>a.components.competing_below_threshold],
       [T("Added links","+ 候选"),a=>a.edge_counts?.added??0],[T("Removed links","− 候选"),a=>a.edge_counts?.removed??0]
     ];
-    table(card,[T("Metric","指标"),T("Base","基准"),...report.alternatives.map(a=>a.label)],
+    const overview=node(card,"div");overview.className="threshold-overview";
+    const max=Math.max(1,...all.map(a=>a.edges));
+    for(const [i,a] of all.entries()){
+      const c=node(overview,"div");c.className="threshold-compare-card";
+      node(c,"strong",i===0?T("Baseline","基准"):a.label);
+      node(c,"b",String(a.edges));
+      node(c,"small",T("candidate links","候选关系"));
+      const track=node(c,"div");track.className="threshold-track";const fill=node(track,"span");fill.style.width=(100*a.edges/max)+"%";
+      node(c,"small",i===0?T("Reference","对照基准"):T("+"+(a.edge_counts?.added||0)+" / −"+(a.edge_counts?.removed||0)+" links", "+"+(a.edge_counts?.added||0)+" / −"+(a.edge_counts?.removed||0)+" 条候选关系"));
+      if(i===alternative+1)c.classList.add("active");
+    }
+    const expandable=details(card,T("Full comparison table","完整比较表"));
+    table(expandable,[T("Metric","指标"),T("Base","基准"),...report.alternatives.map(a=>a.label)],
       metrics.map(([label,fn])=>[label,...all.map(a=>String(fn(a)))]));
-    node(card,"small",T(`Same ${report.baseline.raw_intersections} intersecting pairs · ${report.baseline.layers.primary.in_scope} primary / ${report.baseline.layers.comparison.in_scope} comparison features`,
+    node(expandable,"small",T(`Same ${report.baseline.raw_intersections} intersecting pairs · ${report.baseline.layers.primary.in_scope} primary / ${report.baseline.layers.comparison.in_scope} comparison features`,
       `相同 ${report.baseline.raw_intersections} 原始相交对 · 主图层 ${report.baseline.layers.primary.in_scope} / 对比 ${report.baseline.layers.comparison.in_scope} 个要素`));
-    const label=node(card,"label",T("Map alternative","地图方案"));const select=node(label,"select");
+    const controls=node(card,"div");controls.className="threshold-view-controls";
+    const label=node(controls,"label",T("Map alternative","地图方案"));const select=node(label,"select");
     report.alternatives.forEach((a,i)=>{const o=new Option(a.label,String(i));select.add(o);});select.value=String(alternative);
     select.onchange=()=>{alternative=Number(select.value);selectedFeature=null;render();};
-    const toggleLab=node(card,"label");const cb=node(toggleLab,"input");cb.type="checkbox";cb.checked=mapOn;I18N.append(toggleLab,T(" Highlight change map"," 高亮变化地图"));
+    const toggleLab=node(controls,"label");const cb=node(toggleLab,"input");cb.type="checkbox";cb.checked=mapOn;I18N.append(toggleLab,T(" Highlight change map"," 高亮变化地图"));
     cb.onchange=()=>{mapOn=cb.checked;renderLegend();};
-    const pick=node(card,"div");pick.id="thresholdPick";pick.className="threshold-pick";displaySelected();
-    const d=details(card,T("Feature relation transitions","要素关系变化"));
+    const pickDetails=details(card,T("Selected feature & transitions","选中要素及变化"));pickDetails.id="thresholdPickDetails";pickDetails.open=!!selectedFeature;const pick=node(pickDetails,"div");pick.id="thresholdPick";pick.className="threshold-pick";displaySelected();
+    const d=details(pickDetails,T("Feature relation transitions","要素关系变化"));
     table(d,[T("Layer","图层"),T("From","基准"),T("To","方案"),T("Count","数量")],
       selectedAlt().transitions.map(t=>[T(t.slot==="alkis"?"Primary":"Comp.",t.slot==="alkis"?"主":"对比"),labels[t.before],labels[t.after],String(t.count)]));
     const downloads=node(card,"div");downloads.className="export-actions";
@@ -161,7 +178,16 @@
     }
     renderLegend();
   }
-  function acceptReport(r){report=r;alternative=0;mapOn=true;selectedFeature=null;render();}
+  function acceptReport(r){
+    report=r;
+    // Show the largest observed edge change first (not a preferred threshold).
+    alternative=r.alternatives.reduce((best,a,i,all)=>
+      (a.edge_counts?.added||0)+(a.edge_counts?.removed||0)>(all[best].edge_counts?.added||0)+(all[best].edge_counts?.removed||0)?i:best,0);
+    document.querySelector("main").classList.remove("threshold-editing");
+    mapOn=true;selectedFeature=null;render();
+    results.scrollIntoView({block:"nearest"});
+    requestAnimationFrame(()=>{if(active()&&view?.map?.bounds)map?.fit(view.map.bounds,40);});
+  }
   $("thresholdRun").onclick=()=>run(async()=>{
     if(!good())throw Error("Stale sensitivity baseline");
     const rules=rawRules();invalidate();

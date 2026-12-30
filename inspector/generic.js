@@ -9,6 +9,17 @@ let savedReviewsDigest = "{}", historicalReviews = [], activeAoi = null;
 const PAGE_SIZE = 200;
 const loaded = new Set(), rows = [], scopes = {};
 const DEFAULT_GEOM_OBJECTIVE = "Geometry-first spatial correspondence check";
+const DEMO_OBJECTIVE = "Synthetic forest canopy height";
+const demoSlots = new Set();
+let autoDemoObjective = false;
+function checkSourcePair() {
+  if (loaded.size!==2) throw Error("Open both layers first");
+  if (demoSlots.size===1) throw Error("Replace the remaining synthetic layer before comparing your own data");
+}
+function compactKey(value) {
+  const x=String(value);
+  return x.length<=17?x:x.slice(0,7)+"…"+x.slice(-7);
+}
 function pct(value) {
   return value === null || value === undefined ? "N/A" : (value * 100).toFixed(1) + "%";
 }
@@ -144,7 +155,7 @@ function page(name) {
   $("sources").hidden = name!=="import";
   $("settings").hidden = !["explore","compare"].includes(name) || !view?.explore;
   $("delivery").hidden = name!=="deliver";
-  $("candidates").hidden = !view?.project || name==="explore";
+  $("candidates").hidden = !view?.project || name==="explore" || (name==="import" && stale==="Source changed");
   $("locate").hidden = !selected || name==="explore";
   $("reviewOverview").hidden = !view?.project || name!=="compare";
   $("workflowGuide").hidden = !view?.project || name!=="compare";
@@ -174,6 +185,7 @@ function invalidate(reason) {
   if (reason!=="Source changed") api("dirty").catch(()=>{});
   message("Historical only · "+reason+" · recompute before review or export",true);
   if (screen!=="explore") evidence();
+  if (screen==="import" && reason==="Source changed") $("candidates").hidden=true;
   renderReviewOverview(view.project.snapshot.result.cases);
   window.thresholdSensitivity?.sync();
   map?.drawSoon();
@@ -193,6 +205,8 @@ function importBox(slot,i) {
       return;
     }
     run(async()=>{
+      if (autoDemoObjective && $("objective").value===DEMO_OBJECTIVE) $("objective").value="";
+      autoDemoObjective=false;
       invalidate("Source changed");
       loaded.delete(slot);
       config.replaceChildren();
@@ -209,12 +223,13 @@ function importBox(slot,i) {
       node(config,"button","Open layer").onclick = () => run(async()=>{
         const result = await api("open",{role:slot,token:staged.token,layer:layer.value,crs:crs.value.trim()});
         loaded.add(slot);
+        demoSlots.delete(slot);
         config.replaceChildren();
         const en=[result.source.layer,result.source.source_crs,result.source.count+" imported",...Object.entries(result.validity).map(([k,v])=>v+" "+k)].join(" · ");
         const zh=[result.source.layer,result.source.source_crs,`已导入 ${result.source.count} 个`,...Object.entries(result.validity).map(([k,v])=>`${v} 个${I18N.code(k)}`)].join(" · ");
         I18N.set(status,I18N.pair(en,zh));
         dump(status,"Source identity",result.source);
-        message(loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
+        message(demoSlots.size===1?"Replace the remaining synthetic layer before comparing your own data":loaded.size===2?"Ready to check spatial correspondence, explore fields, or rebind a project":"Open the second layer");
       });
       message("Check the layer and CRS, then open it");
     });
@@ -524,7 +539,38 @@ function renderQualitySummary(parent, summary) {
   node(box, "small", "Geometric overlap does not establish entity identity. Threshold correspondence proportions are not entity match accuracy. Features outside the AOI, no-candidate records, and coverage differences are not proof of missing data.");
 }
 function filteredCases() {
-  return view?.project ? view.project.snapshot.result.cases.filter(matchesFilter) : [];
+  return view?.project ? orderCases(view.project.snapshot.result.cases.filter(matchesFilter)) : [];
+}
+function isUnresolved(c) {
+  const state=view.project.reviews[c.id]?.state;
+  return !state || state==="Needs investigation";
+}
+// This is an explicit work queue, not a model score: first unresolved, then
+// structural relationships, no candidate, weak overlap, competing alternatives.
+function orderCases(all) {
+  if($("queueOrder").value!=="cues")return all;
+  const type=c=>["ambiguous_many_to_many","many_to_one","one_to_many"].includes(c.relation)?0:
+    c.relation==="no_candidate"?1:c.warnings.includes("weak_overlap")?2:c.warnings.includes("competing_below_threshold")?3:4;
+  return [...all].sort((a,b)=>Number(!isUnresolved(a))-Number(!isUnresolved(b))||type(a)-type(b));
+}
+function updateQueue(filtered=filteredCases()){
+  const undone=filtered.filter(isUnresolved);
+  const position=filtered.findIndex(c=>c.id===selected);
+  I18N.set($("queueProgress"),I18N.pair(
+    (position<0?"":(position+1)+"/"+filtered.length+" · ")+undone.length+" unresolved in filter",
+    (position<0?"":(position+1)+"/"+filtered.length+" · ")+undone.length+" 项筛选内待处理"));
+  for (const id of ["prevUnresolved","nextUnresolved"]) $(id).disabled=Boolean(stale)||!undone.some(c=>c.id!==selected);
+}
+function moveUnresolved(direction){
+  if(stale)return;
+  const all=filteredCases(), n=all.length;
+  const index=all.findIndex(c=>c.id===selected);
+  if(!n)return;
+  const start=index<0?(direction>0?-1:0):index;
+  for(let offset=1;offset<=n;offset++){
+    const c=all[(start+direction*offset+n*2)%n];
+    if(c.id!==selected && isUnresolved(c)){choose(c.id,{pan:true});return;}
+  }
 }
 function syncListNotice(filtered) {
   if (!selected) {
@@ -558,9 +604,15 @@ function choose(id, {pan=false}={}) {
       b.setAttribute("aria-current",active);
       if (active) foundBtn = b;
     }
-    if (foundBtn && !pan) foundBtn.scrollIntoView({block:"nearest",inline:"nearest"});
+    if (foundBtn) {
+      // Scroll the queue only, never the outer page or map due to a map hit.
+      const list=$("list"), lb=list.getBoundingClientRect(), bb=foundBtn.getBoundingClientRect();
+      if(bb.top<lb.top)list.scrollTop-=lb.top-bb.top;
+      else if(bb.bottom>lb.bottom)list.scrollTop+=bb.bottom-lb.bottom;
+    }
   }
   if (pan) locateCase(false);
+  updateQueue(filtered);
   renderReviewGuide();
 }
 function isSpatialReviewCue(c) {
@@ -589,6 +641,7 @@ function renderReviewOverview(all) {
     node(btn,"b",String(count)); node(btn,"span",label);
     btn.onclick=()=>{
       $("filterRelation").value=relation; $("filterReview").value=review; $("find").value="";
+      $("queueOrder").value=relation==="anomalies"?"cues":"source";
       cases(true);
       const first=filteredCases()[0];
       if (first && !filteredCases().some(c=>c.id===selected)) choose(first.id,{pan:true});
@@ -614,7 +667,7 @@ function renderReviewGuide() {
   $("guideAttributes").classList.toggle("guide-primary",mode==="next");
   $("guideSpatial").onclick=()=>{
     if(stale)return;
-    if(mode==="cues") {const target=cues.find(c=>!p.reviews[c.id])||cues[0];$("filterRelation").value="anomalies";$("filterReview").value="all";$("find").value="";cases(true);choose(target.id,{pan:true});locateCase(true);}
+    if(mode==="cues") {$("filterRelation").value="anomalies";$("filterReview").value="all";$("find").value="";$("queueOrder").value="cues";cases(true);const ordered=filteredCases(),target=ordered.find(isUnresolved)||ordered[0];if(target){choose(target.id,{pan:true});locateCase(true);}}
     else if(mode==="empty") {setMapFocus(false);$("settings").scrollIntoView({block:"nearest"});$("aoiMode").focus();}
     else {const input=$("side").querySelector("select");if(input){input.scrollIntoView({block:"nearest"});input.focus();}}
   };
@@ -653,7 +706,7 @@ function matchesFilter(c) {
 function cases(resetPage=false) {
   if (resetPage) listOffset = 0;
   const all=view.project.snapshot.result.cases;
-  const filtered=all.filter(matchesFilter);
+  const filtered=orderCases(all.filter(matchesFilter));
   const maxOffset = Math.floor(Math.max(0, filtered.length - 1) / PAGE_SIZE) * PAGE_SIZE;
   listOffset = Math.max(0, Math.min(listOffset, maxOffset));
   const sp=view.project.snapshot.result.summary.spatial_summary;
@@ -674,7 +727,8 @@ function cases(resetPage=false) {
     const b=node($("list"),"button");
     b.dataset.id=c.id;
     b.setAttribute("aria-current",selected===c.id);
-    I18N.append(b,I18N.pair(c.id+" · "+c.relation.replaceAll("_"," "),c.id+" · "+I18N.code(c.relation.replaceAll("_"," "))));
+    b.title=c.id;
+    I18N.append(b,I18N.pair(compactKey(c.id)+" · "+c.relation.replaceAll("_"," "),compactKey(c.id)+" · "+I18N.code(c.relation.replaceAll("_"," "))));
     if (c.warnings.includes("weak_overlap")) {
       const t=node(b,"span","weak"); t.className="tag warn";
     }
@@ -685,6 +739,7 @@ function cases(resetPage=false) {
     b.onclick=()=>choose(c.id,{pan:true});
   }
   syncListNotice(filtered);
+  updateQueue(filtered);
   renderReviewOverview(all);
   map?.drawSoon();
   if (screen === "deliver") updateExportCount();
@@ -830,7 +885,37 @@ function renderSelectedReview(panel, p, s, r) {
     node(summary,"p",inside.length+" accepted internal pair(s) · no single-pair IoU for this case.");
   }
   node(summary,"small","Compare original footprints; geometric overlap does not establish entity identity.");
-  dump(panel,"Overlap & members",{members:c.members,intersections:edges});
+  const overlap=details(panel,"Overlap & members");
+  const pairText=(en,zh)=>I18N.pair(en,zh);
+  const sourceName=slot=>{
+    const v=r.metadata.sources?.[slot];
+    return v? v.layer+" · "+String(v.fingerprint||"").slice(0,8):"";
+  };
+  const memberList=node(overlap,"div");memberList.className="review-members";
+  for(const [slot,label,zh] of [["alkis","Primary","主图层"],["osm","Comparison","对比图层"]]){
+    const g=node(memberList,"div");node(g,"strong",pairText(label+" · "+c.members[slot].length,zh+" · "+c.members[slot].length));
+    node(g,"small",String(sourceName(slot)),true);
+    for(const uid of c.members[slot]){const v=node(g,"code",compactKey(uid),true);v.title=uid;}
+  }
+  node(overlap,"small",pairText("All intersecting pairs touching this case; outside members and below-threshold intersections are included for context.","列出与本案例有关的所有相交对，包括组外及未达阈值的相交对，以供参考。"));
+  if(edges.length){
+    const sc=node(overlap,"div");sc.className="review-table-wrap";const t=node(sc,"table");t.className="review-pair-table";
+    const head=node(node(t,"thead"),"tr");
+    for(const h of [pairText("Pair / state","相交对／状态"),"IoU",pairText("Coverage P / C","覆盖率 主／对比"),pairText("Δ area C−P","面积差 对比−主")])node(head,"th",h);
+    const body=node(t,"tbody");
+    for(const e of [...edges].sort((a,b)=>Number(b.accepted)-Number(a.accepted))){
+      const tr=node(body,"tr"), cell=node(tr,"td");
+      for(const [slot,prefix] of [["alkis","P"],["osm","C"]]){
+        const v=node(cell,"code",prefix+": "+compactKey(e[slot]),true);v.title=e[slot];
+      }
+      const accepted=node(cell,"b",e.accepted?pairText("Accepted","通过阈值"):pairText("Below threshold","未达阈值"));
+      accepted.className=e.accepted?"tag done":"tag warn";
+      node(tr,"td",pct(e.iou),true);
+      node(tr,"td",pct(e.alkis_overlap_ratio)+" / "+pct(e.osm_overlap_ratio),true);
+      node(tr,"td",(e.area_difference_m2>0?"+":"")+e.area_difference_m2.toFixed(1)+" m²",true);
+    }
+  }else node(overlap,"p",pairText("No recorded intersecting pairs.","无记录的相交对。"));
+  dump(overlap,pairText("Exact intersection JSON","精确相交证据 JSON"),{members:c.members,intersections:edges});
   node(panel,"h3",stale?"Historical review":"Review · save under Deliver");
   const previous=p.reviews[selected];
   if (stale) {
@@ -861,6 +946,13 @@ function evidence() {
   panel.replaceChildren();
   panel.scrollTop=0;
   if (stale) node(panel,"h3","Historical · "+stale);
+  if(stale==="Source changed" && screen==="import"){
+    node(panel,"p",I18N.pair("Previous snapshot only. Review and export are disabled until both sources are opened and recomputed or rebound.","仅为上一份快照。打开两个图层并重新计算或绑定之前，无法继续复核或导出。"));
+    const old=details(panel,I18N.pair("Previous snapshot evidence","上一快照证据"));
+    renderSelectedReview(old,p,s,r);
+    dump(old,I18N.pair("Snapshot binding","快照绑定"),{objective:s.objective,sha256:s.sha256,sources:r.metadata.sources});
+    return;
+  }
   renderSelectedReview(panel,p,s,r);
   if(selected) {
     const brief=node(panel,"div");brief.className="quality-brief";
@@ -1009,6 +1101,7 @@ function accept(data, opts=false) {
   const p=data.project;
   selected=p?.selected;
   if (restore || syncSettings) {
+    autoDemoObjective=false;
     $("objective").value=p.snapshot.objective;
     if (!stale) settings(p.snapshot.result.metadata.configuration);
   }
@@ -1018,6 +1111,7 @@ function accept(data, opts=false) {
   $("find").value="";
   $("filterRelation").value="all";
   $("filterReview").value="all";
+  $("queueOrder").value="source";
   if (selected) {
     const idx = p.snapshot.result.cases.findIndex(c => c.id === selected);
     listOffset = idx >= 0 ? Math.floor(idx / PAGE_SIZE) * PAGE_SIZE : 0;
@@ -1046,7 +1140,7 @@ function accept(data, opts=false) {
     I18N.pair(geomText+" · "+attrText+revNote+" · save project under Deliver",geomZh+" · "+attrZh+revZh+" · 请在交付页保存项目"),!!stale || reviewConflicts.length > 0);
 }
 async function explore(reset) {
-  if (loaded.size!==2) throw Error("Open both layers first");
+  checkSourcePair();
   if (!reset && view?.project && !stale) {
     page("explore"); profiles(); message("Profiles current · return to Compare for reviews"); return;
   }
@@ -1070,6 +1164,7 @@ function updateExportCount() {
   const list = scope === "filtered" ? filteredCases() : view.project.snapshot.result.cases;
   const pCount = list.reduce((n, c) => n + c.members.alkis.length, 0);
   const cCount = list.reduce((n, c) => n + c.members.osm.length, 0);
+  I18N.set($("bundleScope"),I18N.pair("GIS scope: "+list.length+" cases · "+pCount+" primary / "+cCount+" comparison","GIS 范围："+list.length+" 个案例 · "+pCount+" 主图层 / "+cCount+" 对比图层"));
   I18N.set($("exportCount"),"Scope: " + (scope === "filtered" ? "Current filtered cases" : "All cases") +
     " · " + list.length + " cases (" + pCount + " primary · " + cCount + " comparison features)");
 }
@@ -1078,7 +1173,7 @@ async function download(kind) {
   const p=view.project;
   const payload = {kind,snapshot:p.snapshot.sha256,reviews:p.reviews,selected};
   if (historicalReviews.length) payload.history = historicalReviews;
-  if (["gpkg","csv_features","csv_pairs"].includes(kind)) {
+  if (["gpkg","csv_features","csv_pairs","bundle"].includes(kind)) {
     const scope = $("exportScope").value;
     payload.export_scope = scope;
     if (scope === "filtered") payload.case_ids = filteredCases().map(c => c.id);
@@ -1086,6 +1181,7 @@ async function download(kind) {
   const result=await api("deliver",payload);
   const link=document.createElement("a");
   const filenames = {
+    bundle: "polygon-review-evidence-" + (payload.export_scope || "all") + ".zip",
     project: "generic-project.json",
     evidence: "generic-evidence.json",
     markdown: "generic-markdown.md",
@@ -1105,7 +1201,7 @@ async function download(kind) {
   }
   link.href=URL.createObjectURL(blob);
   link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-  if (kind==="project") savedReviewsDigest = canonicalReviews(p.reviews);
+  if (kind==="project" || kind==="bundle") savedReviewsDigest = canonicalReviews(p.reviews);
   const c = result.counts;
   message(c
     ? "Local " + kind + " downloaded · " + c.export_scope + " (" + c.cases + " cases · " +
@@ -1116,7 +1212,7 @@ async function download(kind) {
 }
 $("import").onclick=()=>page("import");
 $("checkSpatial").onclick=async()=>{
-  if (loaded.size!==2) return run(async()=>{ throw Error("Open both layers first"); });
+  try { checkSourcePair(); } catch(e) { return message(e.message,true); }
   const objective = $("objective").value.trim() || DEFAULT_GEOM_OBJECTIVE;
   const cfg = prior?.snapshot?.result?.metadata?.configuration;
   const sameRule = Boolean(cfg && Object.keys(defaults).every(k => cfg.rule?.[k] === defaults[k]));
@@ -1147,6 +1243,7 @@ $("explore").onclick=()=>{
   message("Profiles reflect the last computation. Refresh after changing scope or parsing.");
 };
 $("settings").oninput=e=>{
+  if (e.target === $("objective")) autoDemoObjective=false;
   if (e.target === $("aoiFile") || e.target === $("aoiCrs") || e.target === $("aoiMode")) return;
   invalidate("Configuration changed");
 };
@@ -1191,7 +1288,7 @@ $("run").onclick=async()=>{
   if (stale && (await promptUnsaved("Recomputing with modified settings will create a new snapshot; prior reviews will not transfer.")) === "cancel") {
     return;
   }
-  run(async()=>accept(await api("compare",request())));
+  run(async()=>{checkSourcePair();accept(await api("compare",request()));});
 };
 $("compare").onclick=()=>{
   if (!view?.project) return message("Check spatial correspondence or explore fields first",true);
@@ -1200,6 +1297,7 @@ $("compare").onclick=()=>{
 $("deliver").onclick=()=>{
   if (!view?.project || stale) return message("Current comparison required · rebind or recompute",true);
   page("deliver"); evidence();
+  $("delivery").parentElement.scrollTop=0;
   updateExportCount();
   const s=view.project.snapshot.result.summary;
   $("totals").replaceChildren();
@@ -1209,6 +1307,7 @@ $("deliver").onclick=()=>{
 $("exportScope").onchange=updateExportCount;
 for (const kind of ["project","markdown","evidence"])
   $(kind==="project"?"save":kind).onclick=()=>run(()=>download(kind));
+$("exportBundle").onclick=()=>run(()=>download("bundle"));
 $("exportGpkg").onclick=()=>run(()=>download("gpkg"));
 $("exportCsvFeatures").onclick=()=>run(()=>download("csv_features"));
 $("exportCsvPairs").onclick=()=>run(()=>download("csv_pairs"));
@@ -1227,7 +1326,10 @@ $("project").onchange=async()=>{
 };
 $("rebind").onclick=()=>run(async()=>accept(await api("reopen",{text:savedText}),true));
 $("find").oninput=()=>cases(true);
-$("filterRelation").onchange=()=>cases(true);
+$("filterRelation").onchange=()=>{if($("filterRelation").value==="anomalies")$("queueOrder").value="cues";cases(true);};
+$("queueOrder").onchange=()=>cases(true);
+$("prevUnresolved").onclick=()=>moveUnresolved(-1);
+$("nextUnresolved").onclick=()=>moveUnresolved(1);
 $("filterReview").onchange=()=>cases(true);
 $("prevPage").onclick=()=>{ listOffset = Math.max(0, listOffset - PAGE_SIZE); cases(false); };
 $("nextPage").onclick=()=>{ listOffset += PAGE_SIZE; cases(false); };
@@ -1235,6 +1337,7 @@ $("clearAndLocate").onclick=()=>{
   $("filterRelation").value="all";
   $("filterReview").value="all";
   $("find").value="";
+  $("queueOrder").value="source";
   listOffset = 0;
   cases(false);
   if (selected) choose(selected);
@@ -1273,15 +1376,16 @@ $("guideDeliver").onclick=()=>$("deliver").click();
 $("demo").onclick=()=>run(async()=>{
   const data=await api("demo");
   slots.forEach((s,i)=>{
-    loaded.add(s);
+    loaded.add(s);demoSlots.add(s);
     I18N.set($("uploads").children[i].querySelector("p"),"Synthetic · canopy"+i+".geojson");
   });
-  accept(data,true);
+  accept(data,true);autoDemoObjective=true;
   message("Forest example · synthetic data · select a plot to inspect its evidence");
 });
 slots.forEach(importBox);
 enhanceFileChooser($("project"),"Open project","Choose saved project file");
 enhanceFileChooser($("aoiFile"),"Choose file…","Choose AOI file");
 enhanceFileChooser($("referenceFile"),"Choose file…","Choose local reference file");
+enhanceFileChooser($("thresholdReopen"),"Choose file…","Choose sensitivity evidence file");
 page("import");
 run(async()=>{owner=(await api("start")).owner;message("Choose two local polygon sources or open a saved project");});

@@ -365,7 +365,7 @@ def _init_gpkg_schema(db):
         db.execute("INSERT OR IGNORE INTO gpkg_spatial_ref_sys VALUES (?,?,?,?,?,?)", row)
 
 
-def _write_feature_layer(db, table_name, description, crs_str, columns, rows, geoms):
+def _write_feature_layer(db, table_name, description, crs_str, columns, rows, geoms, *, last_change=None):
     srs_id, srs_name, org, org_id, wkt = _resolve_gpkg_srs(crs_str)
     db.execute(
         "INSERT OR IGNORE INTO gpkg_spatial_ref_sys VALUES (?,?,?,?,?,?)",
@@ -391,7 +391,7 @@ def _write_feature_layer(db, table_name, description, crs_str, columns, rows, ge
     else:
         min_x = min_y = max_x = max_y = None
 
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    now = last_change or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     db.execute(
         "INSERT INTO gpkg_contents VALUES (?,?,?,?,?,?,?,?,?,?)",
         (table_name, "features", table_name, description, now, min_x, min_y, max_x, max_y, srs_id),
@@ -407,7 +407,7 @@ def _write_feature_layer(db, table_name, description, crs_str, columns, rows, ge
         db.execute(f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})', values)
 
 
-def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
+def export_review_gpkg(bundles, p, *, scope="all", case_ids=None, last_change=None):
     role_rows, role_geoms, pair_rows, aoi_cfg, counts = _collect_rows(bundles, p, scope, case_ids)
     snap_sha = p["snapshot"]["sha256"]
     aoi_sha = aoi_cfg["sha256"] if aoi_cfg else ""
@@ -422,7 +422,7 @@ def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
             ):
                 crs_str = bundles[slot][0]["provenance"]["source_crs"]
                 desc = f"{role} spatial review layer ({scope} scope; original geometries preserved)"
-                _write_feature_layer(db, table, desc, crs_str, REVIEW_COLUMNS, role_rows[role], role_geoms[role])
+                _write_feature_layer(db, table, desc, crs_str, REVIEW_COLUMNS, role_rows[role], role_geoms[role], last_change=last_change)
 
             if aoi_cfg:
                 aoi_geom = shape(aoi_cfg["geometry"])
@@ -438,10 +438,10 @@ def export_review_gpkg(bundles, p, *, scope="all", case_ids=None):
                 }
                 _write_feature_layer(
                     db, "study_area_aoi", "Explicit common study area (AOI)",
-                    aoi_cfg["crs"], aoi_cols, [aoi_row], [aoi_geom],
+                    aoi_cfg["crs"], aoi_cols, [aoi_row], [aoi_geom], last_change=last_change,
                 )
 
-            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            now = last_change or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
             # Non-spatial attributes table for intersecting / candidate pairs (closed over exported features)
             pair_defs = []

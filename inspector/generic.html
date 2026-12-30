@@ -51,19 +51,21 @@
 <button id="thresholdAdd" type="button">+ Scheme</button>
 <button id="thresholdRun" class="primary" type="button">Compare schemes →</button>
 <label class="threshold-reopen">Reopen sensitivity JSON<input type="file" id="thresholdReopen" accept=".json"></label>
-<div id="thresholdResults" hidden></div></details></section>
+</details></section>
 <section id="delivery" hidden><h2>Local delivery</h2>
 <p>Full evidence includes raw observations and review notes. Check sensitive fields before sharing.</p>
-<button id="save" class="primary">Save project</button><button id="markdown">Markdown report</button>
-<button id="evidence">Evidence JSON</button>
-<div id="gisDelivery" class="card">
-<h3>Export review layers (GIS)</h3>
-<p>Exports only review fields and original valid geometries (no unrelated raw attributes). Check sensitive review notes before sharing. Full evidence remains in Project / Evidence JSON / Markdown above.</p>
 <label>Export scope
 <select id="exportScope" aria-label="Export scope">
 <option value="all">All cases</option>
 <option value="filtered">Current filtered cases</option>
 </select></label>
+<button id="exportBundle" type="button" class="primary">Download review evidence ZIP</button><strong id="bundleScope" class="bundle-scope"></strong><p class="format-hint">Project, evidence and Markdown: all cases. GIS layers and CSV: selected export scope. Includes geometries and review history; no original source files.</p>
+<div class="export-actions"><button id="save">Save project</button><button id="markdown">Markdown report</button>
+<button id="evidence">Evidence JSON</button></div>
+<div id="gisDelivery" class="card">
+<h3>Export review layers (GIS)</h3>
+<p>Exports only review fields and original valid geometries (no unrelated raw attributes). Check sensitive review notes before sharing. Full evidence remains in Project / Evidence JSON / Markdown above.</p>
+
 <p id="exportCount"></p>
 <div class="export-actions">
 <button id="exportGpkg" type="button">GeoPackage (.gpkg)</button>
@@ -79,6 +81,7 @@
 <div id="workflowGuide" class="workflow-guide" hidden aria-label="Next steps for evidence review">
 <div class="workflow-guide-text"><strong id="guideHeadline">What to do next</strong><p id="guideNote"></p></div>
 <div class="workflow-actions"><button id="guideSpatial" type="button">Review spatial cues</button><button id="guideAttributes" type="button">Check attributes</button><button id="guideDeliver" type="button">Save / export evidence</button></div></div>
+<section id="thresholdResults" hidden aria-label="Threshold comparison results"></section>
 <div class="geo-context" id="geoContext" hidden>
 <div class="geo-location"><span id="mapLocation">Locating map centre locally...</span><a id="openOsmLocation" target="_blank" rel="noopener noreferrer" hidden>Open location in OpenStreetMap ↗</a><small id="externalPrivacy" hidden>External site · location and IP shared</small></div>
 <details id="referencePanel"><summary>Offline reference map</summary>
@@ -99,7 +102,7 @@
 </div><div id="mapEmptyStatus" hidden></div></div>
 <div id="referenceCredit" class="reference-credit" hidden><span>Local context · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> · ODbL 1.0</span></div><div class="tools" hidden id="tools"><span id="scale"></span><label id="reviewOverlayLabel" hidden><input type="checkbox" id="reviewOverlay" checked> Highlight filtered review cases</label><button id="locate">Zoom to case</button><button id="fit">Fit all</button>
 <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
-<div id="candidates" hidden><div class="bar filters"><strong id="count"></strong>
+<div id="candidates" hidden><div class="queue-navigation"><strong id="queueProgress"></strong><button id="prevUnresolved" type="button">← Previous unresolved</button><button id="nextUnresolved" type="button">Next unresolved →</button></div><div class="bar filters"><strong id="count"></strong>
 <select id="filterRelation" aria-label="Filter by relation">
 <option value="all">All cases</option>
 <option value="anomalies">Anomalies (1:N, N:1, N:N, weak, no candidate)</option>
@@ -122,6 +125,7 @@
 <option value="Excluded from further review">Excluded from further review</option>
 <option value="Decision recorded">Decision recorded</option>
 </select>
+<select id="queueOrder" aria-label="Queue order"><option value="source">Source order</option><option value="cues">Review cues first</option></select>
 <input type="search" id="find" placeholder="Find a case" aria-label="Find a case">
 <div id="pager" class="pager" hidden><span id="pageInfo"></span><button id="prevPage" type="button">← Prev</button><button id="nextPage" type="button">Next →</button></div></div>
 <div id="listNotice" class="list-notice" hidden><span id="listNoticeText"></span><button id="clearAndLocate" type="button">Clear filters &amp; locate in list</button></div>

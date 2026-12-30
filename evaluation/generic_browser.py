@@ -40,7 +40,7 @@ def fixture(name, side):
 def exercise(page, name):
     a,b,_,_,u,v,expected = domains[name]
     page.goto(url+"/")
-    page.locator("a.generic-link").click()
+    page.locator('a.generic-link[href="/generic"]').click()
     page.wait_for_url(url+"/generic")
     page.get_by_text("Choose two local polygon sources",exact=False).wait_for()
     page.set_default_timeout(4000)
@@ -215,7 +215,7 @@ if __name__=="__main__":
                 assert not errors,errors
             assert server.session.attempted==0
         except Exception:
-            print(errors,page.locator("#message").inner_text())
+            print(errors,page.locator("#message").inner_text() if page.locator("#message").count() else "No active Inspector message")
             raise
         finally:
             browser.close()

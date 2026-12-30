@@ -37,6 +37,7 @@ class LocalResearch:
         self.files = Workspace(path)
         self.current = None
         self.threshold_report = None
+        self.demo_roles = set()
 
     def stage(self, role, *args):
         self.current = None
@@ -65,10 +66,12 @@ class LocalResearch:
             row["revision"] = revision(row)
             result = self.act_demo(pair, config)
             self.files.bundles = pair
+            self.demo_roles = set(pair)
             return result
         if action == "open":
             self.current = None
             self.files.open(data)
+            self.demo_roles.discard(data["role"])
             ds = bundles[data["role"]][0]
             return dict(mode=MODE, source=engine.layer_identity(bundles[data["role"]]),
                         validity=dict(Counter(f["geometry_status"] for f in ds["features"])))
@@ -133,7 +136,13 @@ class LocalResearch:
             require(self.current and data["snapshot"] == self.current["sha256"], "Stale snapshot")
             p = project(self.current, data["reviews"], data["selected"], data.get("history"))
             kind = data["kind"]
-            require(kind in ("project", "evidence", "markdown", "gpkg", "csv_features", "csv_pairs"))
+            require(kind in ("project", "evidence", "markdown", "gpkg", "csv_features", "csv_pairs", "bundle"))
+            if kind == "bundle":
+                from generic_polygon_bundle import build_polygon_bundle
+                raw, counts = build_polygon_bundle(bundles, p, scope=data.get("export_scope", "all"),
+                                                   case_ids=data.get("case_ids"))
+                return dict(mode=MODE, encoding="base64", data=base64.b64encode(raw).decode("ascii"),
+                            mime="application/zip", counts=counts)
             if kind == "gpkg":
                 raw, counts = export_review_gpkg(
                     bundles, p, scope=data.get("export_scope", "all"), case_ids=data.get("case_ids")
@@ -171,6 +180,7 @@ class LocalResearch:
             config = p["snapshot"]["result"]["metadata"]["configuration"]
         else:
             require(set(bundles) == set(ROLES.values()), "Open both layers first")
+            require(len(self.demo_roles) != 1, "Replace the remaining synthetic layer before comparing your own data")
             config = configure(bundles, data)
             if action == "compare":
                 s = snapshot(bundles, config, data["objective"])

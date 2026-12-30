@@ -225,3 +225,52 @@ html[lang="zh-CN"]{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK
    the link appearing can resize the canvas, reschedule location and hide the link again. */
 .geo-location #mapLocation{flex:1 1 100%;min-width:0}
 .geo-location #openOsmLocation[hidden],.geo-location #externalPrivacy[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+/* Explicit, scroll-contained review queue; keep map and settings independent. */
+.queue-navigation{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 10px 0;border-top:1px solid var(--line);font-size:11px}
+.queue-navigation strong{flex:1;min-width:120px;color:#245a54}
+.queue-navigation button{font-size:10px;padding:4px 7px;margin:0}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-content:start;max-height:106px;min-height:44px;overflow-x:hidden;overflow-y:auto;gap:4px;padding:0 10px 6px}
+#list button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:11px;padding:5px 7px;margin:0}
+#list [aria-current=true]{background:#e8f4ef;border:2px solid #08725f}
+.review-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.review-members>div{background:#f1f7f5;border:1px solid var(--line);padding:6px;border-radius:6px;min-width:0}
+.review-members small{display:block;color:#546a75}
+.review-members code,.review-pair-table code{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;max-width:100%}
+.review-table-wrap{overflow:auto;max-height:310px;max-width:100%}
+.review-pair-table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:10px;line-height:1.3}
+.review-pair-table th,.review-pair-table td{border-bottom:1px solid #d5e0e4;padding:5px 3px;text-align:right;overflow-wrap:anywhere;vertical-align:top}
+.review-pair-table th:first-child,.review-pair-table td:first-child{text-align:left;width:38%}
+.review-pair-table .tag{font-size:9px;white-space:normal;display:inline-block}
+
+/* Avoid silently clipping the queue or map on a shorter laptop display. */
+article{overflow-y:auto}
+.bundle-scope{font-size:11px;display:block;margin:4px 0;color:#245a54}
+@media(min-width:721px) and (max-height:850px){
+ main:not(.threshold-mode) article #stage{order:2;min-height:180px}
+ main:not(.threshold-mode) article #candidates{order:1}
+ main:not(.threshold-mode) article .workflow-guide{padding:4px 7px;margin-bottom:4px}
+ main:not(.threshold-mode) article .workflow-guide-text p{display:none}
+ main:not(.threshold-mode) article .review-overview-note{display:none}
+ main:not(.threshold-mode) article #list{max-height:65px}
+ main:not(.threshold-mode) article .filters{padding:4px 6px;gap:3px}
+ main:not(.threshold-mode) article .filters select,main:not(.threshold-mode) article #find{font-size:10px;padding:3px;max-width:48%}
+ main:not(.threshold-mode) article .review-overview-card{padding:4px 6px}
+}
+
+@media(min-width:1101px) and (max-height:850px){
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])){
+   display:grid;grid-template-columns:minmax(190px,42%) minmax(0,1fr);
+   grid-template-rows:auto auto auto auto minmax(0,1fr);
+   grid-template-areas:"bar bar" "overview overview" "guide guide" "geo geo" "queue map";
+ }
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>.bar{grid-area:bar}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#reviewOverview{grid-area:overview}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#workflowGuide{grid-area:guide}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#geoContext{grid-area:geo}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#stage{grid-area:map;min-height:180px;order:0}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#candidates{grid-area:queue;min-width:0;min-height:180px;order:0;overflow:auto;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) #list{grid-template-columns:minmax(0,1fr);min-height:54px;max-height:none;flex:1}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) .queue-navigation{padding:4px 6px}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) #count{flex-basis:100%}
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) .queue-navigation strong{flex-basis:100%}
+}

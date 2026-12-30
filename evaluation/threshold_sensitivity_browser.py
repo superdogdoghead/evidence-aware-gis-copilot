@@ -122,11 +122,11 @@ def main():
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.screenshot(path=out/"sensitivity-mobile-zh.png")
         page.set_viewport_size({"width":1600,"height":960});loc("#language").select_option("en")
-        loc("#thresholdReopen").set_input_files(evidence);wait();assert download("Evidence JSON","reopen.json").read_bytes()==evidence.read_bytes()
-        loc("#thresholdSchemes input").first.fill(".72");assert loc("#thresholdResults").is_hidden()
+        click("thresholdOpen");loc("#thresholdReopen").set_input_files(evidence);wait();assert download("Evidence JSON","reopen.json").read_bytes()==evidence.read_bytes()
+        click("thresholdOpen");loc("#thresholdSchemes input").first.fill(".72");assert loc("#thresholdResults").is_hidden()
         loc("#thresholdRun").click();wait();assert loc("#thresholdResults").is_visible()
         # Baseline rule edits invalidate current sensitivity; cannot export old results.
-        loc("#settings > details > summary").click();loc("#iou").fill(".6")
+        click("thresholdOpen");loc("#settings > details > summary").click();loc("#iou").fill(".6")
         assert loc("#thresholdResults").is_hidden() and loc("#thresholdOpen").is_hidden()
         assert page.evaluate("view.project.reviews[view.project.selected].note")== "Baseline review retained"
         browser.close()

@@ -1,0 +1,23 @@
+# P5 — Polygon review usability and evidence delivery
+
+## Observed task and fixes
+
+The owner audit used two public NYC building inventories (39 municipal footprints and 58 OSM closed building polygons). P4 produced 57 cases, 66 intersecting pairs and 40 accepted candidate links. There were 18 no-candidate records, and one 1:N component. These are candidate relationships, not independently verified entity matches or missing-data errors.
+
+1. **Correct units:** threshold alternative S2 changes 40 candidate links to 19. It removes 21 links; 41 features have removed links. The P4 map legend mistakenly called the latter links. The P5 legend explicitly uses features in English and Chinese; the numerical edge table remains unchanged.
+2. **Draft isolation:** switching from the synthetic canopy demo to real data clears only its automatic objective, retains a deliberate user edit, blocks comparison of one real and one remaining demo layer, hides the previous case queue at import, and keeps previous snapshot evidence folded/read-only. Source rebind and same-snapshot/existing review integrity still apply. New clean comparison yields the exact same snapshot and all 66 intersections as P4 clean input.
+3. **Review queue:** source order remains available with existing relation/review/search filters; spatial-review cues choose a deterministic structural/unresolved-first queue, not a scientific error ranking. It labels position and unresolved count in the current filter and supports next/previous unresolved (unrecorded or Needs investigation). Resolved review records are not deleted. Pointer selection on the map does not pan involuntarily; queue selection pans and Zoom to case remains explicit. At shorter desktop viewports the queue and map sit side-by-side, not clipped behind a horizontal strip.
+4. **Readable evidence:** member IDs use role names and concise stable-key display (full IDs in tooltips and on-demand exact JSON). The touching-pair table shows accepted versus below threshold, IoU, coverage on each side and signed comparison-minus-primary area difference. It includes outside members for context; no new matching claim. Exact JSON stays folded.
+5. **Threshold results first:** candidate-link bars, counts, changes, an explicit map alternative switch and evidence buttons replace the left-scroll-only result. The first map shows the greatest observed edge change, not the best threshold. The setup collapses after computation; Edit thresholds restores the same schemes, and original each-scheme JSON/CSV/GeoJSON export controls remain. The full comparison table and selection evidence are expandable. Short desktops use side-by-side overview and a full extent map; phones stack. Baseline reviews are not modified by sensitivity.
+6. **Single local ZIP:** full source-bound project, full evidence and full Markdown plus explicitly scoped GeoPackage, features CSV and candidate pairs CSV, README and manifest (8 members). The GIS scope selector is beside the ZIP. Original input files are not included; legitimate evidence may contain geometries, raw compared observations, review notes and history, explicitly disclosed before download. ZIP paths are fixed and manifest hashes all payloads. Archive and package GeoPackage timestamps are fixed at 1980 for deterministic bytes, not source acquisition or review time. Standalone GIS exports retain their usual timestamps. The ZIP is capped at 128 MiB uncompressed / 64 MiB archive. Original source files remain necessary for project rebind. A threshold-sensitivity evidence file remains a separate export.
+
+## Reproduction
+
+Run in the existing Python 3.12 environment with dependencies installed and PROJ_NETWORK=OFF. Public NYC input filenames are nyc-primary.geojson / osm-buildings.geojson; no data are committed by this change.
+
+- python -B -m unittest discover -s tests -q
+- python -B evaluation/verify_baseline.py focused
+- python -B evaluation/generic_browser.py OUTPUT
+- python -B evaluation/polygon_review_workflow_browser.py OUTPUT NYC_PREPARED --baseline P4_CHECKOUT --chromium CHROME_BINARY
+
+Actual P4/P5 comparison through the browser uses the same inputs, shows the old defect, checks default/demo and deliberate-objective transitions, all 66 original intersection records and exact clean snapshot hash, verifies the queue, maps, EN/ZH, responsive overflow, sensitivity re-open, stale invalidation, ZIP determinism, manifest SHA and database integrity, source rebind, persisted notes, no external browser requests. Browser acceptance artifacts stay outside Git. The workflow qualifies candidate evidence but is not a human time/efficiency study.
