@@ -388,3 +388,17 @@ main.version-active #versionPanel #versionOld:not([open]){padding:.1rem 0;margin
  main.map-focused:not(.threshold-mode) article .bar{padding-block:3px}
  main.map-focused:not(.threshold-mode) article .triage-facets button{min-height:29px}
 }
+
+/* P20: normal document scrolling on phones once polygon results exist.
+   Fixed article height trapped the last controls/queue below its clipped edge. */
+@media(max-width:720px){
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])){
+  height:auto;min-height:0;overflow:visible;
+ }
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden]))>#stage{
+  flex:0 0 auto;height:clamp(280px,38vh,340px);min-height:280px;
+ }
+ main:not(.threshold-mode) article:has(#reviewOverview:not([hidden])) #tools{
+  left:4px;right:4px;justify-content:flex-end;
+ }
+}

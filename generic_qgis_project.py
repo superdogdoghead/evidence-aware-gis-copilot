@@ -3,6 +3,7 @@
 Only a presentation document; no QGIS installation or new geometry algorithm
 needed on the Copilot server. Read exact schema/bounds from the emitted GPKG.
 """
+from contextlib import closing
 import math
 from pathlib import Path
 import sqlite3
@@ -81,7 +82,7 @@ def portable_qgis_project(gpkg, snapshot, counts):
     """Reuse exact GPKG bytes; never copy raw source layers or external links."""
     with TemporaryDirectory(prefix="qgis-project-") as tmp:
         path=Path(tmp)/"scope.gpkg";path.write_bytes(gpkg)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db:
             rows={r[0]:r[1:] for r in db.execute(
                 "SELECT c.table_name,c.min_x,c.min_y,c.max_x,c.max_y,s.definition "
                 "FROM gpkg_contents c LEFT JOIN gpkg_spatial_ref_sys s USING(srs_id)")}

@@ -63,6 +63,28 @@ class PolygonBundleTests(unittest.TestCase):
                                      counts["intersecting_pairs"])
             self.assertIn("ALL cases", z.read("README.txt").decode())
 
+    def test_portable_project_closes_sqlite_before_temp_cleanup(self):
+        # sqlite3.Connection's context manager commits/rolls back; it does not
+        # close. An open file handle blocks TemporaryDirectory cleanup on Windows.
+        from unittest.mock import patch
+        from generic_export import export_review_gpkg
+        from generic_qgis_project import portable_qgis_project
+        gpkg, counts = export_review_gpkg(self.bundles, self.p)
+        real_connect = sqlite3.connect
+        connections = []
+        def tracked(*args, **kwargs):
+            connection = real_connect(*args, **kwargs)
+            connections.append(connection)
+            return connection
+        with patch("generic_qgis_project.sqlite3.connect", side_effect=tracked):
+            self.assertTrue(portable_qgis_project(gpkg, self.p["snapshot"], counts))
+            with self.assertRaises(sqlite3.DatabaseError):
+                portable_qgis_project(b"invalid database", self.p["snapshot"], counts)
+        self.assertEqual(len(connections), 2)
+        for connection in connections:
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connection.execute("SELECT 1")
+
     def test_empty_filter_and_bad_case(self):
         raw, counts = build_polygon_bundle(self.bundles, self.p, scope="filtered", case_ids=[])
         self.assertEqual(counts["cases"], 0)

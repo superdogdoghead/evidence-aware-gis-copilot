@@ -65,8 +65,17 @@ class ReceptionTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,"CSV feature/project"):check(repack(rehash(f,"gis/review-features.csv")))
  def test_zip_entry_security_bounds(self):
   for name in ("../escape","/absolute","a\\evil","folder/../evil","C:/evil"):
-   f=unpack(self.raw);f[name]=b"bad"
-   with self.assertRaisesRegex(ValueError,"Unsafe"):check(repack(f))
+   with self.subTest(name=name):
+    # ZipInfo normalises the platform path separator on Windows during
+    # fixture creation. Inject the exact wire name into both ZIP headers
+    # so the Windows test exercises an actual backslash, not a safe slash.
+    wire=name.replace("\\","/")
+    f=unpack(self.raw);f[wire]=b"bad"
+    raw=repack(f)
+    if wire!=name:
+     self.assertEqual(raw.count(wire.encode()),2)
+     raw=raw.replace(wire.encode(),name.encode())
+    with self.assertRaisesRegex(ValueError,"Unsafe"):check(raw)
   bb=BytesIO()
   with warnings.catch_warnings():
    warnings.simplefilter("ignore")

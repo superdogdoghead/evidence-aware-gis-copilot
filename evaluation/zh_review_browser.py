@@ -57,11 +57,14 @@ def main():
             page.screenshot(path=args.out/'zh-import.png')
             load();loc('#checkSpatial').click();wait_ok()
             snap=page.evaluate('view.project.snapshot.sha256');config=page.evaluate('JSON.stringify(view.project.snapshot.result.metadata.configuration)')
-            assert '个案例' in loc('#count').inner_text();assert '空间复核线索' in loc('#reviewOverview').inner_text()
+            assert '个案例' in loc('#count').inner_text();assert '待复核线索' in loc('#reviewOverview').inner_text()
             assert '属性比较准备度' in loc('#preflightPanel summary').first.inner_text()
-            loc('#focusMap').click();page.wait_for_timeout(100);assert '显示设置' in loc('#focusMap').inner_text()
+            before=loc('#focusMap').get_attribute('aria-pressed')
+            loc('#focusMap').click();page.wait_for_timeout(100)
+            after=loc('#focusMap').get_attribute('aria-pressed');assert before!=after
+            assert loc('#focusMap').inner_text()==('编辑设置' if after=='true' else '收起设置')
             loc('#reviewOverview button').nth(2).click();assert loc('#filterRelation').input_value()=='no_candidate'
-            loc('#locate').click();assert '无空间候选' in loc('#side').inner_text()
+            loc('#locate').click();assert '无候选' in loc('#side').inner_text()
             note='Primary / Comparison：原始字段与备注保持不变。';loc('#side select').select_option('Needs investigation');loc('#side textarea').fill(note)
             case=page.evaluate('selected');rev=page.evaluate('JSON.stringify(view.project.reviews)');assert loc('#side select option:checked').inner_text()=='待进一步调查'
             page.screenshot(path=args.out/'zh-review.png')
@@ -80,7 +83,7 @@ def main():
             page.screenshot(path=args.out/'zh-delivery.png')
             lang('en');en_project=download('save','en-project.json');en_md=download('markdown','en.md');en_gpkg=download('exportGpkg','en.gpkg');en_features=download('exportCsvFeatures','en_features.csv');en_pairs=download('exportCsvPairs','en_pairs.csv')
             # Exact semantic/project equality and identical deterministic Markdown; GPKG schema unchanged.
-            assert json.loads(zh_project.read_text())==json.loads(en_project.read_text())
+            assert json.loads(zh_project.read_bytes())==json.loads(en_project.read_bytes())
             assert zh_md.read_bytes()==en_md.read_bytes();assert zh_features.read_bytes()==en_features.read_bytes() and zh_pairs.read_bytes()==en_pairs.read_bytes()
             with sqlite3.connect(zh_gpkg) as zh_db, sqlite3.connect(en_gpkg) as en_db:
                 for table in ('primary_review','comparison_review','candidate_pairs','export_summary'):
@@ -90,12 +93,24 @@ def main():
             loc('#import').click();load();loc('#rebind').click();wait_ok();assert page.evaluate('view.project.snapshot.sha256')==snap
             loc('#reviewOverview button').nth(3).click();assert loc('#side textarea').input_value()==note
             loc('#explore').click();assert '字段清单' in loc('#side').inner_text();assert 'Primary' in loc('#side').inner_text()
-            loc('#compare').click();loc('#aoiMode').select_option('explicit');bad_aoi=Path(folder)/'bad_aoi.geojson';bad_aoi.write_text('invalid JSON',encoding='utf8')
+            loc('#compare').click()
+            if loc('#focusMap').get_attribute('aria-pressed')=='true':loc('#focusMap').click()
+            loc('#aoiMode').select_option('explicit');bad_aoi=Path(folder)/'bad_aoi.geojson';bad_aoi.write_text('invalid JSON',encoding='utf8')
             loc('#aoiFile').set_input_files(bad_aoi);loc('body:not([inert])').wait_for();assert 'AOI 文件不是有效 JSON' in loc('#message').inner_text()
             loc('#aoiFile').set_input_files(aoi);loc('body:not([inert])').wait_for();assert 'AOI 已验证' in loc('#message').inner_text()
-            loc('#run').click();wait_ok();assert page.evaluate('view.project.snapshot.sha256')!=snap;assert '共同研究区域' in loc('#side').inner_text()
-            loc('#preflightPanel summary').nth(1).click();loc('#preflightPanel button').first.click();loc('#run').click();wait_ok()
-            assert '待确认' in loc('#rows').inner_text();assert '0 项可比' in loc('#preflightPanel').inner_text()
+            loc('#run').click();wait_ok();assert page.evaluate('view.project.snapshot.sha256')!=snap
+            assert page.evaluate('view.project.snapshot.result.metadata.aoi.sha256')==page.evaluate('activeAoi.sha256')
+            assert aoi.name in loc('#aoiStatus').inner_text()
+            loc('#guideAttributes').click()
+            loc('#preflightPanel summary').nth(1).click();loc('#preflightPanel button').first.click()
+            if loc('#focusMap').get_attribute('aria-pressed')=='true':loc('#focusMap').click()
+            before_mapping=page.evaluate('view.project.snapshot.sha256')
+            loc('#run').click()
+            if loc('#unsavedDialog').is_visible():loc('#unsavedContinue').click()
+            page.wait_for_function('(old)=>!stale && view.project.snapshot.sha256!==old',arg=before_mapping,timeout=10000)
+            wait_ok()
+            loc('#guideAttributes').click()
+            assert '待确认' in loc('#rows').inner_text();assert '0 项可比' in loc('#preflightPanel').inner_text(),ascii(loc('#preflightPanel').inner_text())
             # Source field and mapping enum values are unchanged even when their labels localize.
             field_opts=loc('#rows select').first.locator('option');assert any(x.inner_text()=='Primary' and x.get_attribute('value')=='Primary' for x in field_opts.all())
             page.screenshot(path=args.out/'zh-preflight.png');page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(150);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
