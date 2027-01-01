@@ -346,7 +346,7 @@ def json_record(value):
                       ["project_seal","version_counts"],"version",config={k:value[k] for k in ("stable_id_fields","previous_project_sha256","previous_snapshot_sha256","current_snapshot_sha256","method_sha256")})
     raise ValueError("Unsupported standalone JSON evidence schema/version")
 
-def _check(raw):
+def _check(raw, project_download=False):
     require(isinstance(raw,bytes) and 0<len(raw)<=MAX_UPLOAD,"Choose a supported ZIP or JSON file up to 64 MiB")
     if raw.startswith(b"PK"):
         budget=[MAX_EXPANDED];schema,blobs,m,n=archive(raw,budget)
@@ -354,11 +354,14 @@ def _check(raw):
         elif schema=="research-workflow-bundle/1":out=controlled(blobs,m,n)[0]
         else:out=chain(blobs,m,n,budget)
     else:out=json_record(doc(raw))
+    if project_download:
+        require(raw.startswith(b"PK") and schema=="polygon-review-bundle/1","Verified polygon ZIP required for project download")
+        return blobs["project.json"]
     out["received_bytes_sha256"]=sha(raw)
     return out
 
-def check(raw):
+def check(raw, *, project_download=False):
     try:
-        return _check(raw)
+        return _check(raw, project_download)
     except (csv.Error,KeyError,TypeError,AttributeError,IndexError,RecursionError,OverflowError,UnicodeError) as exc:
         raise ValueError("Malformed evidence structure or unsupported schema") from exc

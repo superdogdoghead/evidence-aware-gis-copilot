@@ -25,7 +25,7 @@ window.DataHealth=(()=>{
   features:["Features","要素"],valid:["Valid","有效"],invalid:["Invalid","无效"],fields:["Fields","字段"],details:["Field & ID details","字段与 ID 详情"],reason:["Geometry reasons","几何问题原因"],
   id:["Check stable ID property","核查稳定 ID 字段"],topid:["Feature.id (default)","Feature.id（默认）"],required:["Required schema is not inferred. Missing = absent + null + blank; numeric units are not inferred.","不推断必需字段。缺失 = 不存在 + null + 空白；不推断数值单位。"],
   field:["Field","字段"],absent:["Absent","不存在"],null:["Null","空值"],blank:["Blank","空白"],numeric:["Numeric","数值"],hint:["Suffix hint only","仅后缀提示"],nested:["Nested","嵌套"],sourceHash:["Original SHA-256","原始 SHA-256"],
-  all:["Source checks","数据源检查"],scope:["Extent preview (schematic longitude/latitude)","范围示意（经纬度）"],single:["Single-source bounds; add a second file for an extent/schema comparison.","单源范围；加入第二份文件可检查范围和字段差异。"],none:["No validated extent yet.","尚无已验证范围。"],
+  all:["Current bound source checks","当前已绑定数据源检查"],scope:["Extent preview (schematic longitude/latitude)","范围示意（经纬度）"],single:["Single-source bounds; add a second file for an extent/schema comparison.","单源范围；加入第二份文件可检查范围和字段差异。"],none:["No validated extent yet.","尚无已验证范围。"],
   overlap:["Bounding boxes intersect. Not actual overlap or coverage.","包围盒相交；不代表实际叠加或覆盖。"],disjoint:["Bounding boxes do not intersect. Verify region and CRS before comparison.","包围盒不相交；比较前确认区域和 CRS。"],wrap:["Global/antimeridian bounds may be misleading; partition first.","全球或跨日界线范围可能误导；建议先分块。"],
   shared:["Shared field names","共同字段名"],onlyA:["Only first source","仅第一源"],onlyB:["Only second source","仅第二源"],partial:["Visible field subset only; not a full schema comparison.","仅对可见字段子集，不是完整 schema 对照。"],
   unitConflict:["Potential dimension conflict if these fields represent the same quantity; suffix hints are not units.","若这些字段指同一量，可能存在量纲冲突；字段后缀不是单位证明。"],
@@ -49,7 +49,7 @@ window.DataHealth=(()=>{
    const cell=el("div");cell.append(el("strong",v==null?"—":v),el("small",tr(k,lang)));nums.append(cell);
   }
   host.append(nums);
-  if(h.crs){const c=el("p",(h.role==="point"?(lang==="zh-CN"?"点":"Point"):(lang==="zh-CN"?"面":"Polygon"))+" · "+h.crs+" · "+(h.crs_kind==="projected"?(lang==="zh-CN"?"投影":"Projected"):(lang==="zh-CN"?"地理":"Geographic"))+" · "+h.axis_units.join(" / "),"health-axes");host.append(c)}
+  if(h.crs){const c=el("p",(h.role==="point"?(lang==="zh-CN"?"点":"Point"):(lang==="zh-CN"?"面":"Polygon"))+" · "+h.crs+" · "+(h.crs_kind==="projected"?(lang==="zh-CN"?"投影":"Projected"):(lang==="zh-CN"?"地理":"Geographic"))+" · "+h.axis_units.map(u=>lang==="zh-CN"?({"degree":"度","metre":"米","meter":"米","foot":"英尺","US survey foot":"美制测量英尺"}[u]||u):u).join(" / "),"health-axes");host.append(c)}
   host.append(risks(h,lang));
   const d=el("details",null,"health-details");d.append(el("summary",tr("details",lang)+" · "+h.issues.filter(i=>i.level==="info").length+" "+tr("info",lang)));d.append(risks(h,lang,true));
   if(h.invalid_reasons&&Object.keys(h.invalid_reasons).length){
@@ -69,14 +69,14 @@ window.DataHealth=(()=>{
  function failures(host,reports,lang,dismiss){
   host.replaceChildren();if(!reports.length)return;
   for(const [key,h] of reports){const n=el("article",null,"source-card rejected");n.dataset.rejected=key;const title=el("div",null,"source-top"),b=el("button",tr("clear",lang));b.onclick=()=>dismiss(key);title.append(el("strong",h.name),b);n.append(title,el("p",tr("resetNeed",lang)));
-   if(h.issues)n.append(card(h,lang,null));else n.append(el("p",tr("file_rejected",lang),"health-risk block"));if(h.message)n.append(el("small",(lang==="zh-CN"?"原始诊断：":"Diagnostic: ")+h.message));
+   if(h.issues)n.append(card(h,lang,null));else n.append(el("p",tr("file_rejected",lang),"health-risk block"));if(h.message){const d=el("details",null,"health-details");d.append(el("summary",lang==="zh-CN"?"原始技术诊断":"Technical diagnostic"),el("small",h.message));n.append(d);}
    host.append(n);
   }
  }
  function overview(host,reports,lang){
   host.replaceChildren();
-  const heading=el("h2",tr("all",lang));host.append(heading);if(!reports.length){host.append(el("p",tr("none",lang),"p-empty"));return}
-  const grid=el("div",null,"health-numbers");for(const k of ["block","confirm","info"]){const n=el("div",null,k);n.append(el("strong",reports.reduce((a,r)=>a+(r.issues||[]).filter(i=>i.level===k).length,0)),el("small",tr(k,lang)));grid.append(n)}host.append(grid);
+  const heading=el("h2",tr("all",lang));host.append(heading);
+  const grid=el("div",null,"health-numbers");const n=el("div");n.append(el("strong",reports.length),el("small",lang==="zh-CN"?"已绑定":"Bound"));grid.append(n);for(const k of ["block","confirm","info"]){const n=el("div",null,k);n.append(el("strong",reports.reduce((a,r)=>a+(r.issues||[]).filter(i=>i.level===k).length,0)),el("small",tr(k,lang)));grid.append(n)}host.append(grid);
   const check=reports.filter(h=>h.source&&h.bounds);if(!check.length){host.append(el("p",tr("none",lang)));return}
   host.append(el("h3",tr("scope",lang)));if(check.length>2){host.append(el("p",tr("noPair",lang),"p-small"));return}
   const chosen=check;const ext=chosen.map(h=>h.bounds);

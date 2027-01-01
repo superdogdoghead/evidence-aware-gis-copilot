@@ -1671,3 +1671,5 @@ window.projectLinkedReference=async(refs)=>{
   if(document.body.inert||stale||!view?.project||loaded.size!==2)throw Error("Run a current comparison first");
   return await api("project_reference",{snapshot:view.project.snapshot.sha256,sources:refs});
 };
+
+window.projectLinkedState=()=>stale?"stale":view?.project?"complete":"ready";

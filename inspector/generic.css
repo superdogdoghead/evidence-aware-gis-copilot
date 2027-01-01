@@ -368,3 +368,23 @@ main.version-active #workflowGuide>.workflow-guide-row{display:none}
 #versionChips button[aria-pressed="true"]{background:#e2f4ee;color:#075644;border-color:#08725f;box-shadow:inset 0 -2px #08725f}
 main.version-active #versionDetails:not([open]){margin:0;padding:0}
 main.version-active #versionPanel #versionOld:not([open]){padding:.1rem 0;margin:.15rem 0 0}
+
+
+/* Map-first short-laptop review: useful controls remain above the map; the
+   duplicate overview, location/reference options and version tools follow it. */
+@media(min-width:1101px) and (max-height:850px){
+ main.map-focused:not(.threshold-mode) article:has(#reviewOverview:not([hidden])):has(#mapReviewLegend:not([hidden])){
+  grid-template-rows:auto auto auto minmax(410px,1fr) auto auto auto auto;
+  grid-template-areas:"bar bar" "guide guide" "legend legend" "queue map" "actions actions" "overview overview" "geo geo" "version version";
+ }
+ main.map-focused:not(.threshold-mode) article>#versionPanel{grid-area:version}
+ main.map-focused:not(.threshold-mode) article>#stage{min-height:410px}
+ main.map-focused:not(.threshold-mode) article>#candidates{min-height:410px;max-height:410px}
+ main.map-focused:not(.threshold-mode) article>#workflowGuide{display:contents}
+ main.map-focused:not(.threshold-mode) article #reviewTriage{grid-area:guide;padding:3px 8px;margin:0;background:#f2f7f5;gap:3px}
+ main.map-focused:not(.threshold-mode) article .workflow-guide-row{grid-area:actions;display:flex;padding:5px 8px}
+ main.map-focused:not(.threshold-mode) article .workflow-guide-text{display:none}
+ main.map-focused:not(.threshold-mode) article .triage-top button{min-height:26px;padding:3px 7px}
+ main.map-focused:not(.threshold-mode) article .bar{padding-block:3px}
+ main.map-focused:not(.threshold-mode) article .triage-facets button{min-height:29px}
+}

@@ -67,8 +67,10 @@ function render(){
   inv.append(card);
  }
  if(healthMode){
-  DataHealth.failures($("healthFailures"),[...healthFailures],lang,k=>{healthFailures.delete(k);render()});
-  DataHealth.overview($("healthOverview"),[...sourceHealth.values(),...healthFailures.values()],lang);
+  DataHealth.failures($("healthFailures"),[...healthFailures],lang,k=>{healthFailures.delete(k);render();status(healthStatus())});
+  $("healthHistory").hidden=!healthFailures.size;
+  $("healthHistoryTitle").textContent=lang==="zh-CN"?"未导入记录（"+healthFailures.size+"）":"Not imported ("+healthFailures.size+")";
+  DataHealth.overview($("healthOverview"),[...sourceHealth.values()],lang);
  }
  for(const [id,role] of [["polyA","polygon"],["polyB","polygon"],["pointA","point"],["pointB","polygon"]])renderOptions(id,role);
  updateTasks();
@@ -93,7 +95,7 @@ function render(){
  renderCompare();
  $("saveManifest").disabled=$("openManifest").disabled=$("sourceFiles").disabled=$("newProject").disabled=busy;
 }
-$("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);render();if(healthMode)status(lang==="zh-CN"?"已绑定 "+files.size+" 个 · 阻断 "+healthFailures.size+" 个":"Bound "+files.size+" · blocked "+healthFailures.size)};
+$("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);render();if(healthMode)status(healthStatus())};
 $("projectTitle").oninput=()=>{currentTitle();changed=true};
 for(const id of ["polyA","polyB","pointA","pointB"])$(id).onchange=updateTasks;
 $("sourceFiles").onchange=async e=>{
@@ -102,7 +104,7 @@ $("sourceFiles").onchange=async e=>{
   try{
    if(!f.size||f.size>16*1024*1024)throw Error(tr("tooLarge"));
    const sha=await hash(f),prior=project.sources.find(s=>s.sha256===sha);
-   if(prior&&files.has(sha)){results.push(f.name+": "+tr("already"));continue}
+   if(prior&&files.has(sha)){healthFailures.delete(f.name);results.push(f.name+": "+tr("already"));continue}
    if(!prior&&(project.sources.length>=12||project.sources.reduce((n,s)=>n+s.size,0)+f.size>48*1024*1024))throw Error(tr("tooLarge"));
    if(!prior&&project.sources.some(s=>s.name===f.name))throw Error(tr("sourceChanged"));
    const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
@@ -122,8 +124,12 @@ $("sourceFiles").onchange=async e=>{
    results.push(f.name+": "+error.message)
   }
  }
- busy=false;render();suggestRoles();status(results.join(" | "));
+ busy=false;render();suggestRoles();status(healthMode?healthStatus():results.join(" | "));
 };
+function healthStatus(){
+ const n=files.size,failed=healthFailures.size;
+ return lang==="zh-CN"?n+" 个已绑定 · "+failed+" 条未导入记录":n+" bound · "+failed+" not imported";
+}
 async function checkId(s,field){
  if(busy||!healthMode||!files.has(s.sha256))return;
  const f=files.get(s.sha256),projectId=project.project_id;busy=true;status(tr("working"));

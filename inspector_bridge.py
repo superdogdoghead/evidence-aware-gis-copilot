@@ -255,13 +255,16 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             size = int(self.headers.get("Content-Length", "0"))
-            if parts.path == "/api/evidence-check":
+            if parts.path in ("/api/evidence-check", "/api/evidence-project"):
                 from generic_evidence_reception import check, MAX_UPLOAD
                 if not 0 < size <= MAX_UPLOAD or self.headers.get_content_type() != "application/octet-stream":
                     raise ValueError("Choose ZIP or JSON evidence up to 64 MiB.")
                 raw=self.rfile.read(size)
                 if len(raw)!=size:
                     raise ValueError("Incomplete evidence upload.")
+                if parts.path == "/api/evidence-project":
+                    self.answer(200, check(raw, project_download=True), "application/json")
+                    return
                 result=check(raw)
             elif parts.path.startswith("/api/generic/"):
                 with self.server.state_lock:

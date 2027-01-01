@@ -38,6 +38,19 @@ class ReceptionTests(unittest.TestCase):
   files=unpack(self.raw);del files["review.qgs"];m=json.loads(files["manifest.json"]);del m["files"]["review.qgs"];del m["qgis_project"];files["manifest.json"]=json.dumps(m).encode()
   self.assertEqual(check(repack(files))["verified_members"],7)
   self.assertEqual(check(build_polygon_bundle(self.b,self.p,scope="filtered",case_ids=[])[0])["summary"]["gis_cases"],0)
+ def test_download_only_exact_verified_polygon_project(self):
+  self.assertEqual(check(self.raw, project_download=True),unpack(self.raw)["project.json"])
+  with self.assertRaisesRegex(ValueError,"Verified polygon ZIP required"):
+   check(json.dumps(self.p).encode(),project_download=True)
+  files=unpack(self.raw);files["project.json"]+=b" "
+  with self.assertRaisesRegex(ValueError,"hash mismatch"):
+   check(repack(files),project_download=True)
+  files=unpack(self.raw);files["README.txt"]+=b" "
+  with self.assertRaisesRegex(ValueError,"hash mismatch"):
+   check(repack(files),project_download=True)
+  files=unpack(self.raw);files["../project.json"]=files["project.json"]
+  with self.assertRaisesRegex(ValueError,"Unsafe"):
+   check(repack(files),project_download=True)
  def test_tamper_missing_unknown_mixed(self):
   f=unpack(self.raw);f["report.md"]+=b"\nchanged"
   with self.assertRaisesRegex(ValueError,"hash mismatch"):check(repack(f))

@@ -90,7 +90,7 @@ def main():
   assert pg.evaluate("[...sourceHealth.values()][0].ids.field")=="property_id"
   pg.locator("#sourceFiles").set_input_files([null,bad,broken]);expect(pg.locator("#healthFailures .rejected")).to_have_count(3,timeout=60000)
   assert pg.locator("#inventory .source-card").count()==2
-  expect(pg.locator("#healthFailures [data-code='crs_unresolved']")).to_be_visible()
+  pg.locator("#healthHistoryTitle").click();expect(pg.locator("#healthFailures [data-code='crs_unresolved']")).to_be_visible()
   expect(pg.locator("#healthFailures [data-code='invalid_geometry']")).to_be_visible()
   pg.screenshot(path=out/"fictional-risks.png",full_page=True)
   pg.locator("#lang").select_option("zh-CN");pg.screenshot(path=out/"fictional-risks-zh.png",full_page=True);c.close()

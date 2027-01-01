@@ -8,6 +8,7 @@ const words={
  supported:["Supported formats & limits","支持格式与限制"],formatText:["Polygon review ZIP (with or without QGIS project), controlled research ZIP, linked research chain ZIP; polygon project, point/area review project, workbench manifest, point experiment and version report JSON. Current /1 schemas only. ZIP ≤64 MiB, JSON ≤32 MiB; bounded expanded members.","面复核 ZIP（含或不含 QGIS 项目）、受控科研 ZIP、连贯科研链 ZIP；面复核项目、点面／面积复核项目、工作台清单、点面实验、版本报告 JSON。仅支持现有 /1 格式。ZIP ≤64 MiB，JSON ≤32 MiB；限制展开后大小。"],
  consistent:["Internal checks passed","内部一致性检查通过"],identity:["Recorded evidence identity","记录的证据指纹"],notReplay:["Originals not replayed","尚未使用原件重算"],
  limits:["Hashes detect byte inconsistencies, not authenticity, source licensing, malware safety, or scientific truth. Derived observations and notes may be sensitive. GeoPackage/QGIS files are hash-checked only.","哈希仅检测字节不一致，不认证真实性、授权、恶意内容安全或科研结论。派生观测与备注可能敏感。GeoPackage／QGIS 文件仅核对哈希。"],
+ downloadProject:["Download verified project.json","下载已核验的 project.json"],downloadFailed:["Download stopped; recheck the package.","下载已中止，请重新核验文件。"],
  next:["Next: reproduce with original inputs","下一步：使用原件复现"],open:["Open original workflow →","打开原工作流 →"],sourceTitle:["Original input fingerprints","原始输入指纹"],
  details:["Verified checks · parameters · runtime","已核验项目 · 参数 · 运行环境"],evidenceId:["Recorded evidence SHA-256","记录的完整证据 SHA-256"],received:["Received file SHA-256 (compare with sender separately)","收到文件的 SHA-256（可与发送者另行核对）"],
  busy:["Checking locally…","正在本地检查…"],failed:["Check stopped — not verified","检查中止 · 未核验"],
@@ -58,7 +59,7 @@ function diagnostic(s){if(lang!=="zh-CN")return s;for(const [en,zh] of diagnosti
 function display(v){return typeof v==="boolean"?tr(v?"yes":"no"):typeof v==="string"?tr(v):String(v)}
 function render(){
  document.documentElement.lang=lang;$("lang").value=lang;document.querySelectorAll("[data-t]").forEach(n=>n.textContent=tr(n.dataset.t));
- $("check").disabled=busy||!$("file").files.length;$("results").hidden=!outcome||!!error;
+ $("check").disabled=busy||!$("file").files.length;$("downloadVerifiedProject").hidden=outcome?.schema!=="polygon-review-bundle/1"||!!error;$("downloadVerifiedProject").disabled=busy;$("results").hidden=!outcome||!!error;
  $("status").className=error?"error":"";$("status").textContent=busy?tr("busy"):error?tr("failed")+" · "+diagnostic(error):"";$("status").title=error;
  if(!outcome||error)return;const r=outcome;
  $("type").textContent=tr(r.schema);$("seal").textContent=r.identity_sha256.slice(0,16)+"…";$("seal").title=r.identity_sha256;
@@ -76,7 +77,7 @@ function render(){
  $("runtime").hidden=!r.runtime;$("runtime").textContent=r.runtime?JSON.stringify(r.runtime,null,2):"";
  $("fullSeal").textContent=r.identity_sha256;$("received").textContent=r.received_bytes_sha256;
 }
-$("file").onchange=()=>{generation++;outcome=null;error="";render()};
+$("file").onchange=()=>{generation++;outcome=null;error="";$("downloadStatus").textContent="";render()};
 $("lang").onchange=()=>{lang=$("lang").value;localStorage.setItem("gis-copilot-language",lang);render()};
 $("check").onclick=async()=>{
  const file=$("file").files[0];if(!file||busy)return;const id=++generation;busy=true;outcome=null;error="";$("file").disabled=true;render();
@@ -86,6 +87,19 @@ $("check").onclick=async()=>{
   const data=await reply.json();if(!reply.ok)throw Error(data.error||"Invalid evidence");
   if(id===generation)outcome=data;
  }catch(e){if(id===generation)error=String(e.message)}
+ finally{busy=false;$("file").disabled=false;render()}
+};
+$("downloadVerifiedProject").onclick=async()=>{
+ if(busy||error||outcome?.schema!=="polygon-review-bundle/1")return;
+ const file=$("file").files[0],id=generation;if(!file)return;
+ busy=true;$("file").disabled=true;$("downloadStatus").textContent="";render();
+ try{
+  const response=await fetch("/api/evidence-project",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:file});
+  if(!response.ok)throw Error((await response.json()).error);
+  const bytes=await response.blob();if(id!==generation)return;
+  const href=URL.createObjectURL(bytes),a=document.createElement("a");
+  a.href=href;a.download="project.json";a.click();setTimeout(()=>URL.revokeObjectURL(href),2000);
+ }catch(e){if(id===generation)$("downloadStatus").textContent=tr("downloadFailed")+" · "+diagnostic(String(e.message))}
  finally{busy=false;$("file").disabled=false;render()}
 };
 render();

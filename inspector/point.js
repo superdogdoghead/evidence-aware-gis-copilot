@@ -163,3 +163,5 @@ window.projectLinkedRestore=async(files,experiment,refs)=>{
   return {experiment_sha256:verified.experiment_sha256,result_sha256:result.sha256};
  }finally{lockInputs(false);render();if(result&&!stale){$("binding").open=false;viewport.fit()}}
 };
+
+window.projectLinkedState=()=>stale||pendingProject?"stale":result?"complete":"ready";
